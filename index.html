@@ -145,6 +145,7 @@ const mats = {
   blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
   willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
   banyan: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }),
+  willowLeaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
   // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
@@ -701,6 +702,11 @@ function load(id, variant) {
     w.castShadow = true;
     treeGroup.add(w);
   }
+  if (out.willowLeaf) {
+    const wl = new THREE.Mesh(out.willowLeaf, mats.willowLeaf);
+    wl.receiveShadow = true;
+    treeGroup.add(wl);
+  }
 
   // 地面 + 1 m 网格
   const size = Math.max(60, Math.ceil(R * 4 / 10) * 10);
@@ -804,7 +810,7 @@ function layout() {
   quadRenderer.setScissor(0, 0, qw, qh);
 }
 
-window.__treeLab = { build: (id, variant, seed) => Arche.build(id, variant, seed), tex, treeGroup };
+window.__treeLab = { build: (id, variant, seed, lod) => Arche.build(id, variant, seed, lod), Arche, tex, treeGroup, camera: orbitCam, controls };
 
 function render() {
   requestAnimationFrame(render);
