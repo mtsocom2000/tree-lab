@@ -21,14 +21,14 @@
         22
       ],
       "crownRatioRange": [
-        2.05,
-        2.25
+        1.45,
+        1.75
       ],
       "crownBaseRatio": 0.42,
       "rootDepthRatio": 0.01,
       "maxTiltDeg": 4,
       "triByLod": {
-        "0": 40000,
+        "0": 30000,
         "1": 1500,
         "2": 300
       },
@@ -43,7 +43,7 @@
       "budgetTier": "heavy",
       "variants": 3,
       "status": "pipeline-only",
-      "note": "实测叶冠比 2.15（含卡片外沿）。2.15 → 0.96 需要 1.78x 压扁，超出 1.35 的允许范围，所以只能做管线验证，不能进默认路径。"
+      "note": "2026-12-01 重做冠层（椭球填充 + 弯枝 + 侧小枝）后实测冠径/树高 1.66，tris 28.7k/30k；气根已减量。"
     },
     "spruce": {
       "speciesId": "spruce",
