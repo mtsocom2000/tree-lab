@@ -26,6 +26,18 @@
 
   #orbit canvas, #quad canvas { display: block; }
 
+  /* 叶片特写 inset：只展示一片 0.4 m sprig 卡，近距离看 alphaTest 叶片 */
+  #leafInset {
+    position: absolute; right: 14px; bottom: 40px; width: 300px; height: 240px;
+    background: #202823; border: 1px solid #4a554b; border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(20,30,20,.12); overflow: hidden; z-index: 6;
+  }
+  #leafInset canvas { display: block; width: 300px; height: 240px; }
+  #leafInset .cap {
+    position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: #e6ece3;
+    background: rgba(18,24,19,.78); padding: 2px 6px; border-radius: 3px;
+  }
+
   #labels { position: absolute; inset: 0; display: grid;
     grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; pointer-events: none; }
   #labels div { align-self: start; justify-self: start; margin: 8px 10px; padding: 3px 9px;
@@ -70,6 +82,7 @@
     <div id="labels"><div></div><div></div><div></div><div></div></div>
   </div>
   <div id="orbit">
+    <div id="leafInset"><canvas id="leafC" width="300" height="240"></canvas><div class="cap">叶片特写 · 0.4 m sprig 卡 · LOD0</div></div>
     <div id="panel"></div>
     <div id="hint">左键拖拽旋转 · 滚轮缩放 · 中键拖拽平移</div>
   </div>
@@ -123,6 +136,28 @@ const mats = {
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
 };
+
+// ---------------------------------------------------------------- 叶片特写 inset
+const leafCanvas = document.getElementById('leafC');
+const leafRenderer = new THREE.WebGLRenderer({ canvas: leafCanvas, alpha: true, antialias: true });
+leafRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+leafRenderer.setSize(300, 240, false);
+leafRenderer.outputColorSpace = THREE.SRGBColorSpace;
+const leafScene = new THREE.Scene();
+const leafCam = new THREE.PerspectiveCamera(34, 300 / 240, 0.01, 8);
+leafCam.position.set(0, 0.02, 0.62);
+leafCam.lookAt(0, 0, 0);
+const leafMat = new THREE.MeshBasicMaterial({
+  map: tex.sprigTex, alphaTest: 0.45, side: THREE.DoubleSide, transparent: false,
+  vertexColors: true,
+});
+const leafGeo = new THREE.PlaneGeometry(0.4, 0.4);
+const n = leafGeo.attributes.position.count;
+leafGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.24).map((v, i) => (i % 3 === 1 ? 0.36 : i % 3 === 2 ? 0.26 : v)), 3));
+const leafQuad = new THREE.Mesh(leafGeo, leafMat);
+leafScene.add(leafQuad);
+const LEAF_ON = params.get('leaf') !== '0';
+document.getElementById('leafInset').style.display = LEAF_ON ? '' : 'none';
 
 // ---------------------------------------------------------------- 场景
 const scene = new THREE.Scene();
@@ -692,6 +727,7 @@ function render() {
     quadRenderer.clear();
     quadRenderer.render(scene, quadCams[i]);
   });
+  if (LEAF_ON) leafRenderer.render(leafScene, leafCam);
 }
 
 // ---------------------------------------------------------------- 下拉
