@@ -1,0 +1,22 @@
+{
+  "name": "tree-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "按形态特征分类的程序化树库 + 四视图/Orbit 预览",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs",
+    "shot": "node scripts/shot.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<title>tree-lab · 树 · 四视图</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #eef1ee; }
+  body { display: flex; flex-direction: column; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+
+  #bar {
+    flex: 0 0 46px; display: flex; align-items: center; gap: 14px;
+    padding: 0 14px; background: #fff; border-bottom: 1px solid #d8dcd4;
+    font-size: 13px; color: #1b2328; z-index: 10;
+  }
+  #bar label { font-weight: 600; letter-spacing: .03em; }
+  #bar select {
+    font: 13px/1.4 ui-monospace, monospace; padding: 4px 8px;
+    border: 1px solid #c9cfc6; border-radius: 3px; background: #fbfbf8; color: #16202a;
+  }
+  /* 顶栏这行短读数与左下 #panel 内容重复 —— 读数只留一处（左下），元素继续留着给 JS 写 */
+  #stats { display: none; }
+
+  #main { flex: 1 1 auto; display: flex; min-height: 0; }
+  #orbit { flex: 1 1 50%; position: relative; min-width: 0; overflow: hidden; border-left: 1px solid #d8dcd4; }
+  #quad { flex: 1 1 50%; position: relative; min-width: 0; overflow: hidden; }
+
+  #orbit canvas, #quad canvas { display: block; }
+
+  #labels { position: absolute; inset: 0; display: grid;
+    grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; pointer-events: none; }
+  #labels div { align-self: start; justify-self: start; margin: 8px 10px; padding: 3px 9px;
+    font-size: 13px; font-weight: 600; letter-spacing: .03em; color: #1b2328;
+    background: rgba(255,255,255,.85); border: 1px solid #d3d8d0; border-radius: 3px; }
+
+  /* 读数统一左下角（与场景页/特写页同位置）。这页是浅底资产页，卡片走浅色。
+     原来这块贴自由视角窗格左下（absolute），和顶栏那行 #stats 说的是同一件事 ——
+     现在只留这一块，且固定到视口左下角。 */
+  #panel {
+    position: fixed; left: 16px; bottom: 14px; z-index: 5;
+    padding: 10px 14px; border-radius: 3px;
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #16202a; background: rgba(251,251,248,.92);
+    border: 0; border-left: 2px solid #465059; white-space: pre;
+    pointer-events: none;
+  }
+  #hint { position: absolute; right: 12px; bottom: 10px; font: 12px/1.5 ui-monospace, monospace;
+    color: #465059; background: rgba(255,255,255,.85); border: 1px solid #d3d8d0;
+    border-radius: 3px; padding: 4px 8px; }
+#bar label.chk{display:inline-flex;align-items:center;gap:.35em;font-size:12px;color:#4a5157;cursor:pointer}
+#bar label.chk input{margin:0}
+</style>
+</head>
+<body>
+<div id="bar">
+  <label for="kind">类别</label>
+  <select id="kind">
+    <option value="tree">树</option>
+    <option value="ground">地面</option>
+    <option value="card">叶片卡</option>
+  </select>
+  <label for="species">元素</label>
+  <select id="species"></select>
+  <label for="variant">变体</label>
+  <select id="variant"></select>
+  <span id="stats"></span>
+</div>
+
+<div id="main">
+  <div id="quad">
+    <div id="labels"><div></div><div></div><div></div><div></div></div>
+  </div>
+  <div id="orbit">
+    <div id="panel"></div>
+    <div id="hint">左键拖拽旋转 · 滚轮缩放 · 中键拖拽平移</div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script src="./lib/tree-prng.js?v=143"></script>
+<script src="./lib/tree-primitives.js?v=143"></script>
+<script src="./lib/tree-crown.js?v=143"></script>
+<script src="./lib/tree-archetypes.js?v=143"></script>
+<script src="./lib/tree-textures.js?v=100"></script>
+<script src="./vendor/materials.js"></script>
+<script src="./vendor/grass-model.js"></script>
+<script src="./vendor/ui-panel.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+let REFS_ON = params.get('refs') !== '0';
+const FOCUS = params.get('focus') || '';   // focus=human 时四格对准 1.7 m 人形
+const Arche = window.DioramaArchetypes.create(THREE);
+const tex = window.DioramaTreeTextures.create(THREE);
+
+// ---------------------------------------------------------------- 材质
+const barkMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide,
+  map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
+});
+// 竹秆：树皮贴图会把顶点色压暗，单独给一个提亮的 bark 材质（只用于 bamboo）
+const barkBambooMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide,
+  map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.04,
+  color: new THREE.Color(1.45, 1.56, 1.46),   // 提亮但偏冷灰绿，避免发黄发白
+});
+const mats = {
+  leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }),
+  blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
+  willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
+  pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
+  // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
+  sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
+  // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
+  bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+  crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
+};
+
+// ---------------------------------------------------------------- 场景
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#e9eef0');
+
+scene.add(new THREE.HemisphereLight('#cfe3ff', '#5a4a35', 1.05));
+const sun = new THREE.DirectionalLight('#fff3dc', 2.2);
+sun.position.set(45, 135, 28);   // 抬高太阳高度角，缩短投影，俯视构图更稳
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0006;          // 压掉自阴影摩尔纹
+sun.shadow.normalBias = 0.02;
+const sc = sun.shadow.camera;
+sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 400;
+scene.add(sun);
+
+const root = new THREE.Group();     // 每次换树种整体重建
+scene.add(root);
+const treeGroup = new THREE.Group();  // 只放树体，用于包围盒取景
+root.add(treeGroup);
+
+const orbitHost = document.getElementById('orbit');
+const quadHost = document.getElementById('quad');
+
+function makeRenderer(host) {
+  const r = new THREE.WebGLRenderer({ antialias: true });
+  r.setPixelRatio(Math.min(2, devicePixelRatio));
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFSoftShadowMap;
+  const el = r.domElement;
+  el.style.display = 'block';
+  el.style.width = '100%';
+  el.style.height = '100%';
+  host.appendChild(el);
+  return r;
+}
+const orbitRenderer = makeRenderer(orbitHost);
+const quadRenderer = makeRenderer(quadHost);
+
+// ---------------------------------------------------------------- 相机
+const VIEWS = [
+  { name: '正视图 · front', azim: 0, elev: 0, ortho: true },
+  { name: '侧视图 · side', azim: 90, elev: 0, ortho: true },
+  { name: '俯视图 · top', azim: 0, elev: 89.9, ortho: true },
+  { name: '45° 斜视图 · three-quarter', azim: 45, elev: 28, ortho: false },
+];
+
+let H = 20, R = 8;
+const target = new THREE.Vector3(0, H * 0.5, 0);
+let fitCenter = new THREE.Vector3(0, 10, 0);
+let fitRadius = 12;
+
+// 用树体包围球定中心与取景半径：四视图都以它居中
+function computeFit(out) {
+  const box = new THREE.Box3().setFromObject(treeGroup);
+  if (box.isEmpty()) return;
+  const boxCenter = box.getCenter(new THREE.Vector3());
+
+  // 视觉重心：叶片顶点均值（树冠面积占绝大多数，比 bbox 中心更贴近眼睛的判断）
+  let sx = 0, sy = 0, sz = 0, n = 0;
+  const acc = (geo) => {
+    if (!geo) return;
+    const pos = geo.attributes.position.array;
+    for (let i = 0; i < pos.length; i += 3) {
+      sx += pos[i]; sy += pos[i + 1]; sz += pos[i + 2]; n++;
+    }
+  };
+  acc(out.leaf);
+  acc(out.willow);
+
+  // 用包围盒中心：四个视图的轮廓边界在画面里对称
+  fitCenter.copy(boxCenter);
+
+  // 半径：所有顶点到新中心的最大距离
+  let r2 = 0;
+  const grow = (geo) => {
+    if (!geo) return;
+    const pos = geo.attributes.position.array;
+    for (let i = 0; i < pos.length; i += 3) {
+      const dx = pos[i] - fitCenter.x;
+      const dy = pos[i + 1] - fitCenter.y;
+      const dz = pos[i + 2] - fitCenter.z;
+      const d = dx * dx + dy * dy + dz * dz;
+      if (d > r2) r2 = d;
+    }
+  };
+  grow(out.bark); grow(out.leaf); grow(out.willow);
+
+  fitRadius = Math.max(1, Math.sqrt(r2));
+  target.copy(fitCenter);
+}
+
+const orbitCam = new THREE.PerspectiveCamera(35, 1, 0.5, 2000);
+const controls = new OrbitControls(orbitCam, orbitRenderer.domElement);
+controls.mouseButtons = {
+  LEFT: THREE.MOUSE.ROTATE,
+  MIDDLE: THREE.MOUSE.PAN,
+  RIGHT: null,
+};
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+orbitRenderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+let quadCams = [];
+
+function frameOrbit() {
+  const halfFov = THREE.MathUtils.degToRad(orbitCam.fov * 0.5);
+  const d = fitRadius / Math.sin(halfFov) * 1.12;
+  orbitCam.position.set(
+    fitCenter.x + d * 0.50,
+    fitCenter.y + d * 0.34,
+    fitCenter.z + d * 0.50,
+  );
+  controls.target.copy(fitCenter);
+  controls.update();
+}
+
+function orthoHalf(aspect) {
+  // aspect < 1 时按宽度收紧，保证横向也装得下
+  return fitRadius * 1.06 / Math.min(1, aspect);
+}
+
+function fitOrtho(cam, aspect) {
+  const half = orthoHalf(aspect);
+  cam.left = -half * aspect; cam.right = half * aspect;
+  cam.top = half; cam.bottom = -half;
+  cam.updateProjectionMatrix();
+}
+
+function makeQuadCams(aspect) {
+  quadCams = VIEWS.map((v) => {
+    let cam;
+    const az = v.azim * Math.PI / 180;
+    const el = v.elev * Math.PI / 180;
+    const d = 600;
+    const pos = new THREE.Vector3(
+      Math.sin(az) * Math.cos(el) * d,
+      Math.sin(el) * d,
+      Math.cos(az) * Math.cos(el) * d,
+    );
+    if (v.ortho) {
+      const half = orthoHalf(aspect);
+      cam = new THREE.OrthographicCamera(-half * aspect, half * aspect, half, -half, 0.5, 2000);
+    } else {
+      const fov = 32;
+      cam = new THREE.PerspectiveCamera(fov, aspect, 0.5, 2000);
+      const dist = fitRadius / Math.sin(THREE.MathUtils.degToRad(fov * 0.5)) * 1.10;
+      pos.setLength(dist);
+    }
+    cam.position.copy(pos).add(fitCenter);
+    if (v.elev > 89) cam.up.set(0, 0, -1);
+    cam.lookAt(fitCenter);
+    return cam;
+  });
+}
+
+// ---------------------------------------------------------------- 尺寸参考物
+function makeHuman() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ color: '#22262b' });
+
+  const put = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  };
+
+  // 头（头顶 1.70）
+  put(new THREE.SphereGeometry(0.105, 14, 10), 0, 1.595, 0);
+
+  // 脖子
+  put(new THREE.CylinderGeometry(0.045, 0.048, 0.09, 8), 0, 1.480, 0);
+
+  // 躯干：1.02–1.42，肩宽 0.42、前后压薄
+  const torso = put(new THREE.CylinderGeometry(0.21, 0.155, 0.40, 10), 0, 1.220, 0);
+  torso.scale.z = 0.60;
+
+  // 骨盆：0.88–1.04，把两腿的分叉压到身高 52%（原来分叉在 1.07，看起来"裆到腰"）
+  const pelvis = put(new THREE.CylinderGeometry(0.165, 0.150, 0.16, 10), 0, 0.960, 0);
+  pelvis.scale.z = 0.72;
+
+  for (const side of [-1, 1]) {
+    // 上肢：一根等粗，肩 1.40 → 腕 0.86
+    put(new THREE.CapsuleGeometry(0.055, 0.44, 4, 8), side * 0.235, 1.130, 0, 0, 0, side * 0.05);
+
+    // 下肢：一根等粗，顶端插进骨盆 2 cm（防接缝）→ 脚底 0.00
+    put(new THREE.CapsuleGeometry(0.075, 0.75, 4, 8), side * 0.105, 0.450, 0);
+  }
+
+  g.userData.isHuman = true;
+  return g;
+}
+
+function makeRuler(height) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: '#3d4448' });
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.06, height, 0.06), mat);
+  pole.position.y = height / 2;
+  g.add(pole);
+  for (let i = 1; i <= height; i++) {
+    const long = i % 5 === 0;
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(long ? 1.5 : 0.8, 0.035, 0.035), mat);
+    tick.position.set(long ? 0.75 : 0.4, i, 0);
+    g.add(tick);
+  }
+  return g;
+}
+
+// ---------------------------------------------------------------- 元素注册表
+// 这一页从"树四视图"扩成"元素特写"：树 / 地面材质 / 叶片卡 共用同一套四视图与取景。
+// 新增元素只需在 ELEMENTS 里登记 + 一个 build 分支，不动布局与相机。
+const KIND = params.get('kind') || 'tree';
+// 1 m 网格是参照物，不是被测对象。地面/叶片卡特写时它会盖住贴图与法线，
+// 所以默认只在"树"下打开；`?grid=0|1` 可强制。
+let GRID_VIS = params.has('grid') ? params.get('grid') !== '0' : KIND === 'tree';
+const ELEMENTS = {
+  tree: {
+    label: '树',
+    items: () => Arche.SPECIES.map((id) => ({ id, label: Arche.config[id].label })),
+  },
+  ground: {
+    label: '地面材质',
+    items: () => [
+      { id: 'grass', label: '草地' },
+      { id: 'litter', label: '落叶层' },
+      { id: 'bare', label: '裸土' },
+      { id: 'gravel', label: '碎石坡' },
+      { id: 'conifer', label: '林下暗土' },
+    ],
+  },
+  rock: {
+    label: '岩石',
+    items: () => [
+      { id: 'boulder', label: '大块石' },
+      { id: 'slab', label: '板石' },
+      { id: 'pebble', label: '小碎石' },
+    ],
+  },
+  log: {
+    label: '倒木',
+    items: () => [
+      { id: 'fallen', label: '倒木' },
+      { id: 'broken', label: '断木' },
+    ],
+  },
+  reed: {
+    label: '芦苇',
+    items: () => [
+      { id: '0', label: '芦苇 A' },
+      { id: '1', label: '芦苇 B' },
+    ],
+  },
+  card: {
+    label: '叶片卡',
+    items: () => [
+      { id: 'leaf', label: '阔叶卡' },
+      { id: 'blob', label: '团簇卡' },
+      { id: 'willow', label: '柳帘卡' },
+      { id: 'pine', label: '松针卡' },
+    ],
+  },
+};
+
+const GROUND_TINT = {
+  grass: '#5f7d2c', litter: '#665135', bare: '#7a6242', gravel: '#6b675c', conifer: '#3a3d24',
+};
+
+/** 地面材质：一块 6×6 m，与场景共用 createGroundMaterial（判据只能有一个出处）。 */
+function buildGround(kind) {
+  const size = 6;
+  const geo = new THREE.PlaneGeometry(size, size, 48, 48);
+  geo.rotateX(-Math.PI / 2);
+  const col = new THREE.Color(GROUND_TINT[kind] || '#5f7d2c');
+  const n = geo.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  const mat = window.DioramaMaterials.createGroundMaterial(THREE, {
+    seed: 20261105, floorKind: kind,
+    floorK: Number(params.get('floork') ?? 1.8),
+    floorScale: Number(params.get('floors') ?? 0.078),
+    amp: Number(params.get('mapamp') ?? 2.6),
+    normalStrength: Number(params.get('nstr') ?? 2.2),
+    normalScale: Number(params.get('nscale') ?? 0.85),
+    triplanar: params.get('tri') !== '0',
+    detailK: Number(params.get('detailk') ?? 1),
+    grainK: Number(params.get('graink') ?? 1),
+    lowK: Number(params.get('lowk') ?? 1),
+    bareK: Number(params.get('barek') ?? 1.6),
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  treeGroup.add(mesh);
+  return geo;
+}
+
+/** 叶片卡：2×2 m 单卡立在地面上，用来看 alpha 边缘、法线朝向与受光。 */
+function buildCard(id) {
+  const map = tex[id + 'Tex'] || tex.leafTex;
+  const geo = new THREE.PlaneGeometry(2, 2, 1, 1);
+  geo.translate(0, 1, 0);
+  const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true; m.receiveShadow = true;
+  treeGroup.add(m);
+  return geo;
+}
+
+
+/** 岩石：与场景同一颗 Dodecahedron(1,0)（greybox.js:3226），三档只差缩放与埋深。 */
+const ROCK_SPECS = {
+  boulder: { s: [1.15, 0.85, 0.95], c: '#8d8b83', sink: 0.30 },
+  slab: { s: [1.35, 0.34, 0.95], c: '#7f7d75', sink: 0.18 },
+  pebble: { s: [0.42, 0.30, 0.38], c: '#9a978e', sink: 0.22 },
+};
+
+function buildRock(id) {
+  const spec = ROCK_SPECS[id] || ROCK_SPECS.boulder;
+  const geo = new THREE.DodecahedronGeometry(1, 0);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: spec.c, flatShading: true }));
+  mesh.scale.set(...spec.s);
+  mesh.position.y = spec.s[1] * (1 - spec.sink);
+  mesh.rotation.set(0.2, 0.7, 0.15);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  treeGroup.add(mesh);
+  return geo;
+}
+
+/** 倒木：与场景同一根 Cylinder(0.22,0.28,1,7) 旋转 90°（greybox.js:3778），按 3.2 m 拉长。 */
+function buildLog(id) {
+  const geo = new THREE.CylinderGeometry(0.22, 0.28, 3.2, 7);
+  geo.rotateZ(Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#5c4a39' }));
+  mesh.position.y = 0.26;
+  mesh.rotation.y = 0.35;
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  treeGroup.add(mesh);
+
+  if (id === 'broken') {
+    // 断口：一根斜出的残枝
+    const stubGeo = new THREE.CylinderGeometry(0.05, 0.075, 0.9, 5);
+    stubGeo.rotateZ(Math.PI / 2.6);
+    const stub = new THREE.Mesh(stubGeo, new THREE.MeshLambertMaterial({ color: '#544434' }));
+    stub.position.set(0.5, 0.55, 0.05);
+    stub.castShadow = true;
+    treeGroup.add(stub);
+  }
+  return geo;
+}
+
+/** 芦苇：直接调草模型的 buildReed（与场景同一几何，灰色顶点色 + 双面）。 */
+function buildReedProp(id) {
+  const Grass = window.DioramaGrass.create(THREE);
+  const geo = Grass.buildReed(Number(id) || 0);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  treeGroup.add(mesh);
+  return geo;
+}
+
+const BUILDERS = { ground: buildGround, card: buildCard, rock: buildRock, log: buildLog, reed: buildReedProp };
+
+/** 非树元素共用：地台 + 1 m 网格 + 人形 + 标尺。 */
+function addStage(size, height) {
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
+    new THREE.MeshLambertMaterial({ color: '#e4e7e1' }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.02;
+  ground.receiveShadow = true;
+  root.add(ground);
+
+  if (GRID_VIS) {
+    const grid = new THREE.GridHelper(size, size, 0x8d978a, 0xb4bcb1);
+    grid.material.transparent = true;
+    grid.material.opacity = 0.55;
+    root.add(grid);
+  }
+
+  const human = makeHuman();
+  human.position.set(size * 0.32, 0, size * 0.18);
+  human.visible = REFS_ON;
+  root.add(human);
+
+  const ruler = makeRuler(Math.max(4, Math.ceil(height + 1)));
+  ruler.position.set(-size * 0.34, 0, -size * 0.18);
+  ruler.userData.isRuler = true;
+  ruler.visible = REFS_ON;
+  root.add(ruler);
+}
+
+// ---------------------------------------------------------------- 载入树种
+function clearRoot() {
+  for (const c of [...treeGroup.children]) {
+    c.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    treeGroup.remove(c);
+  }
+  for (const c of [...root.children]) {
+    if (c === treeGroup) continue;
+    c.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    root.remove(c);
+  }
+}
+
+function load(id, variant) {
+  if (KIND !== 'tree') return loadElement(id);
+  clearRoot();
+  const out = Arche.build(id, variant || 0);
+  const cfg = Arche.config[id];
+  H = out.height;
+  R = out.crownRadius;
+
+  const bark = new THREE.Mesh(out.bark, id === 'bamboo' ? barkBambooMat : barkMat);
+  bark.castShadow = true; bark.receiveShadow = true;
+  treeGroup.add(bark);
+
+  const leafMat = (id === 'crown_oak' || id === 'crown_camphor') ? mats.crownleaf
+    : id === 'bamboo' ? mats.bamboo
+    : id === 'crown_camphor_hero' ? mats.sprig
+    : id === 'twisted_pine' ? mats.pine
+    : (id === 'weeping' || id === 'banyan') ? mats.blob : mats.leaf;
+  const leaf = new THREE.Mesh(out.leaf, leafMat);
+  leaf.castShadow = false;   // 叶卡自阴影 = 噪点；阴影由树干/内部代理承担
+  leaf.receiveShadow = true;
+  treeGroup.add(leaf);
+
+  if (out.willow) {
+    const w = new THREE.Mesh(out.willow, mats.willow);
+    w.castShadow = true;
+    treeGroup.add(w);
+  }
+
+  // 地面 + 1 m 网格
+  const size = Math.max(60, Math.ceil(R * 4 / 10) * 10);
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
+    new THREE.MeshLambertMaterial({ color: '#e4e7e1' }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.02;
+  ground.receiveShadow = true;
+  root.add(ground);
+
+  if (GRID_VIS) {
+    const grid = new THREE.GridHelper(size, size, 0x8d978a, 0xb4bcb1);
+    grid.material.transparent = true;
+    grid.material.opacity = 0.55;
+    root.add(grid);
+  }
+
+  const human = makeHuman();
+  human.position.set(R * 1.02, 0, R * 0.28);
+  human.visible = REFS_ON;
+  root.add(human);
+
+  const ruler = makeRuler(Math.max(30, Math.ceil(H + 6)));
+  ruler.position.set(-R * 1.12, 0, -R * 0.2);
+  ruler.userData.isRuler = true;
+  ruler.visible = REFS_ON;
+  root.add(ruler);
+
+  computeFit(out);
+  if (FOCUS === 'human') {
+    fitCenter.set(human.position.x, 0.85, human.position.z);
+    fitRadius = 1.05;
+    target.copy(fitCenter);
+  }
+  frameOrbit();
+  layout();
+
+  const barkTris = Math.round(out.bark.attributes.position.count / 3);
+  const leafTris = Math.round(out.leaf.attributes.position.count / 3);
+  const willowTris = out.willow ? Math.round(out.willow.attributes.position.count / 3) : 0;
+  const panel = document.getElementById('panel');
+  panel.textContent = [
+    `${cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))}`,
+    `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
+    `H ${H.toFixed(1)} m   冠径 ${(R * 2).toFixed(1)} m   冠半径 ${R.toFixed(1)} m`,
+    `树皮 ${barkTris.toLocaleString()} · 叶 ${leafTris.toLocaleString()}${willowTris ? ' · 柳帘 ' + willowTris.toLocaleString() : ''}`,
+    `网格 1 m · 人形 1.7 m · 标尺 1 m`,
+  ].join('\n');
+
+  document.getElementById('stats').textContent =
+    `${id}（${cfg.label}） · H ${H.toFixed(1)} m · 冠径 ${(R * 2).toFixed(1)} m`;
+}
+
+/** 树以外的元素：地面材质 / 叶片卡。共用四视图、取景与人形参照。 */
+function loadElement(id) {
+  clearRoot();
+  const geo = (BUILDERS[KIND] || buildCard)(id);
+  const bbox = new THREE.Box3().setFromObject(treeGroup);
+  H = Math.max(0.5, bbox.max.y);
+  R = Math.max(bbox.max.x - bbox.min.x, bbox.max.z - bbox.min.z) / 2;
+  addStage(Math.max(12, Math.ceil(R * 4 / 2) * 2), H);
+  computeFit({ bark: geo });
+  frameOrbit();
+  layout();
+
+  const tris = Math.round((geo.index ? geo.index.count : geo.attributes.position.count) / 3);
+  const item = ELEMENTS[KIND].items().find((x) => x.id === id);
+  const label = item ? item.label : id;
+  document.getElementById('panel').textContent = [
+    `${label} · ${KIND}/${id}`,
+    `tris ${tris.toLocaleString()}`,
+    KIND === 'ground' ? '一块地 6 × 6 m（与场景共用 createGroundMaterial）'
+      : KIND === 'card' ? '2 × 2 m 单卡 · alphaTest 0.5'
+      : KIND === 'reed' ? '一丛 7–9 片叶 · 与场景同一 buildReed'
+      : '单件 · 与场景同一几何',
+    (GRID_VIS ? '网格 1 m · ' : '') + '人形 1.7 m · 标尺 1 m',
+  ].join('\n');
+  document.getElementById('stats').textContent = `${label}（${KIND}）`;
+}
+
+// ---------------------------------------------------------------- 布局与渲染
+function layout() {
+  const ow = orbitHost.clientWidth, oh = orbitHost.clientHeight;
+  orbitRenderer.setSize(ow, oh, false);
+  orbitCam.aspect = ow / Math.max(1, oh);
+  orbitCam.updateProjectionMatrix();
+
+  const qw = quadHost.clientWidth, qh = quadHost.clientHeight;
+  quadRenderer.setSize(qw, qh, false);
+  const halfW = Math.floor(qw / 2), halfH = Math.floor(qh / 2);
+  makeQuadCams(halfW / halfH);
+
+  // 标签
+  const labels = document.querySelectorAll('#labels div');
+  VIEWS.forEach((v, i) => { labels[i].textContent = v.name; });
+
+  quadRenderer.setScissorTest(true);
+  quadRenderer.setViewport(0, 0, qw, qh);
+  quadRenderer.setScissor(0, 0, qw, qh);
+}
+
+function render() {
+  requestAnimationFrame(render);
+  controls.update();
+
+  orbitRenderer.render(scene, orbitCam);
+
+  const qw = quadRenderer.domElement.clientWidth;
+  const qh = quadRenderer.domElement.clientHeight;
+  if (!qw || !qh) return;
+  const halfW = Math.floor(qw / 2), halfH = Math.floor(qh / 2);
+  const quads = [
+    [0, halfH, halfW, halfH],
+    [halfW, halfH, halfW, halfH],
+    [0, 0, halfW, halfH],
+    [halfW, 0, halfW, halfH],
+  ];
+  const ruler = root.children.find((c) => c.userData.isRuler);
+  quadRenderer.setScissorTest(true);
+  VIEWS.forEach((v, i) => {
+    const [x, y, w, h] = quads[i];
+    if (ruler) ruler.visible = REFS_ON && v.elev < 89;
+    quadRenderer.setViewport(x, y, w, h);
+    quadRenderer.setScissor(x, y, w, h);
+    quadRenderer.setClearColor(scene.background, 1);
+    quadRenderer.clear();
+    quadRenderer.render(scene, quadCams[i]);
+  });
+}
+
+// ---------------------------------------------------------------- 下拉
+const kindSel = document.getElementById('kind');
+const sel = document.getElementById('species');
+kindSel.value = KIND;
+
+function fillSelect(kind, want) {
+  sel.innerHTML = '';
+  const items = ELEMENTS[kind].items();
+  for (const it of items) {
+    const o = document.createElement('option');
+    o.value = it.id;
+    o.textContent = `${it.label}（${it.id}）`;
+    sel.appendChild(o);
+  }
+  const wanted = want && items.some((i) => i.id === want) ? want : items[0].id;
+  sel.value = wanted;
+  return wanted;
+}
+const initial = fillSelect(KIND, params.get('species') || params.get('element'));
+
+// 变体切换（仅 tree）：数量取 config.variants，缺省 3（老树种的习惯值）
+const vsel = document.getElementById('variant');
+function fillVariants(id, want) {
+  const cfg = Arche.config[id] || {};
+  const n = Math.max(1, cfg.variants || 3);
+  const labels = cfg.variantLabels || [];
+  vsel.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = labels[i] || ('v' + i);
+    vsel.appendChild(o);
+  }
+  vsel.value = String(Math.min(Math.max(0, want || 0), n - 1));
+}
+vsel.disabled = KIND !== 'tree';
+if (KIND === 'tree') fillVariants(initial, Number(params.get('variant') || 0));
+
+function applyToggles() {
+  root.traverse((o) => {
+    if (o.isGridHelper) o.visible = GRID_VIS;
+    if (o.userData.isHuman || o.userData.isRuler) o.visible = REFS_ON;
+  });
+}
+
+const initFocus = params.get('focus') || '';
+DioramaPanel.mount({
+  title: '资产选项',
+  mode: 'live',
+  groups: [
+    { name: '参考', items: [
+      { key: 'grid', label: '网格 1 m', type: 'checkbox', def: GRID_VIS ? '1' : '0' },
+      { key: 'refs', label: '人形+标尺', type: 'checkbox', def: REFS_ON ? '1' : '0' },
+    ]},
+    { name: '取景', items: [
+      { key: 'focus', label: '对准', type: 'select', def: initFocus, options: [
+        { value: '', label: '包围盒' }, { value: 'human', label: '人形' }] },
+    ]},
+  ],
+  onApply(st) {
+    GRID_VIS = st.grid === '1';
+    REFS_ON = st.refs === '1';
+    applyToggles();
+    // 取景只在建相机时生效 → 变了就重载一次
+    if ((st.focus || '') !== initFocus) {
+      const u = new URL(location.href);
+      if (st.focus) u.searchParams.set('focus', st.focus);
+      else u.searchParams.delete('focus');
+      location.href = u.toString();
+    }
+  },
+});
+
+sel.addEventListener('change', () => {
+  const u = new URL(location.href);
+  u.searchParams.set('species', sel.value);
+  u.searchParams.delete('variant');
+  history.replaceState(null, '', u);
+  if (KIND === 'tree') fillVariants(sel.value, 0);
+  load(sel.value, 0);
+});
+
+kindSel.addEventListener('change', () => {
+  const u = new URL(location.href);
+  u.searchParams.set('kind', kindSel.value);
+  u.searchParams.delete('species');
+  location.href = u.toString();
+});
+
+vsel.addEventListener('change', () => {
+  const u = new URL(location.href);
+  u.searchParams.set('variant', vsel.value);
+  history.replaceState(null, '', u);
+  load(sel.value, Number(vsel.value));
+});
+
+addEventListener('resize', layout);
+// flex 布局稳定后再量尺寸，避免首帧拿到 0
+const ro = new ResizeObserver(() => layout());
+ro.observe(orbitHost);
+ro.observe(quadHost);
+requestAnimationFrame(layout);
+load(initial, KIND === 'tree' ? Number(vsel.value || 0) : 0);
+render();
+window.__ready = true;
+</script>
+</body>
+</html>

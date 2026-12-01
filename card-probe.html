@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>卡尺寸探针：把 px/m 钉死，量"这个距离下卡还剩多少"</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #eef1ee; overflow: hidden; }
+  #hud { position: fixed; left: 8px; top: 8px; font: 12px/1.5 monospace; color: #222;
+         background: rgba(255,255,255,.86); padding: 6px 8px; border: 1px solid #d3d8d0; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.169.0/build/three.module.js" } }
+</script>
+<script src="./lib/tree-prng.js?v=143"></script>
+<script src="./lib/tree-primitives.js?v=143"></script>
+<script src="./lib/tree-crown.js?v=143"></script>
+<script src="./lib/tree-archetypes.js?v=143"></script>
+<script src="./lib/tree-textures.js?v=100"></script>
+<!--
+  为什么要有这个页面：所有"卡尺寸 / 贴图频率"的判据都是像素口径（`tools/card-scale.py`），
+  但单件页 `index.html` 固定四视图、只能看 L0，没法把"目标 px/m"钉住。
+  这个探针用**正交相机**把 px/m 直接定死，可指定 LOD：
+    card-probe.html?species=crown_oak&lod=1&pxm=4.7&w=800&h=600
+  配 `tools/shot-url.mjs` 截图，再用 `tools/crown-color.py` 量冠内读数。
+-->
+</head>
+<body>
+<div id="hud">loading…</div>
+<script type="module">
+import * as THREE from 'three';
+
+const P = new URLSearchParams(location.search);
+const species = P.get('species') || 'crown_oak';
+const lod = Number(P.get('lod') || 0);
+const pxPerM = Number(P.get('pxm') || 4.7);      // 目标屏幕密度（px/m）
+const W = Number(P.get('w') || 800), H = Number(P.get('h') || 600);
+
+const Arche = window.DioramaArchetypes.create(THREE);
+const tex = window.DioramaTreeTextures.create(THREE);
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setClearColor(0xeef1ee, 1);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#eef1ee');
+scene.add(new THREE.HemisphereLight('#cfe3ff', '#5a4a35', 1.05));
+const sun = new THREE.DirectionalLight('#fff3dc', 2.2);
+sun.position.set(45, 135, 28);
+scene.add(sun);
+
+const leafMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex,
+});
+const barkMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide, map: tex.barkTex,
+});
+
+const TREE_H = 19;
+const out = Arche.build(species, 0, 7, lod);
+const g = new THREE.Group();
+if (out.bark) g.add(new THREE.Mesh(out.bark, barkMat));
+if (out.leaf) g.add(new THREE.Mesh(out.leaf, leafMat));
+scene.add(g);
+
+// 相机：让 19 m 的树正好占 H 像素 → px/m = H / 19；用正交相机把 px/m 钉死
+const cam = new THREE.OrthographicCamera(-W / pxPerM / 2, W / pxPerM / 2, H / pxPerM / 2, -H / pxPerM / 2, 0.1, 500);
+cam.position.set(0, TREE_H * 0.55, 120);
+cam.lookAt(0, TREE_H * 0.55, 0);
+
+renderer.render(scene, cam);
+document.getElementById('hud').textContent =
+  `${species} L${lod} · ${pxPerM} px/m · tri ${Math.round(out.tris)} · 卡设备像素 ${(out.cardM || 0).toFixed(2)} m`;
+window.__ready = true;
+</script>
+</body>
+</html>

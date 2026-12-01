@@ -1,0 +1,64 @@
+# tree-lab
+
+按**形态特征**分类的程序化树库，配四视图 / Orbit 预览。从 `diorama` 的资产层（B）抽出，只保留树，不带地形。
+
+## 快速开始
+
+```bash
+npm install
+npm run dev          # http://127.0.0.1:4100/
+npm test             # 6 个树测试
+npm run shot -- --page index.html --out /tmp/tree.png
+```
+
+页面：左侧 Orbit 自由视角，右侧四视图（front / side / 45° / top），顶栏切树种，左下角读数。
+
+## 7 个物种
+
+| id | 轮廓 | 物候 | 高度 (m) | 冠/高 | LOD0/1/2 tri | 状态 |
+|---|---|---|---|---|---|---|
+| `banyan` | umbrella | 常绿 | 19–22 | 2.05–2.25 | 40k / 1.5k / 300 | pipeline-only |
+| `spruce` | conical | 常绿 | 18–28 | 0.44–0.56 | 20k / 1.2k / 200 | experimental |
+| `weeping` | weeping | 落叶 | 10–16 | 1.03–1.42 | 16k / 1.2k / 200 | experimental |
+| `twisted_pine` | umbrella | 常绿 | 8–15 | 1.12–1.75 | 12k / 1.2k / 200 | experimental |
+| `crown_oak` | rounded | 落叶 | 18–24 | 1.00 | 16k / 1.2k / 200 | experimental |
+| `crown_camphor` | rounded | 常绿 | 18–24 | 1.02 | 16k / 1.2k / 200 | experimental |
+| `bamboo` | columnar | 常绿 | 7–11 | 0.42–0.50 | 16k / 3.5k / 1.2k | experimental |
+
+“按特征分类”指：`silhouetteClass`（轮廓）、`phenology`（落叶/常绿）、`heightRange`、`crownRatioRange`、`crownBaseRatio`、`maxTiltDeg`、`triByLod`、`materialSlots`、`atlasSlotsNeeded`、`budgetTier`、`variants`。生成器、场景放置、预算校验都从这份 manifest 取数。
+
+## 结构
+
+```
+index.html              四视图 + Orbit 预览
+card-probe.html         叶片卡近景探针
+lib/
+  tree-prng.js          确定性 RNG（FNV-1a / xorshift32）
+  tree-primitives.js    几何原语（tube / blob / star card …）
+  tree-crown.js         冠形生成
+  tree-archetypes.js    骨架 builder（7 物种）
+  tree-textures.js      树皮 / 叶片纹理
+  tree-adapter.js       manifest → builder 参数
+  tree-scene-bridge.js  manifest → 场景放置契约
+  tree-scene-hook.js    经典脚本挂钩
+  tree-species.manifest.json / .js   物种清单（JSON 为唯一真相源）
+legacy/tree-model.js    旧 greybox 装载器（保留对照）
+vendor/                 从 diorama web/ 借出的共享材质/面板（materials / grass-model / ui-panel）
+docs/                   asset-tree / tree-scene-contract / tree-topology-coverage / asset-species
+reference/              场景参考图（1–4；树专用参考板待补）
+tests/                  6 个树测试
+scripts/                serve / shot
+```
+
+## 来源
+
+- 代码与清单：`diorama` 的 `layers/assets/tree/`（MIT/项目内授权，见上游仓库）；
+- 文档：`doc/asset-tree.md`、`doc/tree-scene-contract.md`、`doc/tree-topology-coverage.md`、`doc/asset-species.md`；
+- 参考图：`concept/1–4.jpg`，是场景参考，不是逐树种参考板。
+
+## 已知边界
+
+- `lib/*.js` 是**经典脚本**（挂全局），不是 ESM；`index.html` 用 importmap 加载 three 0.169；
+- `vendor/` 三个文件来自 diorama 的 `web/`，属于共享样式/面板，暂未精简；
+- `tree-suit` 与 `patch-trees` 测试依赖 `layers/compose`，未迁入；
+- `banyan` 的 LOD0 40k tri 超预算 1.5×，文档标了 `pipeline-only`。
