@@ -213,6 +213,15 @@ function updateLeafInset(id) {
     leafCam.position.set(0, 0.055, 0.26);
     leafCam.lookAt(0, 0.05, 0);
     leafCap.textContent = '柳叶特写 · 披针形 0.10–0.14 m · LOD0';
+  } else if (id === 'crown_camphor' || id === 'crown_camphor_hero') {
+    const geo = new THREE.PlaneGeometry(0.46, 0.46);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.camphorLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.02, 0.66);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '香樟叶特写 · 卵状椭圆形 / 离基三出脉 · LOD0';
   } else if (id === 'spruce' || id === 'twisted_pine') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const n = geo.attributes.position.count;
