@@ -77,6 +77,7 @@
   <label for="seed">种子</label>
   <input id="seed" size="9" inputmode="numeric" title="回车应用；填 random 每次刷新随机">
   <button id="seedRandom" title="随机一颗种子">随机</button>
+  <button id="groveMode" title="用当前树种和种子生成一片树丛">树丛模式</button>
   <span id="stats"></span>
 </div>
 
@@ -854,6 +855,9 @@ seedInput.addEventListener('change', () => {
   if (v) applySeed(v === 'random' ? 'random' : (Number(v) >>> 0));
 });
 document.getElementById('seedRandom').addEventListener('click', () => applySeed('random'));
+document.getElementById('groveMode').addEventListener('click', () => {
+  location.href = `grove.html?species=${sel.value}&seed=${SEED}`;
+});
 
 addEventListener('resize', layout);
 // flex 布局稳定后再量尺寸，避免首帧拿到 0

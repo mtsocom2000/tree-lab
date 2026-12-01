@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tree-lab · 树丛</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe7dc; }
+  body { font: 12px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif; color: #26301f; }
+  #app { position: absolute; inset: 0; }
+  #bar {
+    position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; gap: 10px;
+    align-items: center; padding: 0 14px; background: rgba(250,252,247,.92);
+    border-bottom: 1px solid #c8d0c2; z-index: 5;
+  }
+  #bar label { color: #5b6655; }
+  select, input, button {
+    font: inherit; color: inherit; background: #fff; border: 1px solid #b9c2b3;
+    border-radius: 3px; padding: 3px 6px; height: 26px;
+  }
+  button { cursor: pointer; background: #eef3ea; }
+  #stats {
+    position: absolute; left: 14px; bottom: 14px; z-index: 5; white-space: pre;
+    background: rgba(250,252,247,.92); border: 1px solid #c8d0c2; border-radius: 4px;
+    padding: 10px 12px; line-height: 1.65; min-width: 230px;
+  }
+  #hint {
+    position: absolute; right: 14px; bottom: 14px; z-index: 5; color: #55604f;
+    background: rgba(250,252,247,.85); border-radius: 4px; padding: 6px 9px;
+  }
+  #back { margin-left: auto; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="bar">
+  <label for="species">树种</label>
+  <select id="species"></select>
+  <label for="seed">种子</label>
+  <input id="seed" size="9" inputmode="numeric">
+  <button id="reroll">随机</button>
+  <label for="count">数量</label>
+  <input id="count" size="4" inputmode="numeric">
+  <label for="patch">地块</label>
+  <input id="patch" size="4" inputmode="numeric"> m
+  <button id="back">四视图</button>
+</div>
+<div id="stats"></div>
+<div id="hint">左键拖拽旋转 · 滚轮缩放 · 右键平移</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+<script src="./lib/tree-prng.js"></script>
+<script src="./lib/tree-primitives.js"></script>
+<script src="./lib/tree-crown.js"></script>
+<script src="./lib/tree-archetypes.js"></script>
+<script src="./lib/tree-textures.js"></script>
+<script src="./lib/grove-layout.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const params = new URLSearchParams(location.search);
+const Arche = window.DioramaArchetypes.create(THREE);
+
+// ---------------------------------------------------------------- 种子
+const rawSeed = params.get('seed');
+const SEED = rawSeed === 'random' ? (Math.random() * 0x100000000) >>> 0
+  : rawSeed ? (Number(rawSeed) >>> 0) : 20261105;
+const hash32 = (str) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+const makeRng = (s) => {
+  s >>>= 0;
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+};
+
+const tex = window.DioramaTreeTextures.create(THREE, hash32(`tex:${SEED}`));
+const barkMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide,
+  map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
+});
+const barkBambooMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide,
+  map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.04,
+  color: new THREE.Color(1.45, 1.56, 1.46),
+});
+const mats = {
+  leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }),
+  blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
+  willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
+  pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
+  sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
+  bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+  crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
+};
+const leafMatFor = (id) =>
+  (id === 'crown_oak' || id === 'crown_camphor') ? mats.crownleaf
+  : id === 'bamboo' ? mats.bamboo
+  : id === 'crown_camphor_hero' ? mats.sprig
+  : id === 'twisted_pine' ? mats.pine
+  : (id === 'weeping' || id === 'banyan') ? mats.blob : mats.leaf;
+
+// ---------------------------------------------------------------- 场景
+const app = document.getElementById('app');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#dfe7dc');
+scene.fog = new THREE.Fog('#dfe7dc', 55, 110);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 400);
+camera.position.set(30, 17, 34);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+app.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 4, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 6;
+controls.maxDistance = 95;
+
+scene.add(new THREE.HemisphereLight('#f2f6ee', '#6b7058', 1.45));
+const sun = new THREE.DirectionalLight('#fff6e2', 1.35);
+sun.position.set(-22, 34, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -34; sun.shadow.camera.right = 34;
+sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 90;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+
+// 地面：一个大圆台 + 淡淡网格
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(70, 72),
+  new THREE.MeshLambertMaterial({ color: '#9aa77f' }),
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(80, 80, '#83906f', '#aab596');
+grid.material.opacity = 0.22; grid.material.transparent = true;
+grid.position.y = 0.01;
+grid.visible = params.get('grid') === '1';
+scene.add(grid);
+
+// 地表色斑：打散纯平板的“技术演示”感
+const patchRnd = makeRng(hash32(`patches:${rawSeed ?? 'default'}`));
+for (let i = 0; i < 14; i++) {
+  const r = 3 + patchRnd() * 7;
+  const m = new THREE.Mesh(
+    new THREE.CircleGeometry(r, 24),
+    new THREE.MeshBasicMaterial({ color: i % 2 ? '#81906b' : '#8d9a74', transparent: true, opacity: 0.28, depthWrite: false }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.set((patchRnd() * 2 - 1) * 26, 0.012 + i * 0.0002, (patchRnd() * 2 - 1) * 26);
+  scene.add(m);
+}
+
+// 低矮草簇：两片交叉面，900 丛，代价很小
+{
+  const blade = new THREE.PlaneGeometry(0.09, 0.5);
+  blade.translate(0, 0.25, 0);
+  const mat = new THREE.MeshLambertMaterial({ color: '#6f8055', side: THREE.DoubleSide });
+  const inst = new THREE.InstancedMesh(blade, mat, 900);
+  inst.receiveShadow = true;
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 900; i++) {
+    const x = (patchRnd() * 2 - 1) * 27;
+    const z = (patchRnd() * 2 - 1) * 27;
+    q.setFromAxisAngle(up, patchRnd() * Math.PI);
+    const sc = 0.6 + patchRnd() * 0.9;
+    m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc, sc * (0.7 + patchRnd() * 0.7), sc));
+    inst.setMatrixAt(i, m4);
+  }
+  scene.add(inst);
+}
+
+// ---------------------------------------------------------------- 树丛
+const SPECIES_ORDER = ['spruce', 'twisted_pine', 'banyan', 'crown_oak', 'crown_camphor', 'weeping', 'bamboo'];
+// 树本身特点 → 最小间距 = 冠径 × 系数。针叶允许更密，竹丛最密，阔叶最疏。
+// 系数 = 最小中心距 / 平均冠径。0.8 表示两树冠只允许轻微交叠；竹丛可以更密。
+const SPACING = { spruce: 0.80, twisted_pine: 0.80, banyan: 0.85, crown_oak: 0.85, crown_camphor: 0.85, weeping: 0.78, bamboo: 0.42 };
+
+const sel = document.getElementById('species');
+const countInput = document.getElementById('count');
+const patchInput = document.getElementById('patch');
+const seedInput = document.getElementById('seed');
+
+const species = SPECIES_ORDER.includes(params.get('species')) ? params.get('species') : 'spruce';
+const COUNT = Math.max(4, Math.min(64, Number(params.get('count')) || 24));
+const cfg0 = Arche.config[species];
+const crownDia0 = (cfg0.dimensions.crownDiameterRange[0] + cfg0.dimensions.crownDiameterRange[1]) / 2;
+const factor0 = SPACING[species] ?? 0.8;
+// 未显式给 patch 时，按树种冠幅自动选一块能容纳 count 棵的地
+const PATCH = params.get('patch')
+  ? Math.max(16, Math.min(140, Number(params.get('patch')) || 46))
+  : Math.max(46, Math.round(Math.sqrt(COUNT) * crownDia0 * factor0 * 1.25));
+countInput.value = String(COUNT);
+patchInput.value = String(PATCH);
+seedInput.value = String(SEED);
+
+// 相机按地块大小取景
+camera.position.set(PATCH * 0.95, Math.max(16, PATCH * 0.52), PATCH * 1.05);
+controls.target.set(0, Math.max(4, PATCH * 0.18), 0);
+controls.update();
+
+const grove = new THREE.Group();
+scene.add(grove);
+let totalTris = 0;
+
+function clearGrove() {
+  for (const c of [...grove.children]) {
+    c.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    grove.remove(c);
+  }
+  totalTris = 0;
+}
+
+/**
+ * 带最小间距的随机落位（best-candidate）：
+ * 先按面积估一个可容量，再逐个试放；放不下就缩小一点，保证不会挤爆。
+ */
+function placeTrees(cfg, count, patch, rnd) {
+  const crownDia = (cfg.dimensions.crownDiameterRange[0] + cfg.dimensions.crownDiameterRange[1]) / 2;
+  return window.DioramaGroveLayout.place({
+    crownDia, factor: SPACING[species] ?? 0.8, count, patch, rnd,
+  });
+}
+
+function buildGrove() {
+  clearGrove();
+  const cfg = Arche.config[species];
+  const rnd = makeRng(hash32(`grove:${SEED}:${species}`));
+  const { trees, spacing } = placeTrees(cfg, COUNT, PATCH, rnd);
+  const variants = Math.max(1, cfg.variants || 3);
+
+  trees.forEach((t, i) => {
+    const variant = i % variants;
+    const out = Arche.build(species, variant, hash32(`${SEED}:${species}:${variant}:${i}`));
+    const g = new THREE.Group();
+    const bark = new THREE.Mesh(out.bark, species === 'bamboo' ? barkBambooMat : barkMat);
+    bark.castShadow = true; bark.receiveShadow = true;
+    g.add(bark);
+    const leaf = new THREE.Mesh(out.leaf, leafMatFor(species));
+    leaf.receiveShadow = true;
+    g.add(leaf);
+    if (out.willow) {
+      const w = new THREE.Mesh(out.willow, mats.willow);
+      w.castShadow = true; g.add(w);
+    }
+    g.position.set(t.x, 0, t.z);
+    g.rotation.y = t.rot;
+    g.scale.setScalar(t.scale);
+    grove.add(g);
+    totalTris += out.tris || 0;
+  });
+
+  document.getElementById('stats').textContent = [
+    `${cfg.label} · seed ${SEED}`,
+    `树 ${trees.length} / ${COUNT} 棵 · 地块 ${PATCH} × ${PATCH} m`,
+    `冠径均值 ${((cfg.dimensions.crownDiameterRange[0] + cfg.dimensions.crownDiameterRange[1]) / 2).toFixed(1)} m · 基准间距 ${spacing.toFixed(1)} m`,
+    `tris ${Math.round(totalTris).toLocaleString()}`,
+  ].join('\n');
+}
+
+// ---------------------------------------------------------------- 控件
+for (const id of SPECIES_ORDER) {
+  const opt = document.createElement('option');
+  opt.value = id; opt.textContent = Arche.config[id].label + ` (${id})`;
+  sel.appendChild(opt);
+}
+sel.value = species;
+const applyUrl = (patchObj) => {
+  const u = new URL(location.href);
+  for (const [k, v] of Object.entries(patchObj)) u.searchParams.set(k, String(v));
+  location.href = u.toString();
+};
+sel.addEventListener('change', () => applyUrl({ species: sel.value }));
+seedInput.addEventListener('change', () => {
+  const v = seedInput.value.trim();
+  if (v) applyUrl({ seed: v === 'random' ? 'random' : (Number(v) >>> 0) });
+});
+document.getElementById('reroll').addEventListener('click', () => applyUrl({ seed: 'random' }));
+countInput.addEventListener('change', () => applyUrl({ count: Math.max(4, Math.min(64, Number(countInput.value) || 24)) }));
+patchInput.addEventListener('change', () => applyUrl({ patch: Math.max(16, Math.min(140, Number(patchInput.value) || 46)) }));
+document.getElementById('back').addEventListener('click', () => {
+  location.href = `index.html?species=${species}&seed=${SEED}`;
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+scene.fog.near = PATCH * 1.5;
+scene.fog.far = PATCH * 3.6;
+const shadowHalf = Math.max(34, PATCH * 0.62);
+sun.shadow.camera.left = -shadowHalf; sun.shadow.camera.right = shadowHalf;
+sun.shadow.camera.top = shadowHalf; sun.shadow.camera.bottom = -shadowHalf;
+sun.shadow.camera.updateProjectionMatrix();
+buildGrove();
+
+let lastFrame = null;
+function frameGrove() {
+  const box = new THREE.Box3().setFromObject(grove);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const vfov = THREE.MathUtils.degToRad(camera.fov);
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+  // 横向/纵向取较大者，再加半个体积深度：避免前排树比中心更近而被裁切
+  const dist = Math.max(
+    (size.x / 2) / Math.tan(hfov / 2),
+    (size.y / 2) / Math.tan(vfov / 2),
+    (size.z / 2) / Math.tan(hfov / 2),
+  ) + size.z * 0.5;
+  const distFinal = dist * 1.12;
+  const dir = new THREE.Vector3(0.45, 0.78, 0.58).normalize();
+  camera.position.copy(center).addScaledVector(dir, distFinal);
+  controls.target.copy(center);
+  controls.maxDistance = Math.max(95, distFinal * 1.6);
+  controls.update();
+  lastFrame = { size: size.toArray(), center: center.toArray(), distFinal };
+}
+frameGrove();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+window.__grove = { scene, grove, camera, controls, build: buildGrove, frame: frameGrove, seed: SEED, species };
+frameGrove();
+window.__grove.box = lastFrame;
+window.__ready = true;
+</script>
+</body>
+</html>
