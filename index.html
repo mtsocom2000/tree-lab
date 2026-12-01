@@ -160,19 +160,74 @@ leafRenderer.setSize(300, 240, false);
 leafRenderer.outputColorSpace = THREE.SRGBColorSpace;
 const leafScene = new THREE.Scene();
 const leafCam = new THREE.PerspectiveCamera(34, 300 / 240, 0.01, 8);
-leafCam.position.set(0, 0.02, 0.62);
-leafCam.lookAt(0, 0, 0);
-const leafMat = new THREE.MeshBasicMaterial({
-  map: tex.sprigTex, alphaTest: 0.45, side: THREE.DoubleSide, transparent: false,
-  vertexColors: true,
-});
-const leafGeo = new THREE.PlaneGeometry(0.4, 0.4);
-const n = leafGeo.attributes.position.count;
-leafGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.24).map((v, i) => (i % 3 === 1 ? 0.36 : i % 3 === 2 ? 0.26 : v)), 3));
-const leafQuad = new THREE.Mesh(leafGeo, leafMat);
-leafScene.add(leafQuad);
+const leafGroup = new THREE.Group();
+leafScene.add(leafGroup);
+const leafCap = document.querySelector('#leafInset .cap');
 const LEAF_ON = params.get('leaf') !== '0';
 document.getElementById('leafInset').style.display = LEAF_ON ? '' : 'none';
+
+function clearLeafInset() {
+  for (const c of [...leafGroup.children]) {
+    c.geometry?.dispose();
+    c.material?.dispose();
+    leafGroup.remove(c);
+  }
+}
+
+/** 竹叶：实体披针形，基部 0.024 m、长 0.34 m，7 片成小枝 */
+function bambooBladeGeometry(len = 0.34, w = 0.024) {
+  const g = new THREE.BufferGeometry();
+  const v = new Float32Array([
+    -w / 2, 0, 0,  w / 2, 0, 0,  0.002, len, 0,  -0.002, len, 0,
+  ]);
+  g.setAttribute('position', new THREE.BufferAttribute(v, 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.computeVertexNormals();
+  return g;
+}
+
+function updateLeafInset(id) {
+  clearLeafInset();
+  if (id === 'bamboo') {
+    const mat = new THREE.MeshBasicMaterial({ color: '#7d9b3e', side: THREE.DoubleSide });
+    for (let i = 0; i < 7; i++) {
+      const m = new THREE.Mesh(bambooBladeGeometry(0.30 + (i % 3) * 0.03, 0.022 + (i % 2) * 0.004), mat);
+      m.position.set((i - 3) * 0.045, 0, 0);
+      m.rotation.z = (i - 3) * 0.16;
+      m.rotation.x = -0.12 + (i % 3) * 0.05;
+      leafGroup.add(m);
+    }
+    leafCam.position.set(0, 0.20, 0.52);
+    leafCam.lookAt(0, 0.15, 0);
+    leafCap.textContent = '竹叶特写 · 实体叶 0.30–0.36 m · LOD0';
+  } else if (id === 'spruce' || id === 'twisted_pine') {
+    const geo = new THREE.PlaneGeometry(0.9, 0.9);
+    const n = geo.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = 0.22; col[i * 3 + 1] = 0.34; col[i * 3 + 2] = 0.24; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.pineTex, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.02, 1.0);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '针叶簇 · 0.9 m 卡 · LOD0';
+  } else {
+    const geo = new THREE.PlaneGeometry(0.4, 0.4);
+    const n = geo.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = 0.24; col[i * 3 + 1] = 0.36; col[i * 3 + 2] = 0.26; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.sprigTex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.02, 0.62);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '叶片特写 · 0.4 m sprig 卡 · LOD0';
+  }
+}
 
 // ---------------------------------------------------------------- 场景
 const scene = new THREE.Scene();
@@ -590,6 +645,7 @@ function load(id, variant) {
   clearRoot();
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`));
   const cfg = Arche.config[id];
+  updateLeafInset(id);
   H = out.height;
   R = out.crownRadius;
 

@@ -196,7 +196,7 @@ for (let i = 0; i < 14; i++) {
 const SPECIES_ORDER = ['spruce', 'twisted_pine', 'banyan', 'crown_oak', 'crown_camphor', 'weeping', 'bamboo'];
 // 树本身特点 → 最小间距 = 冠径 × 系数。针叶允许更密，竹丛最密，阔叶最疏。
 // 系数 = 最小中心距 / 平均冠径。0.8 表示两树冠只允许轻微交叠；竹丛可以更密。
-const SPACING = { spruce: 0.80, twisted_pine: 0.80, banyan: 0.85, crown_oak: 0.85, crown_camphor: 0.85, weeping: 0.78, bamboo: 0.42 };
+const SPACING = { spruce: 0.80, twisted_pine: 0.80, banyan: 0.85, crown_oak: 0.85, crown_camphor: 0.85, weeping: 0.78, bamboo: 0.36 };
 
 const sel = document.getElementById('species');
 const countInput = document.getElementById('count');
@@ -204,14 +204,18 @@ const patchInput = document.getElementById('patch');
 const seedInput = document.getElementById('seed');
 
 const species = SPECIES_ORDER.includes(params.get('species')) ? params.get('species') : 'spruce';
-const COUNT = Math.max(4, Math.min(64, Number(params.get('count')) || 24));
+const isBamboo = species === 'bamboo';
+// 毛竹是散生竹，默认按“竹林”给：多丛、小地块
+const COUNT = Math.max(4, Math.min(64, Number(params.get('count')) || (isBamboo ? 48 : 24)));
 const cfg0 = Arche.config[species];
 const crownDia0 = (cfg0.dimensions.crownDiameterRange[0] + cfg0.dimensions.crownDiameterRange[1]) / 2;
 const factor0 = SPACING[species] ?? 0.8;
 // 未显式给 patch 时，按树种冠幅自动选一块能容纳 count 棵的地
 const PATCH = params.get('patch')
-  ? Math.max(16, Math.min(140, Number(params.get('patch')) || 46))
-  : Math.max(46, Math.round(Math.sqrt(COUNT) * crownDia0 * factor0 * 1.25));
+  ? Math.max(12, Math.min(140, Number(params.get('patch')) || 46))
+  : isBamboo
+    ? 18
+    : Math.max(46, Math.round(Math.sqrt(COUNT) * crownDia0 * factor0 * 1.25));
 countInput.value = String(COUNT);
 patchInput.value = String(PATCH);
 seedInput.value = String(SEED);
