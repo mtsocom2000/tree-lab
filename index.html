@@ -771,7 +771,7 @@ function layout() {
   quadRenderer.setScissor(0, 0, qw, qh);
 }
 
-window.__treeLab = { build: (id, variant, seed) => Arche.build(id, variant, seed), tex, treeGroup };
+window.__treeLab = { build: (id, variant, seed, lod) => Arche.build(id, variant, seed, lod), Arche, tex, treeGroup };
 
 function render() {
   requestAnimationFrame(render);
