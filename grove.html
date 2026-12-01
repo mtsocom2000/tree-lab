@@ -68,6 +68,7 @@ const params = new URLSearchParams(location.search);
 const Arche = window.DioramaArchetypes.create(THREE);
 
 // ---------------------------------------------------------------- 种子
+const LOD_ON = params.get('lod') !== '0';
 const rawSeed = params.get('seed');
 const SEED = rawSeed === 'random' ? (Math.random() * 0x100000000) >>> 0
   : rawSeed ? (Number(rawSeed) >>> 0) : 20261105;
@@ -248,6 +249,57 @@ function placeTrees(cfg, count, patch, rnd) {
   });
 }
 
+function makeTree(t, i, variant, lod) {
+  const out = Arche.build(species, variant, hash32(`${SEED}:${species}:${variant}:${i}`), lod);
+  const g = new THREE.Group();
+  const bark = new THREE.Mesh(out.bark, species === 'bamboo' ? barkBambooMat : barkMat);
+  bark.castShadow = true; bark.receiveShadow = true;
+  g.add(bark);
+  const leaf = new THREE.Mesh(out.leaf, leafMatFor(species));
+  leaf.receiveShadow = true;
+  g.add(leaf);
+  if (out.willow) {
+    const w = new THREE.Mesh(out.willow, mats.willow);
+    w.castShadow = true; g.add(w);
+  }
+  g.position.set(t.x, 0, t.z);
+  g.rotation.y = t.rot;
+  g.scale.setScalar(t.scale);
+  g.userData = { t, i, variant, lod, tris: out.tris || 0 };
+  return { g, tris: out.tris || 0 };
+}
+
+/** 初始取景后，把远处一半换成 L1 代理；竹子 L1 减节数/枝层，其他树种走 legacy proxy。 */
+function refreshLod() {
+  if (!LOD_ON) return;
+  const camDist = camera.position.distanceTo(controls.target);
+  const threshold = camDist * 0.60;
+  let changed = false;
+  totalTris = 0;
+  for (const g of [...grove.children]) {
+    const d = g.position.distanceTo(camera.position);
+    // 滞回：远处 > threshold 降 L1，近处 < threshold*0.85 升回 L0
+    const want = g.userData.lod === 0
+      ? (d > threshold ? 1 : 0)
+      : (d < threshold * 0.85 ? 0 : 1);
+    if (want !== g.userData.lod) {
+      const item = makeTree(g.userData.t, g.userData.i, g.userData.variant, want);
+      grove.remove(g);
+      g.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+      grove.add(item.g);
+      totalTris += item.tris;
+      changed = true;
+    } else {
+      totalTris += g.userData.tris;
+    }
+  }
+  if (changed) {
+    const line = document.getElementById('stats').textContent.split('\n');
+    line[line.length - 1] = `tris ${Math.round(totalTris).toLocaleString()}`;
+    document.getElementById('stats').textContent = line.join('\n');
+  }
+}
+
 function buildGrove() {
   clearGrove();
   const cfg = Arche.config[species];
@@ -257,23 +309,9 @@ function buildGrove() {
 
   trees.forEach((t, i) => {
     const variant = i % variants;
-    const out = Arche.build(species, variant, hash32(`${SEED}:${species}:${variant}:${i}`));
-    const g = new THREE.Group();
-    const bark = new THREE.Mesh(out.bark, species === 'bamboo' ? barkBambooMat : barkMat);
-    bark.castShadow = true; bark.receiveShadow = true;
-    g.add(bark);
-    const leaf = new THREE.Mesh(out.leaf, leafMatFor(species));
-    leaf.receiveShadow = true;
-    g.add(leaf);
-    if (out.willow) {
-      const w = new THREE.Mesh(out.willow, mats.willow);
-      w.castShadow = true; g.add(w);
-    }
-    g.position.set(t.x, 0, t.z);
-    g.rotation.y = t.rot;
-    g.scale.setScalar(t.scale);
-    grove.add(g);
-    totalTris += out.tris || 0;
+    const item = makeTree(t, i, variant, 0);
+    grove.add(item.g);
+    totalTris += item.tris;
   });
 
   document.getElementById('stats').textContent = [
@@ -350,7 +388,9 @@ renderer.setAnimationLoop(() => {
 });
 window.__grove = { scene, grove, camera, controls, build: buildGrove, frame: frameGrove, seed: SEED, species };
 frameGrove();
+refreshLod();
 window.__grove.box = lastFrame;
+controls.addEventListener('end', () => setTimeout(refreshLod, 60));
 window.__ready = true;
 </script>
 </body>
