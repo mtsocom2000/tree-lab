@@ -96,6 +96,7 @@ const mats = {
   leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }),
   blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
   willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
+  willowLeaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.40, map: tex.willowClusterTex, depthWrite: true }),
   pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
@@ -261,6 +262,10 @@ function makeTree(t, i, variant, lod) {
   if (out.willow) {
     const w = new THREE.Mesh(out.willow, mats.willow);
     w.castShadow = true; g.add(w);
+  }
+  if (out.willowLeaf) {
+    const wl = new THREE.Mesh(out.willowLeaf, mats.willowLeaf);
+    wl.receiveShadow = true; g.add(wl);
   }
   g.position.set(t.x, 0, t.z);
   g.rotation.y = t.rot;

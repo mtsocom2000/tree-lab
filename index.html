@@ -144,6 +144,7 @@ const mats = {
   leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }),
   blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
   willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
+  willowLeaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.40, map: tex.willowClusterTex, depthWrite: true }),
   pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
   // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
@@ -200,6 +201,19 @@ function updateLeafInset(id) {
     leafCam.position.set(0, 0.20, 0.52);
     leafCam.lookAt(0, 0.15, 0);
     leafCap.textContent = '竹叶特写 · 实体叶 0.30–0.36 m · LOD0';
+  } else if (id === 'weeping') {
+    const geo = new THREE.PlaneGeometry(0.45, 0.95);
+    const n = geo.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = 0.30; col[i * 3 + 1] = 0.42; col[i * 3 + 2] = 0.22; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.willowSprigTex, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.0, 1.05);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '柳叶特写 · 单枝 0.95 m · LOD0';
   } else if (id === 'spruce' || id === 'twisted_pine') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const n = geo.attributes.position.count;
@@ -668,6 +682,11 @@ function load(id, variant) {
     w.castShadow = true;
     treeGroup.add(w);
   }
+  if (out.willowLeaf) {
+    const wl = new THREE.Mesh(out.willowLeaf, mats.willowLeaf);
+    wl.receiveShadow = true;
+    treeGroup.add(wl);
+  }
 
   // 地面 + 1 m 网格
   const size = Math.max(60, Math.ceil(R * 4 / 10) * 10);
@@ -771,7 +790,7 @@ function layout() {
   quadRenderer.setScissor(0, 0, qw, qh);
 }
 
-window.__treeLab = { build: (id, variant, seed, lod) => Arche.build(id, variant, seed, lod), Arche, tex, treeGroup };
+window.__treeLab = { build: (id, variant, seed, lod) => Arche.build(id, variant, seed, lod), Arche, tex, treeGroup, camera: orbitCam, controls };
 
 function render() {
   requestAnimationFrame(render);
