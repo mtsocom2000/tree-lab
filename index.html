@@ -144,6 +144,7 @@ const mats = {
   leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }),
   blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
   willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
+  banyan: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }),
   pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
   // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
@@ -222,6 +223,15 @@ function updateLeafInset(id) {
     leafCam.position.set(0, 0.02, 0.66);
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '香樟叶特写 · 卵状椭圆形 / 离基三出脉 · LOD0';
+  } else if (id === 'banyan') {
+    const geo = new THREE.PlaneGeometry(0.55, 0.55);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.banyanLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.02, 0.80);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '榕树叶特写 · 倒卵形 / 革质亮面 · LOD0';
   } else if (id === 'spruce' || id === 'twisted_pine') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const n = geo.attributes.position.count;
@@ -679,7 +689,8 @@ function load(id, variant) {
     : id === 'bamboo' ? mats.bamboo
     : id === 'crown_camphor_hero' ? mats.sprig
     : id === 'twisted_pine' ? mats.pine
-    : (id === 'weeping' || id === 'banyan') ? mats.blob : mats.leaf;
+    : id === 'banyan' ? mats.banyan
+  : id === 'weeping' ? mats.blob : mats.leaf;
   const leaf = new THREE.Mesh(out.leaf, leafMat);
   leaf.castShadow = false;   // 叶卡自阴影 = 噪点；阴影由树干/内部代理承担
   leaf.receiveShadow = true;

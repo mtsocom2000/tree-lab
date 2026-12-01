@@ -96,6 +96,7 @@ const mats = {
   leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }),
   blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
   willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
+  banyan: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }),
   pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
@@ -106,7 +107,8 @@ const leafMatFor = (id) =>
   : id === 'bamboo' ? mats.bamboo
   : id === 'crown_camphor_hero' ? mats.sprig
   : id === 'twisted_pine' ? mats.pine
-  : (id === 'weeping' || id === 'banyan') ? mats.blob : mats.leaf;
+  : id === 'banyan' ? mats.banyan
+  : id === 'weeping' ? mats.blob : mats.leaf;
 
 // ---------------------------------------------------------------- 场景
 const app = document.getElementById('app');
