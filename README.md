@@ -9,9 +9,20 @@ npm install
 npm run dev          # http://127.0.0.1:4100/
 npm test             # 6 个树测试
 npm run shot -- --page index.html --out /tmp/tree.png
+node scripts/hash.mjs   # 几何/纹理哈希对比（需本地服务）
 ```
 
 页面：左侧 Orbit 自由视角，右侧四视图（front / side / 45° / top），顶栏切树种，左下角读数。
+
+## 种子
+
+同一颗种子驱动**几何 + 纹理**：
+
+- `?seed=111` → 固定一棵，刷新完全一致；
+- `?seed=random` → 每次刷新随机一颗，顶栏“随机”按钮同效；
+- 不传时默认 `20261105`。
+
+页面顶栏可改种子，回车应用；左侧信息卡显示当前 seed。同 species + variant + seed，树高、冠幅、枝数、枝粗细/方向、叶卡尺寸与树皮/叶片贴图都逐字节一致。
 
 ## 7 个物种
 

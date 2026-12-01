@@ -74,6 +74,9 @@
   <select id="species"></select>
   <label for="variant">变体</label>
   <select id="variant"></select>
+  <label for="seed">种子</label>
+  <input id="seed" size="9" inputmode="numeric" title="回车应用；填 random 每次刷新随机">
+  <button id="seedRandom" title="随机一颗种子">随机</button>
   <span id="stats"></span>
 </div>
 
@@ -112,7 +115,18 @@ const params = new URLSearchParams(location.search);
 let REFS_ON = params.get('refs') !== '0';
 const FOCUS = params.get('focus') || '';   // focus=human 时四格对准 1.7 m 人形
 const Arche = window.DioramaArchetypes.create(THREE);
-const tex = window.DioramaTreeTextures.create(THREE);
+
+// 单一种子驱动几何 + 纹理：?seed=1234 固定；?seed=random 每次刷新随机
+const seedRaw = params.get('seed');
+const SEED = seedRaw === 'random'
+  ? (Math.random() * 0x100000000) >>> 0
+  : seedRaw ? (Number(seedRaw) >>> 0) : 20261105;
+const hash32 = (str) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+const tex = window.DioramaTreeTextures.create(THREE, hash32(`tex:${SEED}`));
 
 // ---------------------------------------------------------------- 材质
 const barkMat = new THREE.MeshLambertMaterial({
@@ -573,7 +587,7 @@ function clearRoot() {
 function load(id, variant) {
   if (KIND !== 'tree') return loadElement(id);
   clearRoot();
-  const out = Arche.build(id, variant || 0);
+  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`));
   const cfg = Arche.config[id];
   H = out.height;
   R = out.crownRadius;
@@ -645,7 +659,7 @@ function load(id, variant) {
     `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
     `H ${H.toFixed(1)} m   冠径 ${(R * 2).toFixed(1)} m   冠半径 ${R.toFixed(1)} m`,
     `树皮 ${barkTris.toLocaleString()} · 叶 ${leafTris.toLocaleString()}${willowTris ? ' · 柳帘 ' + willowTris.toLocaleString() : ''}`,
-    `网格 1 m · 人形 1.7 m · 标尺 1 m`,
+    `seed ${SEED} · 网格 1 m · 人形 1.7 m · 标尺 1 m`,
   ].join('\n');
 
   document.getElementById('stats').textContent =
@@ -674,7 +688,7 @@ function loadElement(id) {
       : KIND === 'card' ? '2 × 2 m 单卡 · alphaTest 0.5'
       : KIND === 'reed' ? '一丛 7–9 片叶 · 与场景同一 buildReed'
       : '单件 · 与场景同一几何',
-    (GRID_VIS ? '网格 1 m · ' : '') + '人形 1.7 m · 标尺 1 m',
+    `seed ${SEED} · ` + (GRID_VIS ? '网格 1 m · ' : '') + '人形 1.7 m · 标尺 1 m',
   ].join('\n');
   document.getElementById('stats').textContent = `${label}（${KIND}）`;
 }
@@ -700,7 +714,7 @@ function layout() {
   quadRenderer.setScissor(0, 0, qw, qh);
 }
 
-window.__treeLab = { build: (id, variant, seed) => Arche.build(id, variant, seed), tex };
+window.__treeLab = { build: (id, variant, seed) => Arche.build(id, variant, seed), tex, treeGroup };
 
 function render() {
   requestAnimationFrame(render);
@@ -827,6 +841,19 @@ vsel.addEventListener('change', () => {
   history.replaceState(null, '', u);
   load(sel.value, Number(vsel.value));
 });
+
+const seedInput = document.getElementById('seed');
+seedInput.value = String(SEED);
+const applySeed = (v) => {
+  const u = new URL(location.href);
+  u.searchParams.set('seed', String(v));
+  location.href = u.toString();
+};
+seedInput.addEventListener('change', () => {
+  const v = seedInput.value.trim();
+  if (v) applySeed(v === 'random' ? 'random' : (Number(v) >>> 0));
+});
+document.getElementById('seedRandom').addEventListener('click', () => applySeed('random'));
 
 addEventListener('resize', layout);
 // flex 布局稳定后再量尺寸，避免首帧拿到 0
