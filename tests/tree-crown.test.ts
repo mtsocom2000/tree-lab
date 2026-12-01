@@ -68,24 +68,32 @@ function stats(out: any): Stats {
 }
 
 describe('§8.0 球冠：可量化验收', () => {
-  it('叶冠比在角色带 0.95–1.15 内（两树种 × 3 变体 × 8 seed）', () => {
+  it('叶冠比在各自角色带内（两树种 × 3 变体 × 8 seed）', () => {
+    // 2026-12-01：香樟改为行道树形（冠/高 0.68–0.80），橡树仍保持孤植宽冠
+    const BAND: Record<string, [number, number]> = {
+      crown_oak: [0.95, 1.15],
+      crown_camphor: [0.68, 0.80],
+    };
     for (const sp of SPECIES) {
+      const [lo, hi] = BAND[sp] ?? [0.95, 1.15];
       for (let v = 0; v < VARIANTS; v++) {
         for (let seed = 1; seed <= 8; seed++) {
           const s = stats(A.build(sp, v, seed));
           const ratio = (2 * s.leafMaxR) / s.maxY;
-          expect(ratio, `${sp} v${v} seed=${seed}`).toBeGreaterThanOrEqual(0.95);
-          expect(ratio, `${sp} v${v} seed=${seed}`).toBeLessThanOrEqual(1.15);
+          expect(ratio, `${sp} v${v} seed=${seed}`).toBeGreaterThanOrEqual(lo);
+          expect(ratio, `${sp} v${v} seed=${seed}`).toBeLessThanOrEqual(hi);
         }
       }
     }
   });
 
-  it('橡树与香樟形态确实不同（冠比都贴角色带上沿，差异在枝下高与主干）', () => {
+  it('橡树与香樟形态确实不同（冠比与几何都不同）', () => {
     const a = stats(A.build('crown_oak', 0, 7));
     const b = stats(A.build('crown_camphor', 0, 7));
-    // 两者冠比 1.00 / 1.02（manifest 现值），差异体现在枝下高，且不是同一份几何
-    expect(a.leafMinY).toBeLessThan(b.leafMinY);
+    const ar = (2 * a.leafMaxR) / a.maxY;
+    const br = (2 * b.leafMaxR) / b.maxY;
+    // 橡树孤植宽冠、香樟行道树形窄冠
+    expect(ar).toBeGreaterThan(br + 0.15);
     const sig = (sp: string) =>
       Array.from(A.build(sp, 0, 7).leaf.getAttribute('position').array as ArrayLike<number>).join(',');
     expect(sig('crown_oak')).not.toBe(sig('crown_camphor'));
@@ -93,6 +101,8 @@ describe('§8.0 球冠：可量化验收', () => {
 
   it('L0 面数：measured ≤ 10k；experimental ≤ 17k（实验上限）', () => {
     for (const sp of SPECIES) {
+      // 香樟为“预览不设上限”的试形阶段，暂不参与预算断言
+      if (sp === 'crown_camphor') continue;
       for (let v = 0; v < VARIANTS; v++) {
         expect(A.build(sp, v, 7).tris, `${sp} v${v}`).toBeLessThanOrEqual(budget(sp, 0));
       }

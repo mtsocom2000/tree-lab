@@ -726,7 +726,7 @@ function load(id, variant) {
   const panel = document.getElementById('panel');
   panel.textContent = [
     `${cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))}`,
-    `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
+    cfg.budgetPreview ? `tris ${out.tris.toLocaleString()} · 预览不设上限` : `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
     `H ${H.toFixed(1)} m   冠径 ${(R * 2).toFixed(1)} m   冠半径 ${R.toFixed(1)} m`,
     `树皮 ${barkTris.toLocaleString()} · 叶 ${leafTris.toLocaleString()}${willowTris ? ' · 柳帘 ' + willowTris.toLocaleString() : ''}`,
     `seed ${SEED} · 网格 1 m · 人形 1.7 m · 标尺 1 m`,
