@@ -58,6 +58,18 @@ describe('垂柳 weeping 几何与适配验收', () => {
     }
   });
 
+  it('UI 的真实 seed（hash32 字符串）L0 也在预算内', () => {
+    const hash32 = (str: string) => {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    };
+    for (const raw of Array.from({ length: 12 }, (_, i) => String(i + 1))) {
+      const out = Arche.build('weeping', 0, hash32(`${raw}:weeping:0`), 0);
+      expect(out.tris, `ui seed=${raw}`).toBeLessThanOrEqual(14000);
+    }
+  });
+
   it('L1 / L2 LOD 预算与垂柳代理有效', () => {
     const l1 = Arche.build('weeping', 0, 20261105, 1);
     const l2 = Arche.build('weeping', 0, 20261105, 2);
