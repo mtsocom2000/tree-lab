@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>tree-lab × SeedThree 对比</title>
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9eef0; }
+  #app { position: fixed; inset: 0; }
+  #bar {
+    position: fixed; left: 12px; right: 12px; top: 12px; z-index: 10;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(255,255,255,.86); border: 1px solid #cfd8dc; border-radius: 8px;
+    padding: 8px 10px; color: #24333a;
+  }
+  #bar select, #bar input, #bar button { font: inherit; padding: 3px 6px; border: 1px solid #b9c4c9; border-radius: 4px; background: #fff; }
+  #bar button { cursor: pointer; }
+  #bar .sep { opacity: .45; margin: 0 4px; }
+  #info {
+    position: fixed; left: 12px; bottom: 12px; z-index: 10;
+    font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #e9f0ea; background: rgba(20,28,22,.82); border-radius: 6px;
+    padding: 8px 10px; white-space: pre; pointer-events: none;
+  }
+  #tagL, #tagR {
+    position: fixed; top: 58px; z-index: 9;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(255,255,255,.8); border: 1px solid #cfd8dc; border-radius: 4px;
+    padding: 3px 6px; color: #24333a;
+  }
+  #tagL { left: 12px; }
+  #tagR { right: 12px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="bar">
+  <strong>tree-lab</strong>
+  <select id="ours"></select>
+  <span class="sep">vs</span>
+  <strong>SeedThree</strong>
+  <select id="ref">
+    <option value="paperBirch">Paper Birch</option>
+    <option value="whiteOak">White Oak</option>
+    <option value="weepingWillow">Weeping Willow</option>
+    <option value="pine">Pine</option>
+    <option value="datePalm">Date Palm</option>
+  </select>
+  <label>seed <input id="seed" type="number" value="111" style="width:72px" /></label>
+  <button id="reload">重新生成</button>
+</div>
+<div id="tagL">tree-lab</div>
+<div id="tagR">SeedThree</div>
+<div id="info"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+<script src="./lib/tree-prng.js?v=143"></script>
+<script src="./lib/tree-primitives.js?v=143"></script>
+<script src="./lib/tree-crown.js?v=143"></script>
+<script src="./lib/tree-archetypes.js?v=143"></script>
+<script src="./lib/tree-textures.js?v=100"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const params = new URLSearchParams(location.search);
+const Arche = window.DioramaArchetypes.create(THREE);
+const hash32 = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+const OURS = params.get('species') || 'crown_birch';
+const REF = params.get('ref') || 'paperBirch';
+let SEED = Number(params.get('seed') || 111) >>> 0;
+const tex = window.DioramaTreeTextures.create(THREE, hash32(`tex:${SEED}`));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#e9eef0');
+scene.fog = new THREE.Fog('#e9eef0', 55, 120);
+
+const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('app').appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight('#dce9f5', '#6b5c43', 1.15));
+const sun = new THREE.DirectionalLight('#fff3dd', 1.5);
+sun.position.set(18, 32, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
+sun.shadow.camera.top = 35; sun.shadow.camera.bottom = -10;
+scene.add(sun);
+
+const grid = new THREE.GridHelper(80, 80, '#b9c6c9', '#d4dde0');
+grid.material.opacity = .55; grid.material.transparent = true;
+scene.add(grid);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshLambertMaterial({ color: '#dfe7dc' }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true;
+scene.add(ground);
+
+const mats = {
+  bark: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex.barkTex }),
+  birchbark: new THREE.MeshLambertMaterial({ color: 0xe8e4d8, side: THREE.DoubleSide }),
+  leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: .45, map: tex.leafTex }),
+  crown: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: .42, map: tex.crownLeafTex }),
+  oak: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: .42, map: tex.oakLeafTex }),
+  birch: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: .42, map: tex.birchLeafTex }),
+  pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: .30, map: tex.pineTex }),
+  palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: .38, map: tex.palmLeafTex }),
+  banyan: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: .40, map: tex.banyanLeafTex }),
+  blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: .34, map: tex.blobTex }),
+};
+
+let oursGroup, refGroup, ourStats = '', refStats = '';
+
+function clear(group) {
+  if (!group) return;
+  group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  scene.remove(group);
+}
+
+function buildOurs(id, seed) {
+  const out = Arche.build(id, 0, hash32(`${seed}:${id}:0`));
+  const g = new THREE.Group();
+  const barkMat = id === 'crown_birch' ? mats.birchbark : mats.bark;
+  const bark = new THREE.Mesh(out.bark, barkMat);
+  bark.castShadow = true; bark.receiveShadow = true; g.add(bark);
+  const leafMat = id === 'crown_oak' ? mats.oak
+    : id === 'crown_birch' ? mats.birch
+    : id === 'crown_camphor' || id === 'crown_camphor_hero' ? mats.crown
+    : id === 'palm' ? mats.palm
+    : id === 'banyan' ? mats.banyan
+    : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
+    : id === 'weeping' ? mats.blob : mats.leaf;
+  const leaf = new THREE.Mesh(out.leaf, leafMat);
+  leaf.receiveShadow = true; g.add(leaf);
+  if (out.willow) { const w = new THREE.Mesh(out.willow, mats.blob); w.receiveShadow = true; g.add(w); }
+  return { group: g, h: out.height, c: out.crownRadius * 2, tris: out.tris };
+}
+
+async function loadRef(key) {
+  const loader = new GLTFLoader();
+  const gltf = await loader.loadAsync(`./assets/seedthree/${key}.glb`);
+  const g = gltf.scene;
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const box = new THREE.Box3().setFromObject(g);
+  const size = new THREE.Vector3(); box.getSize(size);
+  return { group: g, h: size.y, c: Math.max(size.x, size.z), tris: 0 };
+}
+
+async function rebuild() {
+  clear(oursGroup); clear(refGroup);
+  const seed = SEED;
+  const a = buildOurs(OURS, seed);
+  const b = await loadRef(REF);
+  const maxH = Math.max(a.h, b.h);
+  const sep = (a.c + b.c) * 0.5 + 2.0;
+  a.group.position.x = -sep;
+  b.group.position.x = sep;
+  scene.add(a.group); scene.add(b.group);
+  oursGroup = a.group; refGroup = b.group;
+
+  // 按两棵树的真实包围盒取景，不能只按高度/平均冠幅
+  const box = new THREE.Box3().setFromObject(a.group).expandByObject(b.group);
+  const center = new THREE.Vector3(); box.getCenter(center);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const fit = Math.max(size.y * 1.30, size.x * 0.95);
+  camera.position.set(center.x, center.y + size.y * 0.10, center.z + fit);
+  controls.target.set(center.x, center.y * 0.92, center.z);
+  controls.update();
+
+  document.getElementById('tagL').textContent = `tree-lab · ${OURS}`;
+  document.getElementById('tagR').textContent = `SeedThree · ${REF}`;
+  document.getElementById('info').textContent =
+    `tree-lab  H ${a.h.toFixed(1)} m · 冠 ${a.c.toFixed(1)} m · ${a.tris.toLocaleString()} tri\n` +
+    `SeedThree H ${b.h.toFixed(1)} m · 冠 ${b.c.toFixed(1)} m · LOD0（GLB，材质已扁平化）`;
+}
+
+function fillOurs() {
+  const sel = document.getElementById('ours');
+  sel.innerHTML = '';
+  for (const id of Arche.SPECIES) {
+    const o = document.createElement('option'); o.value = id; o.textContent = `${Arche.config[id].label} (${id})`; sel.appendChild(o);
+  }
+  sel.value = OURS;
+}
+
+fillOurs();
+document.getElementById('ref').value = REF;
+document.getElementById('seed').value = String(SEED);
+document.getElementById('ours').addEventListener('change', (e) => { location.search = `?species=${e.target.value}&ref=${REF}&seed=${SEED}`; });
+document.getElementById('ref').addEventListener('change', (e) => { location.search = `?species=${OURS}&ref=${e.target.value}&seed=${SEED}`; });
+document.getElementById('reload').addEventListener('click', () => {
+  SEED = Number(document.getElementById('seed').value) >>> 0;
+  location.search = `?species=${OURS}&ref=${REF}&seed=${SEED}`;
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+rebuild().catch((e) => { document.getElementById('info').textContent = 'load error: ' + e.message; });
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>
