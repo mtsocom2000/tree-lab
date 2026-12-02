@@ -152,6 +152,7 @@ const mats = {
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
+  oakleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }),
 };
 
 // ---------------------------------------------------------------- 叶片特写 inset
@@ -211,6 +212,15 @@ function updateLeafInset(id) {
     leafCam.position.set(0, 0.02, 0.95);
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '柳叶特写 · 披针形 0.10–0.14 m · LOD0';
+  } else if (id === 'crown_oak') {
+    const geo = new THREE.PlaneGeometry(0.5, 0.72);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.oakLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.02, 0.95);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '橡叶特写 · 羽状裂叶 0.10–0.20 m · LOD0';
   } else if (id === 'crown_camphor' || id === 'crown_camphor_hero') {
     const geo = new THREE.PlaneGeometry(0.46, 0.46);
     const mat = new THREE.MeshBasicMaterial({
@@ -682,7 +692,8 @@ function load(id, variant) {
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
-  const leafMat = (id === 'crown_oak' || id === 'crown_camphor') ? mats.crownleaf
+  const leafMat = id === 'crown_oak' ? mats.oakleaf
+    : id === 'crown_camphor' ? mats.crownleaf
     : id === 'bamboo' ? mats.bamboo
     : id === 'crown_camphor_hero' ? mats.sprig
     : id === 'twisted_pine' ? mats.pine
