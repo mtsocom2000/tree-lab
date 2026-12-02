@@ -101,10 +101,10 @@
 }
 </script>
 <script src="./lib/tree-prng.js?v=143"></script>
-<script src="./lib/tree-primitives.js?v=143"></script>
-<script src="./lib/tree-crown.js?v=143"></script>
-<script src="./lib/tree-archetypes.js?v=152"></script>
-<script src="./lib/tree-textures.js?v=103"></script>
+<script src="./lib/tree-primitives.js?v=145"></script>
+<script src="./lib/tree-crown.js?v=147"></script>
+<script src="./lib/tree-archetypes.js?v=162"></script>
+<script src="./lib/tree-textures.js?v=110"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script src="./vendor/ui-panel.js"></script>
@@ -136,7 +136,7 @@ const barkMat = new THREE.MeshLambertMaterial({
 });
 // 竹秆：树皮贴图会把顶点色压暗，单独给一个提亮的 bark 材质（只用于 bamboo）
 const barkBirchMat = new THREE.MeshLambertMaterial({
-  color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
+  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
 });
 const barkBambooMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
@@ -158,7 +158,7 @@ const mats = {
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
   oakleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }),
   palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.palmLeafTex }),
-  birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.birchLeafTex }),
+  birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }),
 };
 
 // ---------------------------------------------------------------- 叶片特写 inset
@@ -246,14 +246,18 @@ function updateLeafInset(id) {
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '榕树叶特写 · 倒卵形 / 革质亮面 · LOD0';
   } else if (id === 'crown_birch') {
-    const geo = new THREE.PlaneGeometry(0.42, 0.52);
+    const geo = new THREE.PlaneGeometry(0.28, 0.64);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, 0.015 + uv.getX(i) * 0.220, 0.05 + uv.getY(i) * 0.94);
+    }
     const mat = new THREE.MeshBasicMaterial({
-      map: tex.birchLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
+      map: tex.birchLeafTex, color: new THREE.Color(0.56, 0.78, 0.34), alphaTest: 0.28, side: THREE.DoubleSide, transparent: false,
     });
     leafGroup.add(new THREE.Mesh(geo, mat));
-    leafCam.position.set(0, 0.02, 0.9);
+    leafCam.position.set(0, 0.02, 0.96);
     leafCam.lookAt(0, 0, 0);
-    leafCap.textContent = '桦树叶 · 三角状卵形 / 锯齿缘 · LOD0';
+    leafCap.textContent = '白桦垂梢特写 · 细弱垂枝 + 稀疏三角锯齿叶 · LOD0';
   } else if (id === 'palm') {
     const geo = new THREE.PlaneGeometry(1.0, 1.0);
     const mat = new THREE.MeshBasicMaterial({
@@ -265,8 +269,12 @@ function updateLeafInset(id) {
     leafCap.textContent = '棕榈叶 · 掌状深裂 1.2–1.8 m · LOD0';
   } else if (id === 'spruce') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
+    const n = geo.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = 0.24; col[i * 3 + 1] = 0.42; col[i * 3 + 2] = 0.27; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const mat = new THREE.MeshBasicMaterial({
-      map: tex.spruceSprigTex, alphaTest: 0.3, side: THREE.DoubleSide, transparent: false,
+      map: tex.spruceSprigTex, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true,
     });
     leafGroup.add(new THREE.Mesh(geo, mat));
     leafCam.position.set(0, 0.02, 1.0);
@@ -738,10 +746,12 @@ function load(id, variant) {
     : id === 'crown_birch' ? mats.birchleaf
     : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
-  const leaf = new THREE.Mesh(out.leaf, leafMat);
-  leaf.castShadow = false;   // 叶卡自阴影 = 噪点；阴影由树干/内部代理承担
-  leaf.receiveShadow = true;
-  treeGroup.add(leaf);
+  if (out.leaf && out.leaf.getAttribute('position').count > 0) {
+    const leaf = new THREE.Mesh(out.leaf, leafMat);
+    leaf.castShadow = false;   // 叶卡自阴影 = 噪点；阴影由树干/内部代理承担
+    leaf.receiveShadow = true;
+    treeGroup.add(leaf);
+  }
 
   if (out.willow) {
     const w = new THREE.Mesh(out.willow, mats.willow);

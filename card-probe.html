@@ -12,10 +12,10 @@
 { "imports": { "three": "https://unpkg.com/three@0.169.0/build/three.module.js" } }
 </script>
 <script src="./lib/tree-prng.js?v=143"></script>
-<script src="./lib/tree-primitives.js?v=143"></script>
-<script src="./lib/tree-crown.js?v=143"></script>
-<script src="./lib/tree-archetypes.js?v=143"></script>
-<script src="./lib/tree-textures.js?v=100"></script>
+<script src="./lib/tree-primitives.js?v=145"></script>
+<script src="./lib/tree-crown.js?v=147"></script>
+<script src="./lib/tree-archetypes.js?v=162"></script>
+<script src="./lib/tree-textures.js?v=110"></script>
 <!--
   为什么要有这个页面：所有"卡尺寸 / 贴图频率"的判据都是像素口径（`tools/card-scale.py`），
   但单件页 `index.html` 固定四视图、只能看 L0，没法把"目标 px/m"钉住。
@@ -53,15 +53,36 @@ scene.add(sun);
 const leafMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex,
 });
+const spruceMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.spruceSprigTex,
+});
+const blobMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex,
+});
+const willowMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex,
+});
+const birchMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex,
+});
 const barkMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide, map: tex.barkTex,
+});
+const barkBirchMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, color: new THREE.Color(0xffffff), side: THREE.DoubleSide, map: tex.birchBarkTex,
 });
 
 const TREE_H = 19;
 const out = Arche.build(species, 0, 7, lod);
 const g = new THREE.Group();
-if (out.bark) g.add(new THREE.Mesh(out.bark, barkMat));
-if (out.leaf) g.add(new THREE.Mesh(out.leaf, leafMat));
+if (out.bark) g.add(new THREE.Mesh(out.bark, species === 'crown_birch' ? barkBirchMat : barkMat));
+if (out.leaf && out.leaf.getAttribute('position').count > 0) {
+  const mat = species === 'weeping' ? blobMat : species === 'spruce' ? spruceMat : species === 'crown_birch' ? birchMat : leafMat;
+  g.add(new THREE.Mesh(out.leaf, mat));
+}
+if (out.willow && out.willow.getAttribute('position').count > 0) {
+  g.add(new THREE.Mesh(out.willow, willowMat));
+}
 scene.add(g);
 
 // 相机：让 19 m 的树正好占 H 像素 → px/m = H / 19；用正交相机把 px/m 钉死

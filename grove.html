@@ -88,7 +88,7 @@ const barkMat = new THREE.MeshLambertMaterial({
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
 });
 const barkBirchMat = new THREE.MeshLambertMaterial({
-  color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
+  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
 });
 const barkBambooMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
@@ -105,13 +105,14 @@ const mats = {
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
-  birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.birchLeafTex }),
+  birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }),
   palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.palmLeafTex }),
 };
 const leafMatFor = (id) =>
   (id === 'crown_oak' || id === 'crown_camphor') ? mats.crownleaf
   : id === 'bamboo' ? mats.bamboo
   : id === 'crown_camphor_hero' ? mats.sprig
+  : id === 'spruce' ? mats.spruce
   : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
   : id === 'banyan' ? mats.banyan
   : id === 'crown_birch' ? mats.birchleaf
@@ -265,9 +266,11 @@ function makeTree(t, i, variant, lod) {
   const bark = new THREE.Mesh(out.bark, species === 'bamboo' ? barkBambooMat : species === 'crown_birch' ? barkBirchMat : barkMat);
   bark.castShadow = true; bark.receiveShadow = true;
   g.add(bark);
-  const leaf = new THREE.Mesh(out.leaf, leafMatFor(species));
-  leaf.receiveShadow = true;
-  g.add(leaf);
+  if (out.leaf && out.leaf.getAttribute('position').count > 0) {
+    const leaf = new THREE.Mesh(out.leaf, leafMatFor(species));
+    leaf.receiveShadow = true;
+    g.add(leaf);
+  }
   if (out.willow) {
     const w = new THREE.Mesh(out.willow, mats.willow);
     w.castShadow = true; g.add(w);
