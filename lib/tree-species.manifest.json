@@ -177,6 +177,39 @@
       "status": "experimental",
       "note": "马尾松 Pinus massoniana：24–32 m（野外可达 45 m），树干较直、枝下高约 0.5H，冠宽塔形/伞形；针叶 2 针一束 12–20 cm、细柔微扭；上部树皮红褐。与黄山松的宽冠平顶、短针叶形成对照。"
     },
+    "oil_pine": {
+      "speciesId": "oil_pine",
+      "silhouetteClass": "domed",
+      "phenology": "evergreen",
+      "heightRange": [
+        16,
+        25
+      ],
+      "crownRatioRange": [
+        0.45,
+        0.68
+      ],
+      "crownBaseRatio": 0.32,
+      "rootDepthRatio": 0.001,
+      "maxTiltDeg": 6,
+      "triByLod": {
+        "0": 16000,
+        "1": 1200,
+        "2": 200
+      },
+      "materialSlots": [
+        "bark",
+        "leaf"
+      ],
+      "atlasSlotsNeeded": [
+        "bark",
+        "evergreen"
+      ],
+      "budgetTier": "normal",
+      "variants": 3,
+      "status": "experimental",
+      "note": "油松 Pinus tabuliformis：16–25 m，树干较直、树冠圆顶/平顶、枝条平展或下垂；针叶 2(3) 针一束 6–15 cm、较硬。与黄山松的宽冠、马尾松的高窄冠形成第三种松属对照。"
+    },
     "crown_oak": {
       "speciesId": "crown_oak",
       "silhouetteClass": "rounded",

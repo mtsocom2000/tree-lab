@@ -95,6 +95,9 @@ describe('§8.0 球冠：可量化验收', () => {
     expect(hr).toBeGreaterThan(0.72);
     expect(mr).toBeLessThan(0.60);
     expect(m.maxY).toBeGreaterThan(h.maxY * 1.15);
+    // 油松走同一 builder，但形态参数是第三套：只验证可构建且不超预算
+    expect(A.build('oil_pine', 0, 7).tris).toBeGreaterThan(3000);
+    expect(A.build('oil_pine', 0, 7).tris).toBeLessThanOrEqual(16000);
   });
 
   it('橡树与香樟形态确实不同（冠比与几何都不同）', () => {

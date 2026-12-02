@@ -249,7 +249,7 @@ function updateLeafInset(id) {
     leafCam.position.set(0, 0.02, 1.0);
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '云杉针叶 · 小枝两侧单生 · LOD0';
-  } else if (id === 'twisted_pine' || id === 'masson_pine') {
+  } else if (id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const n = geo.attributes.position.count;
     const col = new Float32Array(n * 3);
@@ -263,6 +263,7 @@ function updateLeafInset(id) {
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = id === 'masson_pine'
       ? '马尾松针叶 · 2 针一束 12–20 cm · LOD0'
+      : id === 'oil_pine' ? '油松针叶 · 2(3) 针一束 6–15 cm · LOD0'
       : '黄山松针叶 · 2 针一束 5–8 cm · LOD0';
   } else {
     const geo = new THREE.PlaneGeometry(0.4, 0.4);
@@ -709,7 +710,7 @@ function load(id, variant) {
     : id === 'bamboo' ? mats.bamboo
     : id === 'crown_camphor_hero' ? mats.sprig
     : id === 'spruce' ? mats.spruce
-    : id === 'twisted_pine' || id === 'masson_pine' ? mats.pine
+    : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
     : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
   const leaf = new THREE.Mesh(out.leaf, leafMat);
