@@ -153,14 +153,14 @@
         24
       ],
       "crownRatioRange": [
-        1.0,
-        1.0
+        1.04,
+        1.04
       ],
-      "crownBaseRatio": 0.32,
+      "crownBaseRatio": 0.30,
       "rootDepthRatio": 0.001,
       "maxTiltDeg": 6,
       "triByLod": {
-        "0": 16000,
+        "0": 20000,
         "1": 1200,
         "2": 200
       },

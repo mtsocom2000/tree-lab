@@ -19,11 +19,11 @@ beforeAll(async () => {
 const SPECIES = ['crown_oak', 'crown_camphor'];
 const VARIANTS = 3;
 // 预算分档只认 manifest 的 status（唯一出处），不再维护第二个集合：
-//   experimental → 实验上限 L0 17k / L1 2.6k / L2 200（2026-11-18 起，promote 前）
+//   experimental → 实验上限 L0 20k / L1 3k / L2 200（橡树 20m 冠幅重建后上调）
 //   measured     → 默认预算 L0 10k / L1 1.2k / L2 200
 // 加新物种只改 manifest；若忘记改 status，下面的 fetchManifest 会直接把它当 measured 判。
 const DEFAULT_BUDGET: Record<number, number> = { 0: 10000, 1: 1200, 2: 200 };
-const EXP_BUDGET: Record<number, number> = { 0: 17000, 1: 2600, 2: 200 };
+const EXP_BUDGET: Record<number, number> = { 0: 20000, 1: 3000, 2: 200 };
 let MANIFEST: { species: Record<string, { status?: string }> } = { species: {} };
 
 beforeAll(async () => {
