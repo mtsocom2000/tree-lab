@@ -135,6 +135,9 @@ const barkMat = new THREE.MeshLambertMaterial({
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
 });
 // 竹秆：树皮贴图会把顶点色压暗，单独给一个提亮的 bark 材质（只用于 bamboo）
+const barkBirchMat = new THREE.MeshLambertMaterial({
+  color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
+});
 const barkBambooMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.04,
@@ -155,6 +158,7 @@ const mats = {
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
   oakleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }),
   palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.palmLeafTex }),
+  birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.birchLeafTex }),
 };
 
 // ---------------------------------------------------------------- 叶片特写 inset
@@ -241,6 +245,15 @@ function updateLeafInset(id) {
     leafCam.position.set(0, 0.02, 0.80);
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '榕树叶特写 · 倒卵形 / 革质亮面 · LOD0';
+  } else if (id === 'crown_birch') {
+    const geo = new THREE.PlaneGeometry(0.42, 0.52);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.birchLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.02, 0.9);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '桦树叶 · 三角状卵形 / 锯齿缘 · LOD0';
   } else if (id === 'palm') {
     const geo = new THREE.PlaneGeometry(1.0, 1.0);
     const mat = new THREE.MeshBasicMaterial({
@@ -711,7 +724,7 @@ function load(id, variant) {
   H = out.height;
   R = out.crownRadius;
 
-  const bark = new THREE.Mesh(out.bark, id === 'bamboo' ? barkBambooMat : barkMat);
+  const bark = new THREE.Mesh(out.bark, id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : barkMat);
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
@@ -722,6 +735,7 @@ function load(id, variant) {
     : id === 'spruce' ? mats.spruce
     : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
     : id === 'palm' ? mats.palm
+    : id === 'crown_birch' ? mats.birchleaf
     : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
   const leaf = new THREE.Mesh(out.leaf, leafMat);

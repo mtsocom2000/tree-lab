@@ -87,6 +87,13 @@ describe('§8.0 球冠：可量化验收', () => {
     }
   });
 
+  it('白桦：细干疏冠可构建且不超预算', () => {
+    const b = A.build('crown_birch', 0, 7);
+    expect(b.tris).toBeGreaterThan(5000);
+    expect(b.tris).toBeLessThanOrEqual(14000);
+    expect(b.height).toBeGreaterThanOrEqual(15);
+  });
+
   it('棕榈：单干顶生冠可构建且不超预算', () => {
     const p = A.build('palm', 0, 7);
     expect(p.tris).toBeGreaterThan(200);
