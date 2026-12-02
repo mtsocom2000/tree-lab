@@ -210,6 +210,39 @@
       "status": "experimental",
       "note": "油松 Pinus tabuliformis：16–25 m，树干较直、树冠圆顶/平顶、枝条平展或下垂；针叶 2(3) 针一束 6–15 cm、较硬。与黄山松的宽冠、马尾松的高窄冠形成第三种松属对照。"
     },
+    "palm": {
+      "speciesId": "palm",
+      "silhouetteClass": "palm",
+      "phenology": "evergreen",
+      "heightRange": [
+        3,
+        10
+      ],
+      "crownRatioRange": [
+        0.45,
+        1.3
+      ],
+      "crownBaseRatio": 0.92,
+      "rootDepthRatio": 0.001,
+      "maxTiltDeg": 10,
+      "triByLod": {
+        "0": 12000,
+        "1": 1200,
+        "2": 200
+      },
+      "materialSlots": [
+        "bark",
+        "leaf"
+      ],
+      "atlasSlotsNeeded": [
+        "bark",
+        "evergreen"
+      ],
+      "budgetTier": "normal",
+      "variants": 3,
+      "status": "experimental",
+      "note": "棕榈 Trachycarpus fortunei：3–10 m 单干，顶生掌状深裂叶，老叶下垂枯黄；无分枝。用于验证非分枝乔木拓扑。"
+    },
     "crown_oak": {
       "speciesId": "crown_oak",
       "silhouetteClass": "rounded",

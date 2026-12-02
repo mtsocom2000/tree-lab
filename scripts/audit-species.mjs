@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 const require = createRequire('/home/ubuntu/repos/rms-3d/tools/x.mjs');
 const puppeteer = require('puppeteer');
 
-const IDS = ['spruce', 'weeping', 'twisted_pine', 'masson_pine', 'oil_pine', 'banyan', 'crown_oak', 'crown_camphor', 'crown_camphor_hero', 'bamboo'];
+const IDS = ['spruce', 'weeping', 'twisted_pine', 'masson_pine', 'oil_pine', 'palm', 'banyan', 'crown_oak', 'crown_camphor', 'crown_camphor_hero', 'bamboo'];
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
 await page.goto('http://127.0.0.1:4100/index.html?species=spruce', { waitUntil: 'domcontentloaded', timeout: 60000 });

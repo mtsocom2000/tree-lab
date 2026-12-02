@@ -87,6 +87,14 @@ describe('§8.0 球冠：可量化验收', () => {
     }
   });
 
+  it('棕榈：单干顶生冠可构建且不超预算', () => {
+    const p = A.build('palm', 0, 7);
+    expect(p.tris).toBeGreaterThan(200);
+    expect(p.tris).toBeLessThanOrEqual(12000);
+    expect(p.bark.getAttribute('position').count).toBeGreaterThan(0);
+    expect(p.leaf.getAttribute('position').count).toBeGreaterThan(0);
+  });
+
   it('松属抽象：黄山松宽冠 vs 马尾松高窄冠', () => {
     const h = stats(A.build('twisted_pine', 0, 7));
     const m = stats(A.build('masson_pine', 0, 7));

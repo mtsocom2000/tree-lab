@@ -154,6 +154,7 @@ const mats = {
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
   oakleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }),
+  palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.palmLeafTex }),
 };
 
 // ---------------------------------------------------------------- 叶片特写 inset
@@ -240,6 +241,15 @@ function updateLeafInset(id) {
     leafCam.position.set(0, 0.02, 0.80);
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '榕树叶特写 · 倒卵形 / 革质亮面 · LOD0';
+  } else if (id === 'palm') {
+    const geo = new THREE.PlaneGeometry(1.0, 1.0);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.palmLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.05, 1.1);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '棕榈叶 · 掌状深裂 1.2–1.8 m · LOD0';
   } else if (id === 'spruce') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const mat = new THREE.MeshBasicMaterial({
@@ -711,6 +721,7 @@ function load(id, variant) {
     : id === 'crown_camphor_hero' ? mats.sprig
     : id === 'spruce' ? mats.spruce
     : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
+    : id === 'palm' ? mats.palm
     : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
   const leaf = new THREE.Mesh(out.leaf, leafMat);
