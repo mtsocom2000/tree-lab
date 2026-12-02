@@ -103,8 +103,8 @@
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=143"></script>
 <script src="./lib/tree-crown.js?v=143"></script>
-<script src="./lib/tree-archetypes.js?v=143"></script>
-<script src="./lib/tree-textures.js?v=100"></script>
+<script src="./lib/tree-archetypes.js?v=152"></script>
+<script src="./lib/tree-textures.js?v=103"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script src="./vendor/ui-panel.js"></script>
@@ -210,14 +210,14 @@ function updateLeafInset(id) {
     leafCam.lookAt(0, 0.15, 0);
     leafCap.textContent = '竹叶特写 · 实体叶 0.30–0.36 m · LOD0';
   } else if (id === 'weeping') {
-    const geo = new THREE.PlaneGeometry(0.42, 0.84);
+    const geo = new THREE.PlaneGeometry(0.46, 0.46);
     const mat = new THREE.MeshBasicMaterial({
       map: tex.willowLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
     });
     leafGroup.add(new THREE.Mesh(geo, mat));
-    leafCam.position.set(0, 0.02, 0.95);
+    leafCam.position.set(0, 0.02, 0.66);
     leafCam.lookAt(0, 0, 0);
-    leafCap.textContent = '柳叶特写 · 披针形 0.10–0.14 m · LOD0';
+    leafCap.textContent = '柳叶特写 · 垂枝互生披针叶 0.10–0.14 m · LOD0';
   } else if (id === 'crown_oak') {
     const geo = new THREE.PlaneGeometry(0.5, 0.72);
     const mat = new THREE.MeshBasicMaterial({

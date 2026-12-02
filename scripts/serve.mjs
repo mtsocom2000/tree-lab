@@ -1,8 +1,10 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const ROOT_PREFIX = ROOT.endsWith(sep) ? ROOT : ROOT + sep;
 const PORT = Number(process.env.PORT ?? 4100);
 
 const MIME = {
@@ -20,9 +22,14 @@ const MIME = {
 
 createServer(async (req, res) => {
   try {
-    const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
-    const rel = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
-    const path = join(ROOT, rel === '/' ? 'index.html' : rel);
+    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? '127.0.0.1'}`);
+    const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).replace(/^[/\\]+/, '');
+    const path = resolve(ROOT, rel);
+    if (!path.startsWith(ROOT_PREFIX)) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('not found');
+      return;
+    }
     const body = await readFile(path);
     res.writeHead(200, { 'content-type': MIME[extname(path)] ?? 'application/octet-stream' });
     res.end(body);
