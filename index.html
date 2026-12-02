@@ -203,17 +203,13 @@ function updateLeafInset(id) {
     leafCam.lookAt(0, 0.15, 0);
     leafCap.textContent = '竹叶特写 · 实体叶 0.30–0.36 m · LOD0';
   } else if (id === 'weeping') {
-    // 柳叶是细长披针形（1:8–1:10），不是椭圆阔叶
-    const mat = new THREE.MeshBasicMaterial({ color: '#6f8f3f', side: THREE.DoubleSide });
-    for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(bambooBladeGeometry(0.115 + (i % 2) * 0.02, 0.011), mat);
-      m.position.set((i - 2) * 0.018, 0, 0);
-      m.rotation.z = (i - 2) * 0.22;
-      m.rotation.x = -0.25 + (i % 2) * 0.08;
-      leafGroup.add(m);
-    }
-    leafCam.position.set(0, 0.055, 0.26);
-    leafCam.lookAt(0, 0.05, 0);
+    const geo = new THREE.PlaneGeometry(0.42, 0.84);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex.willowLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.02, 0.95);
+    leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '柳叶特写 · 披针形 0.10–0.14 m · LOD0';
   } else if (id === 'crown_camphor' || id === 'crown_camphor_hero') {
     const geo = new THREE.PlaneGeometry(0.46, 0.46);
