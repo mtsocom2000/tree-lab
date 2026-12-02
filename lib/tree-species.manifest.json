@@ -116,18 +116,18 @@
       "silhouetteClass": "umbrella",
       "phenology": "evergreen",
       "heightRange": [
-        8,
-        15
+        15,
+        25
       ],
       "crownRatioRange": [
-        1.12,
-        1.75
+        0.75,
+        1.0
       ],
-      "crownBaseRatio": 0.45,
+      "crownBaseRatio": 0.34,
       "rootDepthRatio": 0.001,
       "maxTiltDeg": 12,
       "triByLod": {
-        "0": 12000,
+        "0": 18000,
         "1": 1200,
         "2": 200
       },
@@ -142,7 +142,40 @@
       "budgetTier": "normal",
       "variants": 3,
       "status": "experimental",
-      "note": "黄山松 Pinus hwangshanensis（迎客松是该物种的一株个体，不是树种/品种）；本资产是其风格化云盘形。实测 1.12–1.75；偏冠云盘，允许最大倾角 12°。"
+      "note": "黄山松 Pinus hwangshanensis 的物种级形态（非迎客松个体）：15–25 m，冠幅很大、冠顶较平、主枝长而水平；针叶 2 针一束 5–8 cm。"
+    },
+    "masson_pine": {
+      "speciesId": "masson_pine",
+      "silhouetteClass": "pyramidal",
+      "phenology": "evergreen",
+      "heightRange": [
+        24,
+        32
+      ],
+      "crownRatioRange": [
+        0.3,
+        0.45
+      ],
+      "crownBaseRatio": 0.5,
+      "rootDepthRatio": 0.001,
+      "maxTiltDeg": 5,
+      "triByLod": {
+        "0": 16000,
+        "1": 1200,
+        "2": 200
+      },
+      "materialSlots": [
+        "bark",
+        "leaf"
+      ],
+      "atlasSlotsNeeded": [
+        "bark",
+        "evergreen"
+      ],
+      "budgetTier": "normal",
+      "variants": 3,
+      "status": "experimental",
+      "note": "马尾松 Pinus massoniana：24–32 m（野外可达 45 m），树干较直、枝下高约 0.5H，冠宽塔形/伞形；针叶 2 针一束 12–20 cm、细柔微扭；上部树皮红褐。与黄山松的宽冠平顶、短针叶形成对照。"
     },
     "crown_oak": {
       "speciesId": "crown_oak",
@@ -156,7 +189,7 @@
         1.04,
         1.04
       ],
-      "crownBaseRatio": 0.30,
+      "crownBaseRatio": 0.3,
       "rootDepthRatio": 0.001,
       "maxTiltDeg": 6,
       "triByLod": {

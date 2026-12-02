@@ -107,7 +107,7 @@ const leafMatFor = (id) =>
   (id === 'crown_oak' || id === 'crown_camphor') ? mats.crownleaf
   : id === 'bamboo' ? mats.bamboo
   : id === 'crown_camphor_hero' ? mats.sprig
-  : id === 'twisted_pine' ? mats.pine
+  : id === 'twisted_pine' || id === 'masson_pine' ? mats.pine
   : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
 
@@ -197,10 +197,10 @@ for (let i = 0; i < 14; i++) {
 }
 
 // ---------------------------------------------------------------- 树丛
-const SPECIES_ORDER = ['spruce', 'twisted_pine', 'banyan', 'crown_oak', 'crown_camphor', 'weeping', 'bamboo'];
+const SPECIES_ORDER = ['spruce', 'twisted_pine', 'masson_pine', 'banyan', 'crown_oak', 'crown_camphor', 'weeping', 'bamboo'];
 // 树本身特点 → 最小间距 = 冠径 × 系数。针叶允许更密，竹丛最密，阔叶最疏。
 // 系数 = 最小中心距 / 平均冠径。0.8 表示两树冠只允许轻微交叠；竹丛可以更密。
-const SPACING = { spruce: 0.80, twisted_pine: 0.80, banyan: 0.85, crown_oak: 0.85, crown_camphor: 0.85, weeping: 0.78, bamboo: 0.36 };
+const SPACING = { spruce: 0.80, twisted_pine: 0.80, masson_pine: 0.55, banyan: 0.85, crown_oak: 0.85, crown_camphor: 0.85, weeping: 0.78, bamboo: 0.36 };
 
 const sel = document.getElementById('species');
 const countInput = document.getElementById('count');

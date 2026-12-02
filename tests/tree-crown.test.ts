@@ -87,6 +87,16 @@ describe('§8.0 球冠：可量化验收', () => {
     }
   });
 
+  it('松属抽象：黄山松宽冠 vs 马尾松高窄冠', () => {
+    const h = stats(A.build('twisted_pine', 0, 7));
+    const m = stats(A.build('masson_pine', 0, 7));
+    const hr = (2 * h.leafMaxR) / h.maxY;
+    const mr = (2 * m.leafMaxR) / m.maxY;
+    expect(hr).toBeGreaterThan(0.72);
+    expect(mr).toBeLessThan(0.60);
+    expect(m.maxY).toBeGreaterThan(h.maxY * 1.15);
+  });
+
   it('橡树与香樟形态确实不同（冠比与几何都不同）', () => {
     const a = stats(A.build('crown_oak', 0, 7));
     const b = stats(A.build('crown_camphor', 0, 7));
