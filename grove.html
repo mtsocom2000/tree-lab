@@ -87,6 +87,9 @@ const barkMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
 });
+const barkPalmMat = new THREE.MeshLambertMaterial({
+  color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
+});
 const barkBirchMat = new THREE.MeshLambertMaterial({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
 });
@@ -263,7 +266,7 @@ function placeTrees(cfg, count, patch, rnd) {
 function makeTree(t, i, variant, lod) {
   const out = Arche.build(species, variant, hash32(`${SEED}:${species}:${variant}:${i}`), lod);
   const g = new THREE.Group();
-  const bark = new THREE.Mesh(out.bark, species === 'bamboo' ? barkBambooMat : species === 'crown_birch' ? barkBirchMat : barkMat);
+  const bark = new THREE.Mesh(out.bark, species === 'bamboo' ? barkBambooMat : species === 'crown_birch' ? barkBirchMat : species === 'palm' ? barkPalmMat : barkMat);
   bark.castShadow = true; bark.receiveShadow = true;
   g.add(bark);
   if (out.leaf && out.leaf.getAttribute('position').count > 0) {

@@ -135,6 +135,9 @@ const barkMat = new THREE.MeshLambertMaterial({
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
 });
 // 竹秆：树皮贴图会把顶点色压暗，单独给一个提亮的 bark 材质（只用于 bamboo）
+const barkPalmMat = new THREE.MeshLambertMaterial({
+  color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
+});
 const barkBirchMat = new THREE.MeshLambertMaterial({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
 });
@@ -266,7 +269,7 @@ function updateLeafInset(id) {
     leafGroup.add(new THREE.Mesh(geo, mat));
     leafCam.position.set(0, 0.05, 1.1);
     leafCam.lookAt(0, 0, 0);
-    leafCap.textContent = '棕榈叶 · 掌状深裂 1.2–1.8 m · LOD0';
+    leafCap.textContent = '棕榈叶 · 掌状深裂 1.2–1.5 m · LOD0';
   } else if (id === 'spruce') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const n = geo.attributes.position.count;
@@ -732,7 +735,7 @@ function load(id, variant) {
   H = out.height;
   R = out.crownRadius;
 
-  const bark = new THREE.Mesh(out.bark, id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : barkMat);
+  const bark = new THREE.Mesh(out.bark, id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : id === 'palm' ? barkPalmMat : barkMat);
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
