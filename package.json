@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "\u6309\u5f62\u6001\u7279\u5f81\u5206\u7c7b\u7684\u7a0b\u5e8f\u5316\u6811\u5e93 + \u56db\u89c6\u56fe/Orbit \u9884\u89c8",
+  "description": "按形态特征分类的程序化树库 + 四视图/Orbit 预览",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "serve": "node scripts/serve.mjs",
@@ -17,6 +17,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/three": "^0.187.0",
     "typescript": "^5.6.0",
     "vitest": "^5.1.2"
   }

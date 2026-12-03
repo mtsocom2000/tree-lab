@@ -77,4 +77,4 @@
 2. 再决定 P1 里先修垂柳还是榕树——这两棵的“人工感”最明显；
 3. 橡树/香樟的暗部与叶卡重复，可以等有近景需求时再处理。
 
-复现：`node scripts/audit-species.mjs`（输出 `/tmp/species-audit.json`；需本地 `4100` 服务）。
+复现：`node scripts/audit-species.mjs`（纯 Node，直接打印 JSON；无需本地 4100 服务）。
