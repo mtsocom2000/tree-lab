@@ -151,6 +151,7 @@ const params = new URLSearchParams(location.search);
 let REFS_ON = params.get('refs') !== '0';
 const FOCUS = params.get('focus') || '';   // focus=human 时四格对准 1.7 m 人形
 const LOD_VIEW = Math.max(0, Math.min(2, Number(params.get('lod') || 0)));   // 预览 L1/L2；默认 L0
+const LEAF_PROTO = params.get('oakleaf') === '1';   // 橡树 L0 单叶卡原型，默认不启用
 const Arche = window.DioramaArchetypes.create(THREE);
 
 // 单一种子驱动几何 + 纹理：?seed=1234 固定；?seed=random 每次刷新随机
@@ -924,7 +925,7 @@ function clearRoot() {
 function load(id, variant) {
   if (KIND !== 'tree') return loadElement(id);
   clearRoot();
-  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW);
+  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { leafProto: LEAF_PROTO });
   const cfg = Arche.config[id];
   updateLeafInset(id);
   if (BRANCH_ON) updateBranchInset(id);
