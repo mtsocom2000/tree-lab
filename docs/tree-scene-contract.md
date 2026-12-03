@@ -122,7 +122,7 @@ crownRatio = 2 * crownRadius / Hnorm
 | `atlasSlotsNeeded` | string[] | 需要哪些图集槽（`bark` / `deciduous` / `evergreen`） |
 | `budgetTier` | `heavy`/`normal`/`light` | 降级倾向：heavy 更早切 L1（§10.4 第三个漏项） |
 | `variants` | int | 形态变体数；`variant` 的取值范围 |
-| `status` | `experimental`/`default`/`retired` | `experimental` 只能被显式开关选中 |
+| `status` | `experimental`/`default`/`retired` | `experimental` 只能由调用方显式授权；场景桥默认拒绝 |
 
 **扩树的操作步骤（三步，场景零改动）：**
 
@@ -310,20 +310,26 @@ rng = sfc32(hash32(seed, speciesId, variant))
 （2026-11-16，`12-lod-bridge-2026-11-16.md` §4）。
 
 **场景侧桥（2026-11-15，2026-11-16 扩为两段式）**：`layers/assets/tree/lib/tree-scene-bridge.js` 职责是把
-`trees[]` 变成按 `species+variant+lod` 分组的 `InstancedMesh`，接入 `greybox.js` 只需：
+`trees[]` 变成按 `species+variant+geometrySeed+lod` 分组的 `InstancedMesh`，接入 `greybox.js` 只需：
 
 ```js
-const bridge = DioramaTreeScene.attach({ THREE, adapter, manifest, trees, materials });
+const bridge = DioramaTreeScene.attach({
+  THREE, adapter, manifest, trees, materials,
+  allowExperimental: true, // 只用于预览/评估；默认树无需此项
+});
 scene.add(bridge.group);
 bridge.update(camera.position);   // 相机一动只重分档，不重建几何
 ```
 
-`attach()` 一次建好所有 `(species, variant, lod, 材质槽)`；`update(camPos)` 只重写实例矩阵与
+树记录可选带 `geometrySeed`（或 `seed`）：相同种子共享几何、保留 instancing；不同种子生成不同树形。未提供时使用 `attach({seed})` 的公共 seed，最大化几何复用。
+
+`attach()` 一次建好所有 `(species, variant, geometrySeed, lod, 材质槽)`；`update(camPos)` 只重写实例矩阵与
 `count`/`visible`。变体在每一档都建 —— `crown` 引擎的 L1/L2 也按 variant 取 profile，
 “只给 L0 建变体”会改变变体 1 的远景形态。
 
-它默认拒绝 `pipeline-only` 物种（banyan 现在就是），所以"误把饼状树当默认"是**运行时抛错**，
-不是靠 code review 拦。几何按 `(species, variant, lod)` 只构建一次，75 棵树不会变成 75 份独立几何。
+它默认拒绝 `pipeline-only` 与 `experimental` 物种；预览/评估必须显式传 `allowExperimental: true`，
+`pipeline-only` 还需单独传 `allowPipelineOnly: true`。几何按 `(species, variant, geometrySeed, lod)` 复用；
+相同种子的 75 棵树不会变成 75 份独立几何。
 `update()` 的验收（2026-11-16）：转相机 `byLod` 0/0/75 → 7/23/45 → 0/23/52 → 0/0/75，
 可见 mesh 10–20、总 draw call 30–38（≤54），同机位 tri 与改动前一致。
 

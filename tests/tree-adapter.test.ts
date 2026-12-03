@@ -77,6 +77,18 @@ describe('契约 C4：manifest 一致性', () => {
     expect(inst.tri).toBeLessThanOrEqual(spec.triByLod['0']);
   });
 
+  it('香樟实测冠幅与 L0 预算必须落在 manifest 声明内', () => {
+    const spec = MANIFEST.species.crown_camphor;
+    for (let variant = 0; variant < spec.variants; variant++) {
+      for (const seed of [1, 7, 111, 20261105]) {
+        const inst = A.buildTreeInstance({ speciesId: 'crown_camphor', variant, seed, lod: 0 });
+        expect(inst.crownRatio).toBeGreaterThanOrEqual(spec.crownRatioRange[0]);
+        expect(inst.crownRatio).toBeLessThanOrEqual(spec.crownRatioRange[1]);
+        expect(inst.tri).toBeLessThanOrEqual(spec.triByLod['0']);
+      }
+    }
+  });
+
   it('materialSlots 只用 bark/leaf', () => {
     const inst = A.buildTreeInstance({ speciesId: 'banyan', variant: 0, seed: 7, lod: 0 });
     for (const slot of inst.materialSlots) expect(['bark', 'leaf']).toContain(slot);

@@ -27,10 +27,7 @@ describe('LOD 预算（manifest triByLod）', () => {
         expect(l2.tris, `${id} s=${seed} L2 > 0`).toBeGreaterThan(8);
         expect(l1.tris, `${id} s=${seed} L1 < L0`).toBeLessThan(l0.tris);
         expect(l2.tris, `${id} s=${seed} L2 < L1`).toBeLessThan(l1.tris);
-        // crown_camphor 目前为“不设 L0 上限”的试形阶段（tests/tree-crown.test.ts 已说明）
-        if (id !== 'crown_camphor') {
-          expect(l0.tris, `${id} s=${seed} L0 cap`).toBeLessThanOrEqual(MANIFEST.species[id].triByLod['0']);
-        }
+        expect(l0.tris, `${id} s=${seed} L0 cap`).toBeLessThanOrEqual(MANIFEST.species[id].triByLod['0']);
         expect(l1.tris, `${id} s=${seed} L1 cap`).toBeLessThanOrEqual(MANIFEST.species[id].triByLod['1']);
         expect(l2.tris, `${id} s=${seed} L2 cap`).toBeLessThanOrEqual(MANIFEST.species[id].triByLod['2']);
       }

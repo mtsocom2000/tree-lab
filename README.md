@@ -73,6 +73,8 @@ tests/                  13 文件 / 79 例
 scripts/                serve / shot
 ```
 
+`index.html` 和 `grove.html` 是直接调用 archetype builder 的诊断/预览页；场景接入契约由 `tree-adapter`、`tree-scene-bridge` 和 `tree-scene-hook` 提供，目前这两页不代表真实场景已切换到桥接路径。场景桥默认拒绝 `experimental` 与 `pipeline-only` 资产；只有评估代码显式传 `allowExperimental: true` 才能使用实验树，`pipeline-only` 仍需在直接调用场景桥时单独显式放行。需要同树种内部树形差异时，可给每株树传 `geometrySeed`（或 `seed`）；相同种子仍会合并实例。
+
 ## 来源
 
 - 代码与清单：`diorama` 的 `layers/assets/tree/`（MIT/项目内授权，见上游仓库）；
@@ -81,7 +83,7 @@ scripts/                serve / shot
 
 ## 已知边界
 
-- `lib/*.js` 是**经典脚本**（挂全局），不是 ESM；`index.html` 用 importmap 加载 three 0.169；
+- `lib/*.js` 是**经典脚本**（挂全局），不是 ESM；网页与 Node 测试统一使用 Three.js 0.187；
 - `vendor/` 三个文件来自 diorama 的 `web/`，属于共享样式/面板，暂未精简；
 - `tree-suit` 与 `patch-trees` 测试依赖 `layers/compose`，未迁入；
 - `banyan` 的 LOD0 40k tri 超预算 1.5×，文档标了 `pipeline-only`。

@@ -18,13 +18,7 @@ beforeAll(async () => {
 
 const SPECIES = ['crown_oak', 'crown_camphor'];
 const VARIANTS = 3;
-// 预算分档只认 manifest 的 status（唯一出处），不再维护第二个集合：
-//   experimental → 实验上限 L0 20k / L1 3k / L2 200（橡树 20m 冠幅重建后上调）
-//   measured     → 默认预算 L0 10k / L1 1.2k / L2 200
-// 加新物种只改 manifest；若忘记改 status，下面的 fetchManifest 会直接把它当 measured 判。
-const DEFAULT_BUDGET: Record<number, number> = { 0: 10000, 1: 1200, 2: 200 };
-const EXP_BUDGET: Record<number, number> = { 0: 20000, 1: 3000, 2: 200 };
-let MANIFEST: { species: Record<string, { status?: string }> } = { species: {} };
+let MANIFEST: { species: Record<string, { triByLod: Record<string, number> }> } = { species: {} };
 
 beforeAll(async () => {
   const { readFileSync } = await import('node:fs');
@@ -35,8 +29,7 @@ beforeAll(async () => {
   }
 });
 
-const budget = (sp: string, lod: number) =>
-  (MANIFEST.species[sp]?.status === 'experimental' ? EXP_BUDGET[lod]! : DEFAULT_BUDGET[lod]!);
+const budget = (sp: string, lod: number) => MANIFEST.species[sp]!.triByLod[String(lod)]!;
 
 type Stats = { maxY: number; leafMinY: number; leafMaxR: number; bellyBark: number };
 
@@ -127,10 +120,8 @@ describe('§8.0 球冠：可量化验收', () => {
     expect(sig('crown_oak')).not.toBe(sig('crown_camphor'));
   });
 
-  it('L0 面数：measured ≤ 10k；experimental ≤ 17k（实验上限）', () => {
+  it('L0 面数不超过 manifest 为该树种声明的预算', () => {
     for (const sp of SPECIES) {
-      // 香樟为“预览不设上限”的试形阶段，暂不参与预算断言
-      if (sp === 'crown_camphor') continue;
       for (let v = 0; v < VARIANTS; v++) {
         expect(A.build(sp, v, 7).tris, `${sp} v${v}`).toBeLessThanOrEqual(budget(sp, 0));
       }
@@ -170,7 +161,7 @@ describe('§8.0 球冠：可量化验收', () => {
 });
 
 describe('§10.1 LOD：L1 / L2 预算', () => {
-  it('L1 ≤ measured 1.2k / experimental 2.6k；L2 ≤ 200（球冠两树种）', () => {
+  it('球冠 L1/L2 不超过 manifest 预算', () => {
     for (const sp of SPECIES) {
       const l1 = A.build(sp, 0, 7, 1);
       const l2 = A.build(sp, 0, 7, 2);

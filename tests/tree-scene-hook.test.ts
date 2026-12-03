@@ -36,6 +36,7 @@ function install(trees: any[], scene = new THREE.Scene()) {
     oldMeshes: [],
     trees,
     maxLod: 2,
+    allowExperimental: true,
     enabled: true,
   });
 }
@@ -69,6 +70,7 @@ describe('场景接线：hook.update', () => {
         { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 200, h: 20, canopy: 22.8 },
       ],
       enabled: true,
+      allowExperimental: true,
     });
     expect(hook.stats.byLod[2]).toBe(0);
     expect(hook.stats.byLod[1]).toBeGreaterThan(0);
@@ -79,5 +81,14 @@ describe('场景接线：hook.update', () => {
     expect(Hook.install({ THREE, scene: new THREE.Scene(), adapter: A, manifest: MANIFEST,
       textures: { barkTex: new THREE.Texture(), leafTex: new THREE.Texture() },
       trees: [], enabled: false })).toBeNull();
+  });
+
+  it('hook 默认拒绝 experimental 树，调用方必须显式授权', () => {
+    expect(() => Hook.install({
+      THREE, scene: new THREE.Scene(), adapter: A, manifest: MANIFEST,
+      textures: { barkTex: new THREE.Texture(), leafTex: new THREE.Texture() },
+      trees: [{ speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2 }],
+      enabled: true,
+    })).toThrow(/experimental/);
   });
 });
