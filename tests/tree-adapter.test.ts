@@ -8,6 +8,10 @@ let A: any;
 
 beforeAll(async () => {
   (globalThis as any).THREE = THREE;
+  const primitives = '../lib/tree-primitives.js';
+  await import(/* @vite-ignore */ primitives);
+  const crown = '../lib/tree-crown.js';
+  await import(/* @vite-ignore */ crown);
   const archetypes = '../lib/tree-archetypes.js';
   await import(/* @vite-ignore */ archetypes);
   const adapter = '../lib/tree-adapter.js';
@@ -176,12 +180,13 @@ describe('契约 C4b：角色带与物种资格', () => {
     expect(A.validateManifest(MANIFEST)).toEqual([]);
   });
 
-  it('球冠两树种的每个变体都胜任 forest 阔叶角色（角色制第一次被满足）', () => {
-    for (const sp of ['crown_oak', 'crown_camphor']) {
-      const spec = (MANIFEST as any).species[sp];
-      for (let v = 0; v < spec.variants; v++) {
-        expect(A.eligible(MANIFEST, sp, 'forest.broadleaf', v), `${sp} v${v}`).toBe(true);
-      }
+  it('球冠：橡树胜任 forest 阔叶角色，香樟按行道树形不胜任', () => {
+    for (let v = 0; v < (MANIFEST as any).species.crown_oak.variants; v++) {
+      expect(A.eligible(MANIFEST, 'crown_oak', 'forest.broadleaf', v), `crown_oak v${v}`).toBe(true);
+    }
+    // 香樟 manifest 已改为行道树冠比 0.68–0.80，不再落在 forest.broadleaf 0.95–1.15
+    for (let v = 0; v < (MANIFEST as any).species.crown_camphor.variants; v++) {
+      expect(A.eligible(MANIFEST, 'crown_camphor', 'forest.broadleaf', v), `crown_camphor v${v}`).toBe(false);
     }
   });
 });
