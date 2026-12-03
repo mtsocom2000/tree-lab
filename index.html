@@ -150,6 +150,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const params = new URLSearchParams(location.search);
 let REFS_ON = params.get('refs') !== '0';
 const FOCUS = params.get('focus') || '';   // focus=human 时四格对准 1.7 m 人形
+const LOD_VIEW = Math.max(0, Math.min(2, Number(params.get('lod') || 0)));   // 预览 L1/L2；默认 L0
 const Arche = window.DioramaArchetypes.create(THREE);
 
 // 单一种子驱动几何 + 纹理：?seed=1234 固定；?seed=random 每次刷新随机
@@ -923,7 +924,7 @@ function clearRoot() {
 function load(id, variant) {
   if (KIND !== 'tree') return loadElement(id);
   clearRoot();
-  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`));
+  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW);
   const cfg = Arche.config[id];
   updateLeafInset(id);
   if (BRANCH_ON) updateBranchInset(id);
@@ -1005,7 +1006,7 @@ function load(id, variant) {
   const willowTris = out.willow ? Math.round(out.willow.attributes.position.count / 3) : 0;
   const panel = document.getElementById('panel');
   panel.textContent = [
-    `${cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))}`,
+    `${cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))} · L${LOD_VIEW}`,
     cfg.budgetPreview ? `tris ${out.tris.toLocaleString()} · 预览不设上限` : `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
     `H ${H.toFixed(1)} m   冠径 ${(R * 2).toFixed(1)} m   冠半径 ${R.toFixed(1)} m`,
     `树皮 ${barkTris.toLocaleString()} · 叶 ${leafTris.toLocaleString()}${willowTris ? ' · 柳帘 ' + willowTris.toLocaleString() : ''}`,

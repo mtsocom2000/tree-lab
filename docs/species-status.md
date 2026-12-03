@@ -1,5 +1,7 @@
 # 树种状态体检（2026-12-01）
 
+> **LOD 数值以 `docs/lod-status.md`（2026-12-03）为准**：本文表中的 L1/L0 为旧口径，部分树种的 L1 已重做或 cap 已回填。
+
 口径：四视图页 `?seed=111&variant=0`，LOD0 与 LOD1 均由 `Arche.build()` 实测；预算取 `budgetMax`；形态/颜色为四视图与 3/4 视口目检。截图见 `docs/status/audit-sheet1.jpg`、`audit-sheet2.jpg`。
 
 ## 总表

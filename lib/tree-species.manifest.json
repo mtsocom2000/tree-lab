@@ -293,7 +293,7 @@
       "maxTiltDeg": 6,
       "triByLod": {
         "0": 20000,
-        "1": 1200,
+        "1": 3000,
         "2": 200
       },
       "materialSlots": [
@@ -326,7 +326,7 @@
       "maxTiltDeg": 4,
       "triByLod": {
         "0": 16000,
-        "1": 1200,
+        "1": 2600,
         "2": 200
       },
       "materialSlots": [
@@ -359,7 +359,7 @@
       "maxTiltDeg": 3,
       "triByLod": {
         "0": 16000,
-        "1": 3500,
+        "1": 3800,
         "2": 1200
       },
       "materialSlots": [
