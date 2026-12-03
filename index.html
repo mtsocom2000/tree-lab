@@ -685,7 +685,13 @@ let GRID_VIS = params.has('grid') ? params.get('grid') !== '0' : KIND === 'tree'
 const ELEMENTS = {
   tree: {
     label: '树',
-    items: () => Arche.SPECIES.map((id) => ({ id, label: Arche.config[id].label })),
+    items: () => Arche.SPECIES.map((id) => ({
+      id,
+      label: Arche.config[id].label,
+      // 合轴球冠引擎仍是试验形态：统一收进一个 optgroup，避免和成熟树种混在一起
+      group: ['crown_oak', 'crown_camphor', 'crown_camphor_hero'].includes(id)
+        ? '球冠（实验）' : null,
+    })),
   },
   ground: {
     label: '地面材质',
@@ -1059,11 +1065,27 @@ kindSel.value = KIND;
 function fillSelect(kind, want) {
   sel.innerHTML = '';
   const items = ELEMENTS[kind].items();
-  for (const it of items) {
+  const groups = new Map();
+  const addOption = (parent, it) => {
     const o = document.createElement('option');
     o.value = it.id;
     o.textContent = `${it.label}（${it.id}）`;
-    sel.appendChild(o);
+    parent.appendChild(o);
+  };
+  // 普通项先列；分组项统一排到最后，避免 optgroup 后面再冒出一个散项
+  for (const it of items) {
+    if (it.group) {
+      if (!groups.has(it.group)) groups.set(it.group, []);
+      groups.get(it.group).push(it);
+    } else {
+      addOption(sel, it);
+    }
+  }
+  for (const [name, list] of groups) {
+    const g = document.createElement('optgroup');
+    g.label = name;
+    for (const it of list) addOption(g, it);
+    sel.appendChild(g);
   }
   const wanted = want && items.some((i) => i.id === want) ? want : items[0].id;
   sel.value = wanted;
