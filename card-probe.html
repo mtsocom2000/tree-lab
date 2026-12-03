@@ -14,8 +14,8 @@
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=145"></script>
 <script src="./lib/tree-crown.js?v=147"></script>
-<script src="./lib/tree-archetypes.js?v=163"></script>
-<script src="./lib/tree-textures.js?v=110"></script>
+<script src="./lib/tree-archetypes.js?v=169"></script>
+<script src="./lib/tree-textures.js?v=112"></script>
 <!--
   为什么要有这个页面：所有"卡尺寸 / 贴图频率"的判据都是像素口径（`tools/card-scale.py`），
   但单件页 `index.html` 固定四视图、只能看 L0，没法把"目标 px/m"钉住。
@@ -72,7 +72,7 @@ const barkMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide, map: tex.barkTex,
 });
 const barkPalmMat = new THREE.MeshLambertMaterial({
-  color: new THREE.Color(0xffffff), side: THREE.DoubleSide, map: tex.palmBarkTex,
+  vertexColors: true, color: new THREE.Color(0xffffff), side: THREE.DoubleSide, map: tex.palmBarkTex,
 });
 const barkBirchMat = new THREE.MeshLambertMaterial({
   vertexColors: true, color: new THREE.Color(0xffffff), side: THREE.DoubleSide, map: tex.birchBarkTex,

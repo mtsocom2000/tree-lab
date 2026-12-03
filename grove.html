@@ -88,7 +88,7 @@ const barkMat = new THREE.MeshLambertMaterial({
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
 });
 const barkPalmMat = new THREE.MeshLambertMaterial({
-  color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
+  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
 });
 const barkBirchMat = new THREE.MeshLambertMaterial({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
@@ -111,6 +111,7 @@ const mats = {
   oaksprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }),
   birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }),
   palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }),
+  palmblade: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
 };
 const leafMatFor = (id, lod = 0) =>
   id === 'crown_oak' ? (lod === 0 ? mats.oaksprig : mats.crownleaf)
@@ -121,7 +122,7 @@ const leafMatFor = (id, lod = 0) =>
   : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
   : id === 'banyan' ? mats.banyan
   : id === 'crown_birch' ? mats.birchleaf
-  : id === 'palm' ? mats.palm
+  : id === 'palm' ? mats.palmblade
   : id === 'weeping' ? mats.blob : mats.leaf;
 
 // ---------------------------------------------------------------- 场景

@@ -138,8 +138,8 @@
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=145"></script>
 <script src="./lib/tree-crown.js?v=147"></script>
-<script src="./lib/tree-archetypes.js?v=163"></script>
-<script src="./lib/tree-textures.js?v=110"></script>
+<script src="./lib/tree-archetypes.js?v=169"></script>
+<script src="./lib/tree-textures.js?v=112"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script src="./vendor/ui-panel.js"></script>
@@ -187,7 +187,7 @@ const barkMat = treeMat({
 }, 0.92);
 // 竹秆：树皮贴图会把顶点色压暗，单独给一个提亮的 bark 材质（只用于 bamboo）
 const barkPalmMat = treeMat({
-  color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
+  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
 }, 0.90);
 const barkBirchMat = treeMat({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
@@ -213,6 +213,7 @@ const mats = {
   oakleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }, 0.80),
   oaksprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }, 0.80),
   palm: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }, 0.78),
+  palmblade: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.80),
   birchleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }, 0.80),
 };
 
@@ -268,7 +269,7 @@ const BRANCH_CFG = {
   crown_camphor_hero: { map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
   crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.40, n: 5, dist: 0.98, label: '垂枝白桦 · 垂梢叶', tinted: true },
   banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶', tinted: false },
-  palm:         { map: tex.palmLeafTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 掌状叶', tinted: false },
+  palm:         { map: tex.palmLeafTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 羽状叶', tinted: false },
   bamboo:       { map: null, w: 0.10, h: 0.48, n: 4, dist: 1.0, label: '毛竹 · 单枝竹叶' },
 };
 
@@ -452,7 +453,7 @@ function updateLeafInset(id) {
     leafGroup.add(new THREE.Mesh(geo, mat));
     leafCam.position.set(0, 0.05, 1.1);
     leafCam.lookAt(0, 0, 0);
-    leafCap.textContent = '棕榈叶 · 掌状深裂 1.2–1.5 m · LOD0';
+    leafCap.textContent = '棕榈叶 · 羽状复叶 2.6–4.2 m · LOD0';
   } else if (id === 'spruce') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const n = geo.attributes.position.count;
@@ -957,7 +958,7 @@ function load(id, variant) {
     : id === 'crown_camphor_hero' ? mats.sprig
     : id === 'spruce' ? mats.spruce
     : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
-    : id === 'palm' ? mats.palm
+    : id === 'palm' ? mats.palmblade
     : id === 'crown_birch' ? mats.birchleaf
     : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
