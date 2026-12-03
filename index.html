@@ -211,6 +211,7 @@ const mats = {
   bamboo: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   crownleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }, 0.80),
   oakleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }, 0.80),
+  oaksprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }, 0.80),
   palm: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }, 0.78),
   birchleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }, 0.80),
 };
@@ -936,7 +937,7 @@ function load(id, variant) {
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
-  const leafMat = id === 'crown_oak' ? mats.oakleaf
+  const leafMat = id === 'crown_oak' ? ((LOD_VIEW === 0 && !LEAF_PROTO) ? mats.oaksprig : mats.oakleaf)
     : id === 'crown_camphor' ? mats.crownleaf
     : id === 'bamboo' ? mats.bamboo
     : id === 'crown_camphor_hero' ? mats.sprig

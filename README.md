@@ -16,7 +16,7 @@ node scripts/hash.mjs   # 几何/纹理哈希对比（需本地服务）
 
 画质基线（L0）：默认使用与 rms-3d 同族的 `MeshStandardMaterial` + sRGB 贴图 + ACES 曝光 1.25；`?look=legacy` 回退旧 Lambert 光照，用于 A/B。说明见 `docs/render-baseline.md`。
 
-LOD：`?lod=0|1|2` 预览三档；上限与实测见 `docs/lod-status.md`，`tests/lod-budget.test.ts` 直接校验 manifest 的 `triByLod`。橡树 L0 单叶卡原型：`?oakleaf=1`。
+LOD：`?lod=0|1|2` 预览三档；上限与实测见 `docs/lod-status.md`，`tests/lod-budget.test.ts` 直接校验 manifest 的 `triByLod`。橡树 L0 默认用 3–5 叶小枝卡；`?oakleaf=1` 可看单叶卡原型。
 
 ## 种子
 
