@@ -7,7 +7,7 @@
 ```bash
 npm install
 npm run dev          # http://127.0.0.1:4100/
-npm test             # 12 文件 / 77 例
+npm test             # 13 文件 / 79 例
 npm run shot -- --page index.html --out /tmp/tree.png
 node scripts/hash.mjs   # 几何/纹理哈希对比（需本地服务）
 ```
@@ -69,7 +69,7 @@ legacy/tree-model.js    旧 greybox 装载器（保留对照）
 vendor/                 从 diorama web/ 借出的共享材质/面板（materials / grass-model / ui-panel）
 docs/                   asset-tree / tree-scene-contract / tree-topology-coverage / asset-species / species-status / render-baseline / lod-status / lod-coverage
 reference/              场景参考图（1–4；树专用参考板待补）
-tests/                  11 文件 / 75 例
+tests/                  13 文件 / 79 例
 scripts/                serve / shot
 ```
 

@@ -14,14 +14,14 @@ await page.waitForFunction('window.__treeLab', { timeout: 60000 });
 const rows = await page.evaluate((ids) => {
   const A = window.__treeLab.Arche;
   const hash32 = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  function coverage(geo, H, R, S = 96) {
-    if (!geo || !geo.attributes.position.count) return 0;
-    const a = geo.attributes.position.array;
+  function coverage(geos, H, R, S = 96) {
+    const arrs = geos.filter((g) => g && g.attributes.position.count).map((g) => g.attributes.position.array);
+    if (!arrs.length) return 0;
     const views = [[0, 1], [2, 1], [0, 2]];
     let sum = 0;
     for (const [ui, vi] of views) {
       const g = new Uint8Array(S * S);
-      for (let i = 0; i < a.length; i += 9) {
+      for (const a of arrs) for (let i = 0; i < a.length; i += 9) {
         const pts = [];
         for (let k = 0; k < 3; k++) {
           pts.push([
@@ -55,7 +55,7 @@ const rows = await page.evaluate((ids) => {
     const H = outs[0].height;
     const R = outs[0].crownRadius * 1.05;
     const cov = outs.map((t) => coverage(
-      (t.leaf && t.leaf.attributes.position.count > 0) ? t.leaf : t.willow,
+      [t.leaf, t.willow].filter(Boolean),
       H, R,
     ));
     return {
