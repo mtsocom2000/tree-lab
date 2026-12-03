@@ -7,7 +7,8 @@ const makeRng = (s: number) => {
 };
 
 beforeAll(async () => {
-  await import(/* @vite-ignore */ '../lib/grove-layout.js');
+  const layoutMod = '../lib/grove-layout.js';
+  await import(/* @vite-ignore */ layoutMod);
   L = (globalThis as any).DioramaGroveLayout;
 });
 

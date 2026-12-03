@@ -37,13 +37,15 @@ describe('云杉 spruce 几何与适配验收', () => {
     }
   });
 
-  it('L1 塔形轮生代理与 L2 代理在预算内', () => {
-    const l1 = Arche.build('spruce', 0, 20261105, 1);
+  it('L1 塔形轮生代理与 L2 代理在预算与冠比内', () => {
+    for (const s of [1, 7, 111, 20261105]) {
+      const inst = Adapter.buildTreeInstance({ speciesId: 'spruce', variant: 0, seed: s, lod: 1 });
+      expect(inst.tri, `L1 s=${s} tri`).toBeGreaterThanOrEqual(300);
+      expect(inst.tri, `L1 s=${s} tri`).toBeLessThanOrEqual(MANIFEST.species.spruce.triByLod['1']);
+      expect(inst.crownRatio, `L1 s=${s} crownRatio`).toBeGreaterThanOrEqual(lo!);
+      expect(inst.crownRatio, `L1 s=${s} crownRatio`).toBeLessThanOrEqual(hi!);
+    }
     const l2 = Arche.build('spruce', 0, 20261105, 2);
-    expect(l1.tris).toBeGreaterThanOrEqual(300);
-    expect(l1.tris).toBeLessThanOrEqual(MANIFEST.species.spruce.triByLod['1']);
-    expect(l1.bark.getAttribute('position').count).toBeGreaterThan(0);
-    expect(l1.leaf.getAttribute('position').count).toBeGreaterThan(0);
     expect(l2.tris).toBeLessThanOrEqual(MANIFEST.species.spruce.triByLod['2']);
   });
 });

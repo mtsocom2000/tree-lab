@@ -138,7 +138,7 @@
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=145"></script>
 <script src="./lib/tree-crown.js?v=147"></script>
-<script src="./lib/tree-archetypes.js?v=162"></script>
+<script src="./lib/tree-archetypes.js?v=163"></script>
 <script src="./lib/tree-textures.js?v=110"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
@@ -263,18 +263,24 @@ const BRANCH_CFG = {
   masson_pine:  { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '马尾松 · 单枝针叶' },
   oil_pine:     { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '油松 · 单枝针叶' },
   weeping:      { map: tex.willowLeafTex, w: 0.34, h: 0.56, n: 2, dist: 1.05, label: '垂柳 · 单枝互生叶' },
-  crown_oak:    { map: tex.oakLeafTex, w: 0.24, h: 0.32, n: 4, dist: 0.95, label: '橡树 · 单枝叶' },
-  crown_camphor:{ map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶' },
-  crown_camphor_hero: { map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶' },
-  crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.36, n: 5, dist: 0.95, label: '垂枝白桦 · 单枝叶' },
-  banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶' },
-  palm:         { map: tex.palmLeafTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 掌状叶' },
+  crown_oak:    { map: tex.oakSprigTex, w: 0.24, h: 0.34, n: 4, dist: 0.95, label: '橡树 · 4叶小枝', tinted: false },
+  crown_camphor:{ map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
+  crown_camphor_hero: { map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
+  crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.40, n: 5, dist: 0.98, label: '垂枝白桦 · 垂梢叶', tinted: true },
+  banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶', tinted: false },
+  palm:         { map: tex.palmLeafTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 掌状叶', tinted: false },
   bamboo:       { map: null, w: 0.10, h: 0.48, n: 4, dist: 1.0, label: '毛竹 · 单枝竹叶' },
 };
 
 function updateBranchInset(id) {
+  const seenMats = new Set();
   for (const c of [...branchGroup.children]) {
     if (c.geometry) c.geometry.dispose();
+    if (c.userData.clonedMap) c.material?.map?.dispose();
+    if (c.material && !seenMats.has(c.material)) {
+      seenMats.add(c.material);
+      c.material.dispose();
+    }
     branchGroup.remove(c);
   }
   const cfg = BRANCH_CFG[id] || BRANCH_CFG.crown_oak;
@@ -289,12 +295,14 @@ function updateBranchInset(id) {
   const twigMat = new THREE.MeshLambertMaterial({
     color: isPalm ? '#7a5e3e' : isBamboo ? '#6f9a4c' : '#6b5138', side: THREE.DoubleSide,
   });
+  const isConifer = id === 'spruce' || id.includes('pine');
+  const tintColor = isConifer ? 0x6f8f45 : (cfg.tinted === undefined || cfg.tinted ? 0x8fbf5f : 0xffffff);
   const leafMat = cfg.map
     ? new THREE.MeshBasicMaterial({
-        map: cfg.map, alphaTest: isPalm ? 0.24 : 0.35, side: THREE.DoubleSide,
-        color: new THREE.Color(id === 'spruce' || id.includes('pine') ? 0x6f8f45 : 0x8fbf5f),
+        map: cfg.map, alphaTest: isPalm ? 0.24 : id === 'crown_birch' ? 0.28 : 0.35, side: THREE.DoubleSide,
+        color: new THREE.Color(tintColor),
       })
-    : branchBambooMat;
+    : branchBambooMat.clone();
   const twig = new THREE.Mesh(
     new THREE.TubeGeometry(curve, 24, isPalm ? 0.038 : isBamboo ? 0.022 : 0.014, 7, false),
     twigMat,
@@ -315,8 +323,10 @@ function updateBranchInset(id) {
       branchGroup.add(petiole);
     }
     const leafGeo = new THREE.PlaneGeometry(cfg.w, cfg.h);
-    leafGeo.translate(0, cfg.h * 0.5, 0);   // 叶基在叶柄端，绕叶基旋转
+    // birchLeafTex 顶端 v=1 对应挂枝端，叶面需向下挂垂；其余贴图底部 v=0 在叶柄端，向上伸出
+    leafGeo.translate(0, id === 'crown_birch' ? -cfg.h * 0.5 : cfg.h * 0.5, 0);
     let oneMat = leafMat;
+    let clonedMap = false;
     if (id === 'crown_birch') {
       oneMat = leafMat.clone();
       oneMat.map = leafMat.map.clone();
@@ -324,15 +334,19 @@ function updateBranchInset(id) {
       oneMat.map.repeat.set(0.25, 1);
       oneMat.map.offset.set((i % 4) * 0.25, 0);
       oneMat.map.needsUpdate = true;
+      clonedMap = true;
     }
     const leaf = new THREE.Mesh(leafGeo, oneMat);
+    leaf.userData.clonedMap = clonedMap;
     leaf.position.copy(attach);
     leaf.position.z += (i % 2 ? 0.02 : -0.02);
-    // 针叶/叶簇贴图底部留白，向下补偿到叶柄端；棕榈扇叶正对相机
+    // 针叶/叶簇贴图底部留白，向下补偿到叶柄端；棕榈扇叶正对相机；白桦垂梢沿重力下垂
     if (id === 'palm') {
       leaf.rotation.set(0, 0, 0);
+    } else if (id === 'crown_birch') {
+      leaf.rotation.set(0.10 + (i % 2) * 0.08, (i % 2 ? 1 : -1) * 0.45, (i % 2 ? -1 : 1) * 0.10);
     } else {
-      if (id === 'spruce' || id.includes('pine')) leaf.position.y -= cfg.h * 0.22;
+      if (isConifer) leaf.position.y -= cfg.h * 0.22;
       if (id === 'weeping' || id === 'banyan') leaf.position.y -= cfg.h * 0.16;
       leaf.rotation.set(-0.12 + (i % 3) * 0.10, (i % 2 ? 1 : -1) * 0.55, (i % 2 ? 1 : -1) * 0.18);
     }

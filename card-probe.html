@@ -14,7 +14,7 @@
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=145"></script>
 <script src="./lib/tree-crown.js?v=147"></script>
-<script src="./lib/tree-archetypes.js?v=162"></script>
+<script src="./lib/tree-archetypes.js?v=163"></script>
 <script src="./lib/tree-textures.js?v=110"></script>
 <!--
   为什么要有这个页面：所有"卡尺寸 / 贴图频率"的判据都是像素口径（`tools/card-scale.py`），
@@ -62,11 +62,17 @@ const blobMat = new THREE.MeshLambertMaterial({
 const willowMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex,
 });
+const oakSprigMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex,
+});
 const birchMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex,
 });
 const barkMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide, map: tex.barkTex,
+});
+const barkPalmMat = new THREE.MeshLambertMaterial({
+  color: new THREE.Color(0xffffff), side: THREE.DoubleSide, map: tex.palmBarkTex,
 });
 const barkBirchMat = new THREE.MeshLambertMaterial({
   vertexColors: true, color: new THREE.Color(0xffffff), side: THREE.DoubleSide, map: tex.birchBarkTex,
@@ -75,9 +81,9 @@ const barkBirchMat = new THREE.MeshLambertMaterial({
 const TREE_H = 19;
 const out = Arche.build(species, 0, 7, lod);
 const g = new THREE.Group();
-if (out.bark) g.add(new THREE.Mesh(out.bark, species === 'crown_birch' ? barkBirchMat : barkMat));
+if (out.bark) g.add(new THREE.Mesh(out.bark, species === 'crown_birch' ? barkBirchMat : species === 'palm' ? barkPalmMat : barkMat));
 if (out.leaf && out.leaf.getAttribute('position').count > 0) {
-  const mat = species === 'weeping' ? blobMat : species === 'spruce' ? spruceMat : species === 'crown_birch' ? birchMat : leafMat;
+  const mat = species === 'weeping' ? blobMat : species === 'spruce' ? spruceMat : species === 'crown_birch' ? birchMat : (species === 'crown_oak' && lod === 0) ? oakSprigMat : leafMat;
   g.add(new THREE.Mesh(out.leaf, mat));
 }
 if (out.willow && out.willow.getAttribute('position').count > 0) {

@@ -108,11 +108,13 @@ const mats = {
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
+  oaksprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }),
   birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }),
   palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }),
 };
-const leafMatFor = (id) =>
-  (id === 'crown_oak' || id === 'crown_camphor') ? mats.crownleaf
+const leafMatFor = (id, lod = 0) =>
+  id === 'crown_oak' ? (lod === 0 ? mats.oaksprig : mats.crownleaf)
+  : id === 'crown_camphor' ? mats.crownleaf
   : id === 'bamboo' ? mats.bamboo
   : id === 'crown_camphor_hero' ? mats.sprig
   : id === 'spruce' ? mats.spruce
@@ -270,7 +272,7 @@ function makeTree(t, i, variant, lod) {
   bark.castShadow = true; bark.receiveShadow = true;
   g.add(bark);
   if (out.leaf && out.leaf.getAttribute('position').count > 0) {
-    const leaf = new THREE.Mesh(out.leaf, leafMatFor(species));
+    const leaf = new THREE.Mesh(out.leaf, leafMatFor(species, lod));
     leaf.receiveShadow = true;
     g.add(leaf);
   }

@@ -5,8 +5,10 @@ let Arche: any;
 
 beforeAll(async () => {
   (globalThis as any).THREE = THREE;
-  await import(/* @vite-ignore */ '../lib/tree-prng.js');
-  await import(/* @vite-ignore */ '../lib/tree-archetypes.js');
+  const prngMod = '../lib/tree-prng.js';
+  const archMod = '../lib/tree-archetypes.js';
+  await import(/* @vite-ignore */ prngMod);
+  await import(/* @vite-ignore */ archMod);
   Arche = (globalThis as any).DioramaArchetypes.create(THREE);
 });
 
