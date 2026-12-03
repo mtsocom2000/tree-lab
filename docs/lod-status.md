@@ -47,7 +47,7 @@
 
 - **L0 删除 3,400 张随机卡**；叶只从 `clusterSeeds`（枝梢/横枝采样点）成簇，冠缘每簇先抽一根可见侧枝，卡围绕 `edgeTip`。
 - **L1 新增 10 根二级枝**，每根末端 12 张卡；卡中心缩到枝端 0.9–2.0 m，不再撒在 `crownR*0.44–0.78` 的整圈上。
-- 复查脚本：`node scripts/audit-attachment.mjs`（输出 `/tmp/attachment-audit.json`），统计叶卡中心到最近树皮顶点的距离。
+- 复查脚本：`node scripts/audit-attachment.mjs`（纯 Node，直接打印 JSON；需要落盘可 `> /tmp/attachment-audit.json`），统计叶卡中心到最近树皮顶点的距离。
 
 当前诊断（seed 111，L0）：除松属叶团中心距离 >1.5 m（约 13–29%，但 >3 m 仅 0–0.2%）外，其余树种 >3 m 为 0；banyan L1 >3 m 从 23% 降到 **2.4%**。这个指标不是“真实连接”判定，只用于抓整层悬空。
 
