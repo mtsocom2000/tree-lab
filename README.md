@@ -12,7 +12,7 @@ npm run shot -- --page index.html --out /tmp/tree.png
 node scripts/hash.mjs   # 几何/纹理哈希对比（需本地服务）
 ```
 
-页面：左侧 Orbit 自由视角，右侧四视图（front / side / 45° / top），顶栏切树种，左下角读数；Orbit 左上角另有**枝叶特写**（单根小枝 + 少量叶片/叶簇，检查叶片如何挂在枝上）。
+页面三栏：左四视图（front / side / 45° / top），中 Orbit 自由视角，右细节栏（资产选项、枝叶特写、叶片特写、读数）；顶栏切树种。`?branch=0` / `?leaf=0` 可分别关闭两块特写。
 
 ## 种子
 
