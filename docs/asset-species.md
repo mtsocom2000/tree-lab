@@ -42,7 +42,7 @@
 | 7 | **香樟** `crown_camphor` | 常绿阔叶 · 圆头/行道树形（冠/高 0.68–0.80） | 亚热带常绿阔叶；湿润河谷、村旁 | `hills+wet`、`plain+wet` | experimental |
 | 8 | **榕树** `banyan` | 常绿阔叶 · 气根伞形巨冠（冠/高 1.8–2.5） | 热带湿润 | 单件对照，不进常规林 | pipeline-only |
 | 9 | **毛竹** `bamboo` | 竹类 · 秆密成丛、叶幕上重下空 | 亚热带湿润；山地红壤 | `hills+wet`（成片，非散点） | experimental |
-| 10 | **棕榈** `palm` | 单干 · 顶生掌状深裂叶，约 10 片，无分枝 | 亚热带 / 暖温带；耐寒棕榈 | `plain+wet`、`hills+wet`（点缀） | experimental |
+| 10 | **棕榈** `palm` | 单干 · 顶生羽状复叶，无分枝 | 亚热带 / 暖温带；耐寒棕榈 | `plain+wet`、`hills+wet`（点缀） | experimental |
 | 11 | **垂枝白桦** `crown_birch` | 落叶阔叶 · 细干、疏冠、白树皮 | 温带次生林；山地/平原 | `hills+meadow`、`mountain+meadow` | experimental |
 
 ### 1.2 待建
