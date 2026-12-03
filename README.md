@@ -12,7 +12,7 @@ npm run shot -- --page index.html --out /tmp/tree.png
 node scripts/hash.mjs   # 几何/纹理哈希对比（需本地服务）
 ```
 
-页面：左侧 Orbit 自由视角，右侧四视图（front / side / 45° / top），顶栏切树种，左下角读数。
+页面：左侧 Orbit 自由视角，右侧四视图（front / side / 45° / top），顶栏切树种，左下角读数；Orbit 左上角另有**枝叶特写**（单根小枝 + 少量叶片/叶簇，检查叶片如何挂在枝上）。
 
 ## 种子
 
@@ -35,6 +35,7 @@ node scripts/hash.mjs   # 几何/纹理哈希对比（需本地服务）
 - 不传 `patch` 时按 `count` 和冠幅自动选地块（橡树 24 棵 → 109 m）；
 - 毛竹有“竹林”预设：48 丛 / 18 m，间距系数 0.36；
 - 叶片特写按树种切换：毛竹显示实体竹叶（0.30–0.36 m），针叶树显示针叶簇卡，其余显示 0.4 m sprig 卡；
+- 枝叶特写：单枝 + 3–5 个叶簇，叶基/叶柄固定在枝上；白桦按 atlas 单 lane 取单片叶，`?branch=0` 可关；
 - 左下角显示实际放置数、间距、tri；`__grove` 暴露 scene/camera/box 供探针用。
 
 ## 7 个物种

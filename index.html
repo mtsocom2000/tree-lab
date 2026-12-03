@@ -37,6 +37,16 @@
     position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: #e6ece3;
     background: rgba(18,24,19,.78); padding: 2px 6px; border-radius: 3px;
   }
+  #branchInset {
+    position: absolute; left: 14px; top: 14px; width: 460px; height: 330px;
+    background: #202823; border: 1px solid #4a554b; border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(20,30,20,.12); overflow: hidden; z-index: 6;
+  }
+  #branchInset canvas { display: block; width: 460px; height: 330px; }
+  #branchInset .cap {
+    position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: #e6ece3;
+    background: rgba(18,24,19,.78); padding: 2px 6px; border-radius: 3px;
+  }
 
   #labels { position: absolute; inset: 0; display: grid;
     grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; pointer-events: none; }
@@ -87,6 +97,7 @@
   </div>
   <div id="orbit">
     <div id="leafInset"><canvas id="leafC" width="300" height="240"></canvas><div class="cap">叶片特写 · 0.4 m sprig 卡 · LOD0</div></div>
+    <div id="branchInset"><canvas id="branchC" width="460" height="330"></canvas><div class="cap">枝叶特写 · 单枝 · LOD0</div></div>
     <div id="panel"></div>
     <div id="hint">左键拖拽旋转 · 滚轮缩放 · 中键拖拽平移</div>
   </div>
@@ -177,6 +188,119 @@ leafScene.add(leafGroup);
 const leafCap = document.querySelector('#leafInset .cap');
 const LEAF_ON = params.get('leaf') !== '0';
 document.getElementById('leafInset').style.display = LEAF_ON ? '' : 'none';
+
+// ---------------------------------------------------------------- 枝叶特写 inset
+// 一根真实小枝 + 少量叶片，检查「叶片如何长在枝上」，而不是只看单叶贴图。
+const branchCanvas = document.getElementById('branchC');
+const branchRenderer = new THREE.WebGLRenderer({ canvas: branchCanvas, alpha: true, antialias: true });
+branchRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+branchRenderer.setSize(460, 330, false);
+branchRenderer.outputColorSpace = THREE.SRGBColorSpace;
+const branchScene = new THREE.Scene();
+const branchCam = new THREE.PerspectiveCamera(32, 460 / 330, 0.01, 8);
+const branchGroup = new THREE.Group();
+branchScene.add(branchGroup);
+branchScene.add(new THREE.HemisphereLight('#eaf1ff', '#4d4030', 1.35));
+const branchSun = new THREE.DirectionalLight('#fff4d8', 1.15);
+branchSun.position.set(1.2, 2.2, 1.6);
+branchScene.add(branchSun);
+const branchCap = document.querySelector('#branchInset .cap');
+const BRANCH_ON = params.get('branch') !== '0';
+document.getElementById('branchInset').style.display = BRANCH_ON ? '' : 'none';
+
+const branchWillowMat = new THREE.MeshBasicMaterial({
+  map: tex.willowLeafTex, alphaTest: 0.30, side: THREE.DoubleSide, transparent: false,
+});
+const branchBambooMat = new THREE.MeshLambertMaterial({ color: '#5f8a3a', side: THREE.DoubleSide });
+const BRANCH_CFG = {
+  spruce:       { map: tex.spruceSprigTex, w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '云杉 · 单枝针叶' },
+  twisted_pine: { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '黄山松 · 单枝针叶' },
+  masson_pine:  { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '马尾松 · 单枝针叶' },
+  oil_pine:     { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '油松 · 单枝针叶' },
+  weeping:      { map: tex.willowLeafTex, w: 0.34, h: 0.56, n: 2, dist: 1.05, label: '垂柳 · 单枝互生叶' },
+  crown_oak:    { map: tex.oakLeafTex, w: 0.24, h: 0.32, n: 4, dist: 0.95, label: '橡树 · 单枝叶' },
+  crown_camphor:{ map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶' },
+  crown_camphor_hero: { map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶' },
+  crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.36, n: 5, dist: 0.95, label: '垂枝白桦 · 单枝叶' },
+  banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶' },
+  palm:         { map: tex.palmLeafTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 掌状叶' },
+  bamboo:       { map: null, w: 0.10, h: 0.48, n: 4, dist: 1.0, label: '毛竹 · 单枝竹叶' },
+};
+
+function updateBranchInset(id) {
+  for (const c of [...branchGroup.children]) {
+    if (c.geometry) c.geometry.dispose();
+    branchGroup.remove(c);
+  }
+  const cfg = BRANCH_CFG[id] || BRANCH_CFG.crown_oak;
+  const isPalm = id === 'palm';
+  const isBamboo = id === 'bamboo';
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.46, -0.04, 0.02),
+    new THREE.Vector3(-0.16, 0.03, 0.00),
+    new THREE.Vector3(0.16, 0.08, -0.02),
+    new THREE.Vector3(0.46, 0.14, 0.01),
+  ]);
+  const twigMat = new THREE.MeshLambertMaterial({
+    color: isPalm ? '#7a5e3e' : isBamboo ? '#6f9a4c' : '#6b5138', side: THREE.DoubleSide,
+  });
+  const leafMat = cfg.map
+    ? new THREE.MeshBasicMaterial({
+        map: cfg.map, alphaTest: isPalm ? 0.24 : 0.35, side: THREE.DoubleSide,
+        color: new THREE.Color(id === 'spruce' || id.includes('pine') ? 0x6f8f45 : 0x8fbf5f),
+      })
+    : branchBambooMat;
+  const twig = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 24, isPalm ? 0.038 : isBamboo ? 0.022 : 0.014, 7, false),
+    twigMat,
+  );
+  twig.castShadow = true;
+  branchGroup.add(twig);
+
+  for (let i = 0; i < cfg.n; i++) {
+    const t = cfg.n === 1 ? 1.0 : 0.22 + 0.62 * (i / (cfg.n - 1));
+    const p = curve.getPointAt(Math.min(1, t));
+    const side = new THREE.Vector3(0, 1, 0).cross(curve.getTangentAt(Math.min(1, t))).normalize();
+    if (i % 2) side.multiplyScalar(-1);
+    const attach = p.clone().add(side.clone().multiplyScalar(isPalm ? 0.02 : 0.14));
+    if (!isPalm) {
+      const petiole = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.14, 5), twigMat);
+      petiole.position.copy(p).add(side.clone().multiplyScalar(0.07));
+      petiole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), side);
+      branchGroup.add(petiole);
+    }
+    const leafGeo = new THREE.PlaneGeometry(cfg.w, cfg.h);
+    leafGeo.translate(0, cfg.h * 0.5, 0);   // 叶基在叶柄端，绕叶基旋转
+    let oneMat = leafMat;
+    if (id === 'crown_birch') {
+      oneMat = leafMat.clone();
+      oneMat.map = leafMat.map.clone();
+      oneMat.map.wrapS = oneMat.map.wrapT = THREE.ClampToEdgeWrapping;
+      oneMat.map.repeat.set(0.25, 1);
+      oneMat.map.offset.set((i % 4) * 0.25, 0);
+      oneMat.map.needsUpdate = true;
+    }
+    const leaf = new THREE.Mesh(leafGeo, oneMat);
+    leaf.position.copy(attach);
+    leaf.position.z += (i % 2 ? 0.02 : -0.02);
+    // 针叶/叶簇贴图底部留白，向下补偿到叶柄端；棕榈扇叶正对相机
+    if (id === 'palm') {
+      leaf.rotation.set(0, 0, 0);
+    } else {
+      if (id === 'spruce' || id.includes('pine')) leaf.position.y -= cfg.h * 0.22;
+      if (id === 'weeping' || id === 'banyan') leaf.position.y -= cfg.h * 0.16;
+      leaf.rotation.set(-0.12 + (i % 3) * 0.10, (i % 2 ? 1 : -1) * 0.55, (i % 2 ? 1 : -1) * 0.18);
+    }
+    leaf.castShadow = true;
+    leaf.receiveShadow = true;
+    branchGroup.add(leaf);
+  }
+
+  branchCam.position.set(0, 0.16, cfg.dist);
+  branchCam.lookAt(0, 0.04, 0);
+  branchCap.textContent = `${cfg.label} · ${cfg.n === 1 ? '单片叶' : cfg.n + ' 个叶簇'} · LOD0`;
+}
+
 
 function clearLeafInset() {
   for (const c of [...leafGroup.children]) {
@@ -732,6 +856,7 @@ function load(id, variant) {
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`));
   const cfg = Arche.config[id];
   updateLeafInset(id);
+  if (BRANCH_ON) updateBranchInset(id);
   H = out.height;
   R = out.crownRadius;
 
@@ -899,6 +1024,7 @@ function render() {
     quadRenderer.render(scene, quadCams[i]);
   });
   if (LEAF_ON) leafRenderer.render(leafScene, leafCam);
+  if (BRANCH_ON) branchRenderer.render(branchScene, branchCam);
 }
 
 // ---------------------------------------------------------------- 下拉
