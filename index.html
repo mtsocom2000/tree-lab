@@ -165,38 +165,52 @@ const hash32 = (str) => {
 const tex = window.DioramaTreeTextures.create(THREE, hash32(`tex:${SEED}`));
 
 // ---------------------------------------------------------------- 材质
-const barkMat = new THREE.MeshLambertMaterial({
+// 画质基线：用与 rms-3d `PropMaterial` 同族的 MeshStandardMaterial（roughness/metalness），
+// 而不是 Lambert。`?look=legacy` 回退旧材质/旧光照，用于 A/B。
+const LOOK = params.get('look') === 'legacy' ? 'legacy' : 'base';
+const TreeMat = LOOK === 'legacy' ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
+const treeMat = (opts, rough = 0.86) => new TreeMat(LOOK === 'legacy' ? opts : {
+  ...opts, roughness: rough, metalness: 0, dithering: true,
+  // 叶卡给一点极低强度的绿色自发光，模拟冠内多次反弹；树干不加。
+  ...(opts.alphaTest ? { emissive: new THREE.Color(0x0a1406), emissiveIntensity: 0.35 } : {}),
+});
+if (LOOK !== 'legacy') {
+  // CanvasTexture 默认不是 sRGB；不标会让彩色贴图整体偏暗/偏灰。
+  for (const t of Object.values(tex)) if (t && t.isTexture) t.colorSpace = THREE.SRGBColorSpace;
+}
+
+const barkMat = treeMat({
   vertexColors: true, side: THREE.DoubleSide,
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
-});
+}, 0.92);
 // 竹秆：树皮贴图会把顶点色压暗，单独给一个提亮的 bark 材质（只用于 bamboo）
-const barkPalmMat = new THREE.MeshLambertMaterial({
+const barkPalmMat = treeMat({
   color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
-});
-const barkBirchMat = new THREE.MeshLambertMaterial({
+}, 0.90);
+const barkBirchMat = treeMat({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
-});
-const barkBambooMat = new THREE.MeshLambertMaterial({
+}, 0.88);
+const barkBambooMat = treeMat({
   vertexColors: true, side: THREE.DoubleSide,
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.04,
-  color: new THREE.Color(1.45, 1.56, 1.46),   // 提亮但偏冷灰绿，避免发黄发白
-});
+  color: new THREE.Color(1.45, 1.56, 1.46),
+}, 0.84);
 const mats = {
-  leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }),
-  blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
-  willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
-  banyan: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }),
-  willowLeaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-  pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
-  spruce: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.spruceSprigTex }),
+  leaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }, 0.80),
+  blob: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }, 0.84),
+  willow: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }, 0.82),
+  banyan: treeMat({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }, 0.82),
+  willowLeaf: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
+  pine: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }, 0.86),
+  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.spruceSprigTex }, 0.86),
   // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
-  sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
+  sprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }, 0.82),
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
-  bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-  crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
-  oakleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }),
-  palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }),
-  birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }),
+  bamboo: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
+  crownleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }, 0.80),
+  oakleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }, 0.80),
+  palm: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }, 0.78),
+  birchleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }, 0.80),
 };
 
 // ---------------------------------------------------------------- 叶片特写 inset
@@ -205,6 +219,8 @@ const leafRenderer = new THREE.WebGLRenderer({ canvas: leafCanvas, alpha: true, 
 leafRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 leafRenderer.setSize(300, 240, false);
 leafRenderer.outputColorSpace = THREE.SRGBColorSpace;
+leafRenderer.toneMapping = LOOK === 'base' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+leafRenderer.toneMappingExposure = 1.25;
 const leafScene = new THREE.Scene();
 const leafCam = new THREE.PerspectiveCamera(34, 300 / 240, 0.01, 8);
 const leafGroup = new THREE.Group();
@@ -220,6 +236,8 @@ const branchRenderer = new THREE.WebGLRenderer({ canvas: branchCanvas, alpha: tr
 branchRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 branchRenderer.setSize(460, 330, false);
 branchRenderer.outputColorSpace = THREE.SRGBColorSpace;
+branchRenderer.toneMapping = LOOK === 'base' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+branchRenderer.toneMappingExposure = 1.25;
 const branchScene = new THREE.Scene();
 const branchCam = new THREE.PerspectiveCamera(32, 460 / 330, 0.01, 8);
 const branchGroup = new THREE.Group();
@@ -467,7 +485,8 @@ function updateLeafInset(id) {
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e9eef0');
 
-scene.add(new THREE.HemisphereLight('#cfe3ff', '#5a4a35', 1.05));
+const hemi = new THREE.HemisphereLight('#cfe3ff', '#5a4a35', 1.05);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff3dc', 2.2);
 sun.position.set(45, 135, 28);   // 抬高太阳高度角，缩短投影，俯视构图更稳
 sun.castShadow = true;
@@ -477,6 +496,15 @@ sun.shadow.normalBias = 0.02;
 const sc = sun.shadow.camera;
 sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 400;
 scene.add(sun);
+if (LOOK === 'base') {
+  // 对齐 rms-3d 秋季资产规格：低仰角暖主光 + 偏灰半球光，ACES 曝光 1.0。
+  hemi.color.set('#A9BDD0');
+  hemi.groundColor.set('#8A6D53');
+  hemi.intensity = 1.15;
+  sun.color.set('#FFD29D');
+  sun.intensity = 2.5;
+  sun.position.set(45, 135, 28);
+}
 
 const root = new THREE.Group();     // 每次换树种整体重建
 scene.add(root);
@@ -491,6 +519,11 @@ function makeRenderer(host) {
   r.setPixelRatio(Math.min(2, devicePixelRatio));
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFSoftShadowMap;
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  if (LOOK === 'base') {
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.25;
+  }
   const el = r.domElement;
   el.style.display = 'block';
   el.style.width = '100%';
@@ -500,6 +533,13 @@ function makeRenderer(host) {
 }
 const orbitRenderer = makeRenderer(orbitHost);
 const quadRenderer = makeRenderer(quadHost);
+if (LOOK === 'base') {
+  // 贴图在斜视角下用满各向异性，树皮/地面网格不会过早糊掉。
+  const maxAniso = Math.min(16, orbitRenderer.capabilities.getMaxAnisotropy());
+  for (const t of Object.values(tex)) {
+    if (t && t.isTexture) { t.anisotropy = maxAniso; t.needsUpdate = true; }
+  }
+}
 
 // ---------------------------------------------------------------- 相机
 const VIEWS = [
