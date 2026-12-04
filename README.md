@@ -44,7 +44,7 @@ LOD：`?lod=0|1|2` 预览三档；上限与实测见 `docs/lod-status.md`，`tes
 
 ## 12 个物种
 
-当前下拉：云杉、垂柳、黄山松、马尾松、油松、棕榈、垂枝白桦、榕树、毛竹；球冠（实验）分组：橡树、香樟、香樟 hero。
+当前下拉：云杉、垂柳、黄山松、马尾松、油松、棕榈、槟榔、垂枝白桦、榕树、毛竹；球冠（实验）分组：橡树、香樟、香樟 hero。
 
 完整清单、生态位与逐树种实测 L0/L1 见 `docs/asset-species.md`、`docs/species-status.md`；画质基线见 `docs/render-baseline.md`；LOD 预算见 `docs/lod-status.md`，覆盖率体检见 `docs/lod-coverage.md`。
 

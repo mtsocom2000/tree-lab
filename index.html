@@ -137,9 +137,9 @@
 </script>
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=145"></script>
-<script src="./lib/tree-crown.js?v=147"></script>
-<script src="./lib/tree-archetypes.js?v=169"></script>
-<script src="./lib/tree-textures.js?v=112"></script>
+<script src="./lib/tree-crown.js?v=148"></script>
+<script src="./lib/tree-archetypes.js?v=175"></script>
+<script src="./lib/tree-textures.js?v=118"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script src="./vendor/ui-panel.js"></script>
@@ -269,7 +269,8 @@ const BRANCH_CFG = {
   crown_camphor_hero: { map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
   crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.40, n: 5, dist: 0.98, label: '垂枝白桦 · 垂梢叶', tinted: true },
   banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶', tinted: false },
-  palm:         { map: tex.palmLeafTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 羽状叶', tinted: false },
+  palm:         { map: tex.palmFanTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 扇形叶', tinted: false },
+  areca_palm:   { map: tex.palmLeafTex, w: 1.0, h: 1.0, n: 1, dist: 1.8, label: '槟榔 · 单叶柄 + 羽状叶', tinted: false },
   bamboo:       { map: null, w: 0.10, h: 0.48, n: 4, dist: 1.0, label: '毛竹 · 单枝竹叶' },
 };
 
@@ -285,7 +286,7 @@ function updateBranchInset(id) {
     branchGroup.remove(c);
   }
   const cfg = BRANCH_CFG[id] || BRANCH_CFG.crown_oak;
-  const isPalm = id === 'palm';
+  const isPalm = id === 'palm' || id === 'areca_palm';
   const isBamboo = id === 'bamboo';
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.46, -0.04, 0.02),
@@ -342,7 +343,7 @@ function updateBranchInset(id) {
     leaf.position.copy(attach);
     leaf.position.z += (i % 2 ? 0.02 : -0.02);
     // 针叶/叶簇贴图底部留白，向下补偿到叶柄端；棕榈扇叶正对相机；白桦垂梢沿重力下垂
-    if (id === 'palm') {
+    if (id === 'palm' || id === 'areca_palm') {
       leaf.rotation.set(0, 0, 0);
     } else if (id === 'crown_birch') {
       leaf.rotation.set(0.10 + (i % 2) * 0.08, (i % 2 ? 1 : -1) * 0.45, (i % 2 ? -1 : 1) * 0.10);
@@ -448,12 +449,21 @@ function updateLeafInset(id) {
   } else if (id === 'palm') {
     const geo = new THREE.PlaneGeometry(1.0, 1.0);
     const mat = new THREE.MeshBasicMaterial({
+      map: tex.palmFanTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
+    });
+    leafGroup.add(new THREE.Mesh(geo, mat));
+    leafCam.position.set(0, 0.05, 1.1);
+    leafCam.lookAt(0, 0, 0);
+    leafCap.textContent = '棕榈叶 · 近圆形深裂 30–50 裂片 · LOD0';
+  } else if (id === 'areca_palm') {
+    const geo = new THREE.PlaneGeometry(1.0, 1.0);
+    const mat = new THREE.MeshBasicMaterial({
       map: tex.palmLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
     });
     leafGroup.add(new THREE.Mesh(geo, mat));
     leafCam.position.set(0, 0.05, 1.1);
     leafCam.lookAt(0, 0, 0);
-    leafCap.textContent = '棕榈叶 · 羽状复叶 2.6–4.2 m · LOD0';
+    leafCap.textContent = '槟榔叶 · 羽状复叶 1–1.5 m · LOD0';
   } else if (id === 'spruce') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const n = geo.attributes.position.count;
@@ -948,7 +958,7 @@ function load(id, variant) {
   H = out.height;
   R = out.crownRadius;
 
-  const bark = new THREE.Mesh(out.bark, id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : id === 'palm' ? barkPalmMat : barkMat);
+  const bark = new THREE.Mesh(out.bark, id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : (id === 'palm' || id === 'areca_palm') ? barkPalmMat : barkMat);
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
@@ -958,7 +968,7 @@ function load(id, variant) {
     : id === 'crown_camphor_hero' ? mats.sprig
     : id === 'spruce' ? mats.spruce
     : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
-    : id === 'palm' ? mats.palmblade
+    : id === 'palm' || id === 'areca_palm' ? mats.palmblade
     : id === 'crown_birch' ? mats.birchleaf
     : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
