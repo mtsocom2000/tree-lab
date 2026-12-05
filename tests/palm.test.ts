@@ -76,3 +76,34 @@ describe('棕榈（Trachycarpus fortunei）', () => {
     expect(A.build('palm', 0, 7, 1).tris).toBeLessThanOrEqual(1200);
   });
 });
+
+describe('槟榔（Areca catechu）', () => {
+  it('小叶 30–50 对（按面数反推）', () => {
+    for (let v = 0; v < 3; v++) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const out = A.build('areca_palm', v, seed, 0);
+        const leafTris = out.leaf.getAttribute('position').count / 3;
+        // 10 片复叶 × 30 对 × 2 侧 × 2 三角 = 1200 是下限
+        expect(leafTris, `v${v} seed=${seed}`).toBeGreaterThanOrEqual(1200);
+      }
+    }
+  });
+
+  it('有绿色冠轴与橙红果串', () => {
+    for (let v = 0; v < 3; v++) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const out = A.build('areca_palm', v, seed, 0);
+        const shaft = countVerts(out.leaf, (p, c) =>
+          c.g > c.r + 0.08 && p.y > 0.85 * out.height && Math.hypot(p.x, p.z) < 0.25);
+        expect(shaft, `冠轴 v${v} seed=${seed}`).toBeGreaterThanOrEqual(24);
+        const fruit = countVerts(out.leaf, (p, c) => c.r > 0.55 && c.g < 0.5 && c.b < 0.25);
+        expect(fruit, `果串 v${v} seed=${seed}`).toBeGreaterThanOrEqual(20);
+      }
+    }
+  });
+
+  it('L0/L1 不超 manifest 预算', () => {
+    expect(A.build('areca_palm', 0, 7, 0).tris).toBeLessThanOrEqual(10000);
+    expect(A.build('areca_palm', 0, 7, 1).tris).toBeLessThanOrEqual(1200);
+  });
+});
