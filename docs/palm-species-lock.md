@@ -11,9 +11,10 @@
 | 树高 | 3–10 m（可达 13 m） | Palmpedia：单干棕榈至 10 m，罕见 13 m |
 | 冠幅 | 2.5–3.2 m | Palmpedia：对称冠约 2.5–3 m 宽 |
 | 绿叶数 | 10–12 片 | 常见栽培/养护描述约 10 片；模型取 12 片保证冠形 |
-| 单叶叶展 | 0.5–0.7 m | 用户给的常见棕榈数据；文献中叶片可达 1–1.25 m，按栽培/测量口径取较小值 |
-| 裂片数 | 30–50 片 | Oregon State：40–50 segments；Palmpedia：30–50 leaflets |
-| 叶柄 | 0.6–1.0 m | Palmpedia：60–100 cm |
+| 扇面角 | 约 270°，叶柄缺口约 90° | `reference/Trachycarpus_fortunei-palm-reference.png` ③ |
+| 扇叶半径 | 0.45–0.60 m（叶展直径约 0.9–1.2 m） | 参考图：冠径 2.8 m、叶柄 0.75–1 m 反推；文献叶片可达 1–1.25 m |
+| 裂片数 | 30–50 片（模型 L0 取 40） | Oregon State：40–50 segments；Palmpedia：30–50 leaflets |
+| 叶柄 | 0.75–1.0 m | 参考图；Palmpedia：60–100 cm |
 | 老叶 | 8 片枯黄下垂 | 棕榈叶基宿存，形成叶裙/纤维干 |
 
 代码：`SPECIES.palm` → `buildPalmFan()`，叶为真实扇形裂片几何，`palmFanTex` 只用于特写。
