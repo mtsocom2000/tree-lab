@@ -41,17 +41,8 @@
     #rail { padding: 8px; gap: 8px; }
     #rail #branchInset { width: 82%; align-self: center; }
     #rail #leafInset { width: 67%; align-self: center; }
-    #rail #dp .dp-body { padding: 3px 8px 5px; }
-    #rail #dp .dp-g { margin-top: 5px; }
-    #rail #dp .dp-r { margin: 2px 0; }
     #rail #panel { font-size: 10px; line-height: 1.45; padding: 6px 8px; }
   }
-  /* 资产选项面板从固定浮层收进细节栏，避免遮住枝叶特写 */
-  #rail #dp {
-    position: relative; top: auto; right: auto; width: 100%; max-height: none;
-    flex: 0 0 auto; border-radius: 4px;
-  }
-
   #orbit canvas, #quad canvas { display: block; }
 
   /* 叶片特写 inset：只展示一片 0.4 m sprig 卡，近距离看 alphaTest 叶片 */
@@ -142,7 +133,6 @@
 <script src="./lib/tree-textures.js?v=118"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
-<script src="./vendor/ui-panel.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1204,44 +1194,6 @@ function fillVariants(id, want) {
 }
 vsel.disabled = KIND !== 'tree';
 if (KIND === 'tree') fillVariants(initial, Number(params.get('variant') || 0));
-
-function applyToggles() {
-  root.traverse((o) => {
-    if (o.isGridHelper) o.visible = GRID_VIS;
-    if (o.userData.isHuman || o.userData.isRuler) o.visible = REFS_ON;
-  });
-}
-
-const initFocus = params.get('focus') || '';
-DioramaPanel.mount({
-  title: '资产选项',
-  mode: 'live',
-  groups: [
-    { name: '参考', items: [
-      { key: 'grid', label: '网格 1 m', type: 'checkbox', def: GRID_VIS ? '1' : '0' },
-      { key: 'refs', label: '人形+标尺', type: 'checkbox', def: REFS_ON ? '1' : '0' },
-    ]},
-    { name: '取景', items: [
-      { key: 'focus', label: '对准', type: 'select', def: initFocus, options: [
-        { value: '', label: '包围盒' }, { value: 'human', label: '人形' }] },
-    ]},
-  ],
-  onApply(st) {
-    GRID_VIS = st.grid === '1';
-    REFS_ON = st.refs === '1';
-    applyToggles();
-    // 取景只在建相机时生效 → 变了就重载一次
-    if ((st.focus || '') !== initFocus) {
-      const u = new URL(location.href);
-      if (st.focus) u.searchParams.set('focus', st.focus);
-      else u.searchParams.delete('focus');
-      location.href = u.toString();
-    }
-  },
-});
-// 把资产选项面板收进右侧细节栏（DC 面板默认 fixed 右上，会盖住枝叶特写）
-const dpRoot = document.getElementById('dp');
-if (dpRoot) document.getElementById('rail').prepend(dpRoot);
 
 sel.addEventListener('change', () => {
   const u = new URL(location.href);

@@ -56,7 +56,7 @@ describe('契约 C1：归一化', () => {
   });
 });
 
-describe('契约 C2：场景反解链路', () => {
+describe('契约 C2：实例尺寸还原', () => {
   it('按契约公式缩放后，世界冠径 = 目标冠幅（±2%）', () => {
     const inst = A.buildTreeInstance({ speciesId: 'banyan', variant: 0, seed: 7, lod: 0 });
     const h = 20; // core 给的树高（米）

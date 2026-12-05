@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import JSON_MANIFEST from '../lib/tree-species.manifest.json';
 
-// JSON 是唯一真相源，JS 镜像必须与它逐字段一致 —— 否则场景读到的清单
+// JSON 是唯一真相源，JS 镜像必须与它逐字段一致 —— 否则页面读到的清单
 // 和适配器校验的清单会分叉（同一事实两个来源，正是 INDEX 明令禁止的）。
 let MIRROR: any;
 

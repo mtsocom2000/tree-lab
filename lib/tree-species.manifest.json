@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "契约见 doc/tree-scene-contract.md。单位米；几何由适配器归一化到 maxY = 1。加树只改这张表 + 注册 builder。",
+  "note": "契约见 docs/tree-render-contract.md。单位米；几何由适配器归一化到 maxY = 1。加树时同步更新清单、builder、预览选项和测试。",
   "roles": {
     "forest.broadleaf": {
       "crownBand": [
