@@ -17,14 +17,14 @@
 | `crown_birch` | 垂枝白桦 (*Betula pendula*) | 细干、白色横纹树皮、疏冠垂枝 | crown / birch | experimental |
 | `banyan` | 榕树 (*Ficus* spp.) | 多干、气根和宽阔叶冠 | banyan 专用 | pipeline-only |
 | `bamboo` | 毛竹 (*Phyllostachys edulis*) | 多秆丛生、节环明显、上部生叶 | bamboo 专用 | experimental |
-| `palm` | 华棕 (*Trachycarpus fortunei*) | 单干顶生掌状深裂扇叶、叶柄和老叶裙 | palm_fan | experimental |
+| `palm` | 棕榈 (*Trachycarpus fortunei*) | 单干顶生掌状深裂叶、叶柄和宿存老叶裙 | palm_fan | experimental |
 | `areca_palm` | 槟榔 (*Areca catechu*) | 单干、绿色冠轴、羽状复叶与成对小叶 | areca | experimental |
 
 项目内当前有 12 个实现物种。`crown_camphor_hero` 是香樟近景试形 profile，不另算物种；UI 分组不表示新的物种分类。
 
 ## 棕榈参数参考
 
-华棕与槟榔使用不同叶片架构，参数来源和几何口径单列在 [`palm-species-lock.md`](palm-species-lock.md)。华棕为掌状深裂扇叶；槟榔为羽状复叶。不得把两者的叶片尺寸、叶数或叶轴结构混作一个通用 palm profile。
+棕榈与槟榔使用不同叶片架构，参数来源和几何口径单列在 [`palm-species-lock.md`](palm-species-lock.md)。棕榈为掌状深裂叶；槟榔为羽状复叶。不得把两者的叶片尺寸、叶数或叶轴结构混作一个通用 palm profile。
 
 ## 维护规则
 

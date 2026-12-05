@@ -1,5 +1,7 @@
 # 棕榈 / 槟榔 按参考图重做 Implementation Plan
 
+> 本计划已被 [`docs/palm-species-lock.md`](../../palm-species-lock.md) 和当前代码取代。计划中的旧叶数、物种参数与形态说法不再适用；不要按下方历史任务清单执行。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 让 `palm`（Trachycarpus fortunei）与 `areca_palm`（Areca catechu）的程序化几何读出参考图的形态与结构。

@@ -32,13 +32,13 @@ LOD：`?lod=0|1|2` 预览三档；预算和已知问题见 [`docs/lod-status.md`
 
 ## 物种与文档
 
-当前实现 12 个物种：云杉、垂柳、黄山松、马尾松、油松、夏栎、香樟、垂枝白桦、榕树、毛竹、华棕和槟榔。华棕为掌状扇叶棕榈，槟榔为羽状复叶棕榈。
+当前实现 12 个物种：云杉、垂柳、黄山松、马尾松、油松、夏栎、香樟、垂枝白桦、榕树、毛竹、棕榈和槟榔。棕榈为掌状深裂叶，槟榔为羽状复叶。
 
 - [树形分类基线](docs/tree-topology-coverage.md)：结构角色与拆分依据。
 - [树种目录](docs/asset-species.md)：物种名称、形态特征与实现 profile。
 - [树资产建模与验收](docs/asset-tree.md)：几何、连接、姿态与多视图检查。
 - [树生成与实时渲染契约](docs/tree-render-contract.md)：adapter、manifest、LOD 与实例化接口。
-- [棕榈物种锁定](docs/palm-species-lock.md)：华棕/槟榔参数依据与叶片口径。
+- [棕榈物种锁定](docs/palm-species-lock.md)：棕榈/槟榔参数依据与叶片口径。
 - [树种状态体检](docs/species-status.md)：历史视觉观察；当前预算以 manifest 和 LOD 文档为准。
 - [渲染基线](docs/render-baseline.md)、[LOD 状态](docs/lod-status.md)、[LOD 覆盖诊断](docs/lod-coverage.md)。
 

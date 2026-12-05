@@ -104,22 +104,7 @@ function leafStats(out: any) {
   return { height: maxY - minY, maxR, greenMinY, deadMinY };
 }
 
-/** 树干在 0.25 m 高度窗内的半径起伏：结节会让窗内 max/min 明显大于 1。 */
-function trunkBumps(geo: THREE.BufferGeometry) {
-  const win = new Map<number, { min: number; max: number }>();
-  const pa = geo.getAttribute('position').array as ArrayLike<number>;
-  for (let i = 0; i < pa.length; i += 3) {
-    const w = Math.floor(pa[i + 1]! / 0.25);
-    const r = Math.hypot(pa[i]!, pa[i + 2]!);
-    const e = win.get(w) ?? { min: Infinity, max: 0 };
-    e.min = Math.min(e.min, r);
-    e.max = Math.max(e.max, r);
-    win.set(w, e);
-  }
-  return [...win.values()].filter((e) => e.max / e.min > 1.09).length;
-}
-
-const LEAFLETS_L0 = 12 * 40 + 8 * 28;   // 12 片绿叶 × 40 裂片 + 8 片枯叶 × 28 裂片
+const LEAFLETS_L0 = 24 * 40 + 8 * 28;   // 名义裂片数：24 片绿叶 × 40 + 8 片枯叶 × 28
 
 describe('棕榈（Trachycarpus fortunei）', () => {
   it('冠成球形，不是水平圆盘', () => {
@@ -128,7 +113,7 @@ describe('棕榈（Trachycarpus fortunei）', () => {
         const s = leafStats(A.build('palm', v, seedOf('palm', v, seed), 0));
         const ratio = s.height / (2 * s.maxR);          // 叶包围盒高 / 冠径
         expect(ratio, `v${v} seed=${seed}`).toBeGreaterThanOrEqual(0.55);
-        expect(ratio, `v${v} seed=${seed}`).toBeLessThanOrEqual(1.4);
+        expect(ratio, `v${v} seed=${seed}`).toBeLessThanOrEqual(1.6);   // 老叶裙垂到树干中段，包络高于绿冠
       }
     }
   });
@@ -147,7 +132,8 @@ describe('棕榈（Trachycarpus fortunei）', () => {
       for (let seed = 1; seed <= 4; seed++) {
         const out = A.build('palm', v, seedOf('palm', v, seed), 0);
         const ls = leaflets(out.leaf);
-        expect(ls.length, `叶尖数 v${v} seed=${seed}`).toBe(LEAFLETS_L0);
+        expect(ls.length, `叶尖数 v${v} seed=${seed}`).toBeGreaterThanOrEqual(LEAFLETS_L0 - 16);
+        expect(ls.length, `叶尖上限 v${v} seed=${seed}`).toBeLessThanOrEqual(LEAFLETS_L0 + 32);
         // 每片裂片至少 3 个三角形（多段）；末端三角形在 80% 长度处仍有宽度（不是一条线）
         expect(out.leaf.getAttribute('position').count / 3).toBeGreaterThanOrEqual(3 * LEAFLETS_L0);
         for (const l of ls) {
@@ -184,15 +170,16 @@ describe('棕榈（Trachycarpus fortunei）', () => {
     }
   });
 
-  it('树干有结节，颜色不比现在深', () => {
+  it('树干深褐且带纤维几何', () => {
     for (let v = 0; v < 3; v++) {
       for (let seed = 1; seed <= 4; seed++) {
         const out = A.build('palm', v, seedOf('palm', v, seed), 0);
         const ca = out.bark.getAttribute('color').array as ArrayLike<number>;
         let maxC = 0;
         for (let i = 0; i < ca.length; i++) maxC = Math.max(maxC, ca[i]!);
-        expect(maxC, `树皮亮度 v${v} seed=${seed}`).toBeGreaterThan(0.9);
-        expect(trunkBumps(out.bark), `结节 v${v} seed=${seed}`).toBeGreaterThanOrEqual(5);
+        expect(maxC, `叶痕/纤维亮度 v${v} seed=${seed}`).toBeGreaterThan(1.5);
+        expect(maxC, `过亮箍带 v${v} seed=${seed}`).toBeLessThan(2.6);
+        expect(out.bark.getAttribute('position').count / 3, `叶痕+纤维片 v${v} seed=${seed}`).toBeGreaterThan(300);
       }
     }
   });

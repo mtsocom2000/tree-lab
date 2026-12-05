@@ -20,7 +20,7 @@
   /* 顶栏这行短读数与左下 #panel 内容重复 —— 读数只留一处（左下），元素继续留着给 JS 写 */
   #stats { display: none; }
 
-  /* 三栏：四视图 / Orbit / 细节栏（枝叶 + 叶片 + 读数），互不遮挡 */
+  /* 三栏：四视图 / Orbit / 细节栏（枝叶 + 叶片 + 枝干 + 读数），互不遮挡 */
   #main { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) 340px; min-height: 0; }
   #orbit { position: relative; min-width: 0; overflow: hidden; border-left: 1px solid #d8dcd4; }
   #quad { position: relative; min-width: 0; overflow: hidden; }
@@ -36,26 +36,27 @@
     #main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     #rail { display: none; }
   }
-  /* 矮屏：细节卡缩宽而不压扁比例，保证枝叶 + 叶片 + 读数都能放下 */
+  /* 矮屏：细节卡缩宽而不压扁比例，保证三块特写 + 读数都能放下 */
   @media (max-height: 840px) {
     #rail { padding: 8px; gap: 8px; }
     #rail #branchInset { width: 82%; align-self: center; }
     #rail #leafInset { width: 67%; align-self: center; }
-    #rail #panel { font-size: 10px; line-height: 1.45; padding: 6px 8px; }
+    #rail #trunkInset { width: 74%; align-self: center; }
+    #rail #panel { font-size: 12px; line-height: 1.5; padding: 10px 12px; }
   }
   #orbit canvas, #quad canvas { display: block; }
 
   /* 叶片特写 inset：只展示一片 0.4 m sprig 卡，近距离看 alphaTest 叶片 */
-  /* 细节卡：不再是浮在主视口上的 overlay，而是右侧细节栏里的两块固定画布 */
-  #leafInset, #branchInset {
+  /* 细节卡：不再是浮在主视口上的 overlay，而是右侧细节栏里的三块固定画布 */
+  #leafInset, #branchInset, #trunkInset {
     position: relative; width: 100%; flex: 0 0 auto;
     background: #202823; border: 1px solid #4a554b; border-radius: 4px;
     box-shadow: 0 1px 4px rgba(20,30,20,.10); overflow: hidden;
   }
   #branchInset { aspect-ratio: 460 / 330; }
-  #leafInset { aspect-ratio: 300 / 240; }
-  #leafInset canvas, #branchInset canvas { display: block; width: 100%; height: 100%; }
-  #leafInset .cap, #branchInset .cap {
+  #leafInset, #trunkInset { aspect-ratio: 300 / 240; }
+  #leafInset canvas, #branchInset canvas, #trunkInset canvas { display: block; width: 100%; height: 100%; }
+  #leafInset .cap, #branchInset .cap, #trunkInset .cap {
     position: absolute; left: 8px; bottom: 6px; max-width: calc(100% - 16px);
     font-size: 11px; line-height: 1.35; color: #e6ece3;
     background: rgba(18,24,19,.78); padding: 2px 6px; border-radius: 3px;
@@ -72,8 +73,8 @@
      原来这块贴自由视角窗格左下（absolute），和顶栏那行 #stats 说的是同一件事 ——
      现在只留这一块，且固定到视口左下角。 */
   #panel {
-    margin-top: auto; padding: 10px 12px; border-radius: 3px;
-    font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin-top: auto; padding: 14px 16px; border-radius: 3px;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
     color: #16202a; background: #fbfbf8;
     border: 1px solid #e0e4dc; border-left: 2px solid #465059;
     white-space: pre-wrap; pointer-events: none;
@@ -114,6 +115,7 @@
   <aside id="rail">
     <div id="branchInset"><canvas id="branchC" width="460" height="330"></canvas><div class="cap">枝叶特写 · 单枝 · LOD0</div></div>
     <div id="leafInset"><canvas id="leafC" width="300" height="240"></canvas><div class="cap">叶片特写 · 0.4 m sprig 卡 · LOD0</div></div>
+    <div id="trunkInset"><canvas id="trunkC" width="300" height="240"></canvas><div class="cap">枝干细节 · 树皮/叶痕 · LOD0</div></div>
     <div id="panel"></div>
   </aside>
 </div>
@@ -248,6 +250,39 @@ branchScene.add(branchSun);
 const branchCap = document.querySelector('#branchInset .cap');
 const BRANCH_ON = params.get('branch') !== '0';
 document.getElementById('branchInset').style.display = BRANCH_ON ? '' : 'none';
+
+// ---------------------------------------------------------------- 枝干细节 inset
+const trunkCanvas = document.getElementById('trunkC');
+const trunkRenderer = new THREE.WebGLRenderer({ canvas: trunkCanvas, alpha: true, antialias: true });
+trunkRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+trunkRenderer.setSize(300, 240, false);
+trunkRenderer.outputColorSpace = THREE.SRGBColorSpace;
+trunkRenderer.toneMapping = LOOK === 'base' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+trunkRenderer.toneMappingExposure = 1.25;
+const trunkScene = new THREE.Scene();
+const trunkCam = new THREE.PerspectiveCamera(36, 300 / 240, 0.01, 12);
+const trunkGroup = new THREE.Group();
+trunkScene.add(trunkGroup);
+trunkScene.add(new THREE.HemisphereLight('#eaf1ff', '#4d4030', 1.6));
+const trunkSun = new THREE.DirectionalLight('#fff4d8', 1.5);
+trunkSun.position.set(1.2, 2.2, 1.6);
+trunkScene.add(trunkSun);
+const trunkCap = document.querySelector('#trunkInset .cap');
+
+function updateTrunkInset(id, variant) {
+  for (const c of [...trunkGroup.children]) {
+    c.geometry?.dispose();
+    trunkGroup.remove(c);
+  }
+  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0);
+  const mat = id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat
+    : (id === 'palm' || id === 'areca_palm') ? barkPalmMat : barkMat;
+  trunkGroup.add(new THREE.Mesh(out.bark, mat));   // 材质共享，不能在这里 dispose
+  const midY = out.height * 0.45;
+  trunkCam.position.set(0.55, midY + 0.20, 1.05);
+  trunkCam.lookAt(0, midY, 0);
+  trunkCap.textContent = `${Arche.config[id]?.label || id} · 树皮/叶痕特写 · LOD0`;
+}
 
 const branchWillowMat = new THREE.MeshBasicMaterial({
   map: tex.willowLeafTex, alphaTest: 0.30, side: THREE.DoubleSide, transparent: false,
@@ -970,6 +1005,7 @@ function load(id, variant) {
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { leafProto: LEAF_PROTO });
   const cfg = Arche.config[id];
   updateLeafInset(id, variant);
+  updateTrunkInset(id, variant);
   if (BRANCH_ON) updateBranchInset(id, variant);
   H = out.height;
   R = out.crownRadius;
@@ -1139,6 +1175,7 @@ function render() {
   });
   if (LEAF_ON) leafRenderer.render(leafScene, leafCam);
   if (BRANCH_ON) branchRenderer.render(branchScene, branchCam);
+  trunkRenderer.render(trunkScene, trunkCam);
 }
 
 // ---------------------------------------------------------------- 下拉
