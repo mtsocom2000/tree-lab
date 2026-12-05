@@ -130,6 +130,17 @@ describe('棕榈（Trachycarpus fortunei）', () => {
     }
   });
 
+  it('树冠包围盒宽/高接近参考的约 1:1（0.85–1.15）', () => {
+    for (let v = 0; v < 3; v++) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const s = leafStats(A.build('palm', v, seedOf('palm', v, seed), 0));
+        const aspect = (2 * s.maxR) / s.height;
+        expect(aspect, `v${v} seed=${seed}`).toBeGreaterThanOrEqual(0.85);
+        expect(aspect, `v${v} seed=${seed}`).toBeLessThanOrEqual(1.15);
+      }
+    }
+  });
+
   it('老叶裙垂在绿冠之下', () => {
     for (let v = 0; v < 3; v++) {
       for (let seed = 1; seed <= 4; seed++) {
