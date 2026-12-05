@@ -229,6 +229,11 @@ const leafScene = new THREE.Scene();
 const leafCam = new THREE.PerspectiveCamera(34, 300 / 240, 0.01, 8);
 const leafGroup = new THREE.Group();
 leafScene.add(leafGroup);
+// 棕榈特写要渲染真实几何（顶点色 Lambert），需要光；其它物种的贴图卡是 Basic 材质，不受影响
+leafScene.add(new THREE.HemisphereLight('#eaf1ff', '#4d4030', 1.35));
+const leafSun = new THREE.DirectionalLight('#fff4d8', 1.15);
+leafSun.position.set(1.2, 2.2, 1.6);
+leafScene.add(leafSun);
 const leafCap = document.querySelector('#leafInset .cap');
 const LEAF_ON = params.get('leaf') !== '0';
 document.getElementById('leafInset').style.display = LEAF_ON ? '' : 'none';
@@ -274,7 +279,21 @@ const BRANCH_CFG = {
   bamboo:       { map: null, w: 0.10, h: 0.48, n: 4, dist: 1.0, label: '毛竹 · 单枝竹叶' },
 };
 
-function updateBranchInset(id) {
+/** 棕榈特写：渲染真实几何（裂片形状 / 树干结节），不再用旧的手绘贴图卡。 */
+function palmInset(group, variant) {
+  const out = Arche.build('palm', variant || 0, hash32(`${SEED}:palm:${variant || 0}`), 0);
+  group.add(new THREE.Mesh(out.bark, new THREE.MeshLambertMaterial({
+    vertexColors: true, side: THREE.DoubleSide, map: tex.palmBarkTex,
+    color: new THREE.Color(1.3, 1.3, 1.3),   // 特写小窗没有主场景的补光，树干提亮一点才看得清结节
+  })));
+  group.add(new THREE.Mesh(out.leaf, new THREE.MeshLambertMaterial({
+    vertexColors: true, side: THREE.DoubleSide,
+  })));
+  out.leaf.computeBoundingBox();
+  return out;
+}
+
+function updateBranchInset(id, variant) {
   const seenMats = new Set();
   for (const c of [...branchGroup.children]) {
     if (c.geometry) c.geometry.dispose();
@@ -284,6 +303,13 @@ function updateBranchInset(id) {
       c.material.dispose();
     }
     branchGroup.remove(c);
+  }
+  if (id === 'palm') {
+    const out = palmInset(branchGroup, variant);
+    branchCam.position.set(1.7, out.height - 2.9, 3.7);
+    branchCam.lookAt(0, out.height - 2.8, 0);
+    branchCap.textContent = '棕榈 · 树干结节 + 冠基老叶裙 · 真实几何 · LOD0';
+    return;
   }
   const cfg = BRANCH_CFG[id] || BRANCH_CFG.crown_oak;
   const isPalm = id === 'palm' || id === 'areca_palm';
@@ -383,7 +409,7 @@ function bambooBladeGeometry(len = 0.34, w = 0.024) {
   return g;
 }
 
-function updateLeafInset(id) {
+function updateLeafInset(id, variant) {
   clearLeafInset();
   if (id === 'bamboo') {
     const mat = new THREE.MeshBasicMaterial({ color: '#7d9b3e', side: THREE.DoubleSide });
@@ -447,14 +473,14 @@ function updateLeafInset(id) {
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '白桦垂梢特写 · 细弱垂枝 + 稀疏三角锯齿叶 · LOD0';
   } else if (id === 'palm') {
-    const geo = new THREE.PlaneGeometry(1.0, 1.0);
-    const mat = new THREE.MeshBasicMaterial({
-      map: tex.palmFanTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
-    });
-    leafGroup.add(new THREE.Mesh(geo, mat));
-    leafCam.position.set(0, 0.05, 1.1);
-    leafCam.lookAt(0, 0, 0);
-    leafCap.textContent = '棕榈叶 · 近圆形深裂 30–50 裂片 · LOD0';
+    const out = palmInset(leafGroup, variant);
+    const bb = out.leaf.boundingBox;
+    const cx = (bb.min.x + bb.max.x) / 2;
+    const cz = (bb.min.z + bb.max.z) / 2;
+    const cy = bb.max.y - 0.75;          // 冠顶往下：看最年轻的几片叶与裂片形状
+    leafCam.position.set(cx + 2.0, cy + 1.0, cz + 2.0);
+    leafCam.lookAt(cx, cy, cz);
+    leafCap.textContent = '棕榈叶 · 真实几何：裂片底窄中宽、尖端收尖 · LOD0';
   } else if (id === 'areca_palm') {
     const geo = new THREE.PlaneGeometry(1.0, 1.0);
     const mat = new THREE.MeshBasicMaterial({
@@ -953,8 +979,8 @@ function load(id, variant) {
   clearRoot();
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { leafProto: LEAF_PROTO });
   const cfg = Arche.config[id];
-  updateLeafInset(id);
-  if (BRANCH_ON) updateBranchInset(id);
+  updateLeafInset(id, variant);
+  if (BRANCH_ON) updateBranchInset(id, variant);
   H = out.height;
   R = out.crownRadius;
 

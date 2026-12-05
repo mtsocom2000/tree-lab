@@ -119,7 +119,7 @@ function trunkBumps(geo: THREE.BufferGeometry) {
   return [...win.values()].filter((e) => e.max / e.min > 1.09).length;
 }
 
-const LEAFLETS_L0 = 12 * 40 + 8 * 28;   // 12 片绿叶 × 40 裂片 + 8 片枯叶 × 28 裂片
+const LEAFLETS_L0 = 14 * 40 + 8 * 28;   // 14 片绿叶 × 40 裂片 + 8 片枯叶 × 28 裂片
 
 describe('棕榈（Trachycarpus fortunei）', () => {
   it('冠成球形，不是水平圆盘', () => {
@@ -204,6 +204,17 @@ describe('棕榈（Trachycarpus fortunei）', () => {
         const maxY = maxYOf(out);
         expect(maxY, `v${v} seed=${seed}`).toBeLessThanOrEqual(out.height * 1.03);
         expect(maxY, `v${v} seed=${seed}`).toBeGreaterThanOrEqual(out.height * 0.90);
+      }
+    }
+  });
+
+  it('成株高度约 7 m（参考图），几何总高同步', () => {
+    for (let v = 0; v < 3; v++) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const out = A.build('palm', v, seedOf('palm', v, seed), 0);
+        expect(out.height, `v${v} seed=${seed}`).toBeGreaterThanOrEqual(6.5);
+        expect(out.height, `v${v} seed=${seed}`).toBeLessThanOrEqual(7.5);
+        expect(maxYOf(out), `v${v} seed=${seed}`).toBeGreaterThanOrEqual(6.5);
       }
     }
   });
