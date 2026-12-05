@@ -208,13 +208,13 @@ describe('棕榈（Trachycarpus fortunei）', () => {
     }
   });
 
-  it('成株高度约 7 m（参考图），几何总高同步', () => {
+  it('成株高度约 7.6 m（参考图），几何总高同步', () => {
     for (let v = 0; v < 3; v++) {
       for (let seed = 1; seed <= 4; seed++) {
         const out = A.build('palm', v, seedOf('palm', v, seed), 0);
-        expect(out.height, `v${v} seed=${seed}`).toBeGreaterThanOrEqual(6.5);
-        expect(out.height, `v${v} seed=${seed}`).toBeLessThanOrEqual(7.5);
-        expect(maxYOf(out), `v${v} seed=${seed}`).toBeGreaterThanOrEqual(6.5);
+        expect(out.height, `v${v} seed=${seed}`).toBeGreaterThanOrEqual(7.5);
+        expect(out.height, `v${v} seed=${seed}`).toBeLessThanOrEqual(7.7);
+        expect(maxYOf(out), `v${v} seed=${seed}`).toBeGreaterThanOrEqual(7.5);
       }
     }
   });

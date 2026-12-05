@@ -215,8 +215,8 @@
       "silhouetteClass": "palm",
       "phenology": "evergreen",
       "heightRange": [
-        6.5,
-        7.5
+        7.5,
+        7.7
       ],
       "crownRatioRange": [
         0.24,
@@ -241,7 +241,7 @@
       "budgetTier": "normal",
       "variants": 3,
       "status": "experimental",
-      "note": "棕榈（常见棕树，Trachycarpus fortunei）：成株约 7 m（6.5–7.5 m）单干，冠顶 14 片掌状深裂叶，扇面约270°、叶柄缺口约90°，扇叶半径 0.44–0.66 m（顶部大而舒展、下部小而稀），裂片40条（底窄、中宽、尖端收尖，受重力下垂成弧），叶柄0.75–1 m；叶片按老嫩由绿转黄（中部只叶尖黄、下部整片黄），老叶下垂成裙；树干有结节。"
+      "note": "棕榈（常见棕树，Trachycarpus fortunei）：成株约 7.6 m（7.5–7.7 m）单干，冠顶 14 片掌状深裂叶，扇面约270°、叶柄缺口约90°，扇叶半径 0.65–0.95 m（顶部大而舒展、下部小而稀），裂片40条（底窄、中宽、尖端收尖，受重力下垂成弧），叶柄0.75–1 m；叶片按老嫩由绿转黄（中部只叶尖黄、下部整片黄），老叶下垂成裙；树干有结节。"
     },
     "crown_birch": {
       "speciesId": "crown_birch",
