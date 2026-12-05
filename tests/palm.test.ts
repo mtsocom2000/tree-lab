@@ -219,6 +219,24 @@ describe('棕榈（Trachycarpus fortunei）', () => {
     }
   });
 
+  it('叶片没有零面积三角形（扇心底/老叶柄都不能退化）', () => {
+    for (const lod of [0, 1]) {
+      const out = A.build('palm', 0, seedOf('palm', 0, 7), lod);
+      const p = out.leaf.getAttribute('position').array as ArrayLike<number>;
+      let min = Infinity;
+      for (let i = 0; i < p.length; i += 9) {
+        const ax = p[i]!, ay = p[i + 1]!, az = p[i + 2]!;
+        const bx = p[i + 3]!, by = p[i + 4]!, bz = p[i + 5]!;
+        const cx = p[i + 6]!, cy = p[i + 7]!, cz = p[i + 8]!;
+        const ux = bx - ax, uy = by - ay, uz = bz - az;
+        const vx = cx - ax, vy = cy - ay, vz = cz - az;
+        const area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+        if (area < min) min = area;
+      }
+      expect(min, `palm L${lod}`).toBeGreaterThan(1e-9);
+    }
+  });
+
   it('L0/L1 不超 manifest 预算', () => {
     expect(A.build('palm', 0, seedOf('palm', 0, 7), 0).tris).toBeLessThanOrEqual(12000);
     expect(A.build('palm', 0, seedOf('palm', 0, 7), 1).tris).toBeLessThanOrEqual(1200);
