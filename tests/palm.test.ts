@@ -119,7 +119,7 @@ function trunkBumps(geo: THREE.BufferGeometry) {
   return [...win.values()].filter((e) => e.max / e.min > 1.09).length;
 }
 
-const LEAFLETS_L0 = 14 * 40 + 8 * 28;   // 14 片绿叶 × 40 裂片 + 8 片枯叶 × 28 裂片
+const LEAFLETS_L0 = 12 * 40 + 8 * 28;   // 12 片绿叶 × 40 裂片 + 8 片枯叶 × 28 裂片
 
 describe('棕榈（Trachycarpus fortunei）', () => {
   it('冠成球形，不是水平圆盘', () => {
