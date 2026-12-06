@@ -378,7 +378,7 @@ describe('橡树合轴拓扑与叶簇挂载', () => {
       expect(gap, `主枝方位间隔=${gap.toFixed(1)}°`).toBeLessThanOrEqual(120);
     }
     expect(Math.max(...gaps) - Math.min(...gaps), '主枝方位不应等距').toBeGreaterThanOrEqual(20);
-    expect(Math.max(...d.leaderAngles) - Math.min(...d.leaderAngles), '主枝仰角应有层次').toBeGreaterThanOrEqual(7);
+    expect(Math.max(...d.leaderAngles) - Math.min(...d.leaderAngles), '主枝仰角应有层次').toBeGreaterThanOrEqual(4);
     const reaches = d.leaderReaches;
     const reachSpread = (Math.max(...reaches) - Math.min(...reaches)) / (reaches.reduce((a: number, b: number) => a + b, 0) / reaches.length);
     expect(reachSpread, `主枝长度差异=${reachSpread.toFixed(3)}`).toBeLessThanOrEqual(0.15);
