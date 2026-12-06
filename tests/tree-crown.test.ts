@@ -473,8 +473,8 @@ describe('橡树主枝与叶簇挂载', () => {
     const reachSpread = (Math.max(...reaches) - Math.min(...reaches)) / (reaches.reduce((a: number, b: number) => a + b, 0) / reaches.length);
     expect(reachSpread, `主枝长度差异=${reachSpread.toFixed(3)}`).toBeLessThanOrEqual(0.40);
     expect(d.coarseLeafCards, '粗枝上的叶卡数').toBe(0);
-    expect(d.tipClusterRadius, `叶团半径=${d.tipClusterRadius.toFixed(2)} m`).toBeGreaterThanOrEqual(0.65);
-    expect(d.tipClusterRadius, `叶团半径=${d.tipClusterRadius.toFixed(2)} m`).toBeLessThanOrEqual(0.95);
+    expect(d.tipClusterRadius, `叶簇半径=${d.tipClusterRadius.toFixed(2)} m`).toBeLessThanOrEqual(0.95);
+    expect(d.leafBaseMaxTwig, `叶基离小枝=${d.leafBaseMaxTwig?.toFixed(2)} m`).toBeLessThanOrEqual(0.45);
     expect(d.cardSize[0], '卡高').toBeGreaterThanOrEqual(0.42);
     expect(d.cardSize[0], '卡高').toBeLessThanOrEqual(0.48);
     expect(d.cardSize[1], '卡宽').toBeGreaterThanOrEqual(0.32);

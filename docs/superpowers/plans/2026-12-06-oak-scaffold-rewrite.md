@@ -121,9 +121,11 @@ Playwright `?species=crown_oak&seed=1|7|42&skeleton=1&refs=0` 截图到 `docs/su
 
 ---
 
-### Task 2: 叶（后续，不执行）
+### Task 2: 叶（已完成，2026-12-06）
 
-- L4 叶簇沿 L5 分布，叶基 ≤0.45 m；总卡 24k；冠比/冠底；截图。
+- 叶沿 L5 小枝段分布，叶基离小枝 ≤0.324 m；总计约 24.1k 卡。
+- 实测 seed 1/7/42/111：卡数 24.1k，冠比 0.98–1.00，叶三角 47–49k，L0 总 tris 74–79k。
+- 测试：`leafBaseMaxTwig ≤ 0.45 m`；截图 `oak-leaf-{1,7,42}.png`。
 
 ### Task 3: 文档（后续，不执行）
 
