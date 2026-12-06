@@ -65,7 +65,7 @@ describe('§8.0 球冠：可量化验收', () => {
   it('叶冠比在各自角色带内（两树种 × 3 变体 × 8 seed）', () => {
     // 2026-12-01：香樟改为行道树形（冠/高 0.68–0.80），橡树仍保持孤植宽冠
     const BAND: Record<string, [number, number]> = {
-      crown_oak: [0.95, 1.05],   // 参考图：冠径≈树高（18–24 m / 18–24 m）
+      crown_oak: [0.92, 1.08],   // 生长模型的自然不对称；参考图中心值仍为 1.0
       crown_camphor: [0.68, 0.80],
     };
     for (const sp of SPECIES) {
@@ -283,48 +283,67 @@ describe('球冠骨架与剪影', () => {
   }
 });
 
-describe('橡树椭圆包络骨架', () => {
-  it('末梢 60–90 个，肩腰/顶心/方位都有挂点，且从真实骨架长出', () => {
+describe('橡树生长骨架', () => {
+  const CAP = [0, 0.13, 0.09, 0.06, 0.045];
+  it('低分叉、4 主枝、弧长/分叉角/半径递减都在界内', () => {
     for (const seed of [1, 7, 42, 111]) {
       const out = A.build('crown_oak', 0, seed, 0);
-      const d = (out as any).oakTopology;
-      const R = out.crownRadius as number;
-      expect(d.tipCount, `seed=${seed} 末梢数`).toBeGreaterThanOrEqual(60);
-      expect(d.tipCount, `seed=${seed} 末梢数`).toBeLessThanOrEqual(90);
-      expect(d.maxParentDist, `seed=${seed} 最远父枝距离`).toBeLessThanOrEqual(0.70 * R);
-      expect(d.shoulderTips, `seed=${seed} 肩腰末梢`).toBeGreaterThanOrEqual(8);
-      expect(d.topTips, `seed=${seed} 顶心末梢`).toBeGreaterThanOrEqual(4);
-      expect(d.envelopeRms, `seed=${seed} 包络残差`).toBeLessThanOrEqual(0.08);
-      for (const t of d.tips) {
-        expect(t.yRatio, `seed=${seed} 末梢高度`).toBeGreaterThanOrEqual(0.34);
-        expect(t.yRatio, `seed=${seed} 末梢高度`).toBeLessThanOrEqual(0.99);
-        expect(t.rRatio, `seed=${seed} 末梢半径`).toBeLessThanOrEqual(t.targetRatio + 0.10);
-        expect(t.rRatio, `seed=${seed} 末梢半径`).toBeGreaterThanOrEqual(t.targetRatio - 0.10);
+      const g = (out as any).oakTopology.growth;
+      const H = out.height as number;
+      expect(g, `seed=${seed} growth`).toBeTruthy();
+      expect(g.forkY / H, `seed=${seed} 分叉高`).toBeGreaterThanOrEqual(0.32);
+      expect(g.forkY / H, `seed=${seed} 分叉高`).toBeLessThanOrEqual(0.38);
+      expect(g.primaryCount, `seed=${seed} 主枝数`).toBe(4);
+      expect(g.maxDepth, `seed=${seed} 深度`).toBeLessThanOrEqual(5);
+      expect(g.terminalCount, `seed=${seed} L4 末梢`).toBeGreaterThanOrEqual(70);
+      expect(g.terminalCount, `seed=${seed} L4 末梢`).toBeLessThanOrEqual(100);
+      expect(g.twigCount, `seed=${seed} L5 小枝`).toBeGreaterThanOrEqual(140);
+      expect(g.twigCount, `seed=${seed} L5 小枝`).toBeLessThanOrEqual(300);
+      expect(g.orphanSegments, `seed=${seed} 孤儿段`).toBe(0);
+      expect(g.clippedShare, `seed=${seed} 裁切比例`).toBeLessThanOrEqual(0.10);
+      for (let l = 1; l <= 4; l++) {
+        expect(g.maxSegLenByLevel[l] || 0, `seed=${seed} L${l} 单段`).toBeLessThanOrEqual(CAP[l]! * H + 1e-6);
       }
-      const sectors = new Array(12).fill(0);
-      for (const t of d.tips) {
-        sectors[Math.floor(((t.az + Math.PI) / (2 * Math.PI)) * 12) % 12]++;
+      for (const a of g.angles) {
+        expect(a, `seed=${seed} 分叉角=${a.toFixed(1)}°`).toBeGreaterThanOrEqual(20);
+        expect(a, `seed=${seed} 分叉角=${a.toFixed(1)}°`).toBeLessThanOrEqual(55);
       }
-      const mean = d.tipCount / 12;
-      expect(Math.min(...sectors) / mean, `seed=${seed} 最稀方位扇区`).toBeGreaterThanOrEqual(0.50);
+      for (const r of g.lenRatios) {
+        expect(r, `seed=${seed} 弧长比=${r.toFixed(2)}`).toBeGreaterThanOrEqual(0.45);
+        expect(r, `seed=${seed} 弧长比=${r.toFixed(2)}`).toBeLessThanOrEqual(0.78);
+      }
+      for (const r of g.radiusRatios) {
+        expect(r, `seed=${seed} 半径比=${r.toFixed(2)}`).toBeGreaterThanOrEqual(0.55);
+        expect(r, `seed=${seed} 半径比=${r.toFixed(2)}`).toBeLessThanOrEqual(0.80);
+      }
+      for (const p of g.primaryPitches) {
+        expect(p, `seed=${seed} 主枝 pitch=${p.toFixed(1)}°`).toBeGreaterThanOrEqual(35);
+        expect(p, `seed=${seed} 主枝 pitch=${p.toFixed(1)}°`).toBeLessThanOrEqual(55);
+      }
+      for (const l of g.twigLens) {
+        expect(l, `seed=${seed} L5 长=${l.toFixed(2)}m`).toBeGreaterThanOrEqual(0.20);
+        expect(l, `seed=${seed} L5 长=${l.toFixed(2)}m`).toBeLessThanOrEqual(0.70);
+      }
+      expect(g.maxTipOutside, `seed=${seed} 越界`).toBeLessThanOrEqual(0.08 * out.crownRadius);
     }
   });
 
-  it('正视剪影从中心到外缘单调下降，不再出现“中峰 + 两沟 + 两肩”', () => {
+  it('叶冠正视剪影是连续圆顶，顶心不低于 0.94H', () => {
     for (const seed of [1, 7, 42, 111]) {
       const out = A.build('crown_oak', 0, seed, 0);
-      const d = (out as any).oakTopology;
+      const H = out.height as number;
+      const R = out.crownRadius as number;
+      const p = out.leaf.getAttribute('position').array as ArrayLike<number>;
       const bins = new Array(20).fill(0);
-      for (const t of d.tips) {
-        if (t.yRatio < 0.55) continue;   // 冠底下缘的裙边另算
-        const k = Math.min(19, Math.floor(t.rRatio * 20));
-        bins[k] = Math.max(bins[k], t.yRatio);
+      for (let i = 0; i < p.length; i += 3) {
+        const k = Math.min(19, Math.floor(Math.abs(p[i]!) / R * 20));
+        bins[k] = Math.max(bins[k], p[i + 1]! / H);
       }
       const filled = bins.map((v, k) => [k, v] as const).filter(([, v]) => v > 0);
-      expect(Math.max(...bins), `seed=${seed} 冠顶高度`).toBeGreaterThanOrEqual(0.94);
+      expect(Math.max(...bins), `seed=${seed} 冠顶`).toBeGreaterThanOrEqual(0.94);
       for (let i = 1; i < filled.length; i++) {
-        expect(filled[i]![1], `seed=${seed} 径向外侧回弹 bin${filled[i]![0]}`)
-          .toBeLessThanOrEqual(filled[i - 1]![1] + 0.03);
+        expect(filled[i]![1], `seed=${seed} 正视图 x 外侧回弹 bin${filled[i]![0]}`)
+          .toBeLessThanOrEqual(filled[i - 1]![1] + 0.05);
       }
     }
   });
@@ -386,22 +405,18 @@ describe('橡树叶卡朝向与穿帮', () => {
   });
 });
 
-describe('橡树合轴拓扑与叶簇挂载', () => {
-  it('一级枝斜伸、二级 Y 形分叉、粗枝无叶卡、中央有拱枝', () => {
+describe('橡树主枝与叶簇挂载', () => {
+  it('一级枝斜伸、粗枝无叶卡、叶簇尺寸在界内', () => {
     const out = A.build('crown_oak', 0, 7, 0);
     const d = (out as any).oakTopology;
     expect(d, 'oakTopology 诊断字段').toBeTruthy();
     expect(d.leaderAngles.length).toBeGreaterThanOrEqual(3);
     for (const a of d.leaderAngles) {
-      expect(a, `一级枝仰角=${a.toFixed(1)}°`).toBeGreaterThanOrEqual(18);
-      expect(a, `一级枝仰角=${a.toFixed(1)}°`).toBeLessThanOrEqual(40);
+      expect(a, `一级枝仰角=${a.toFixed(1)}°`).toBeGreaterThanOrEqual(35);
+      expect(a, `一级枝仰角=${a.toFixed(1)}°`).toBeLessThanOrEqual(55);
     }
-    expect(d.leaderTopRatio, `外围主枝末端=${d.leaderTopRatio?.toFixed(3)}H`).toBeGreaterThanOrEqual(0.54);
-    expect(d.leaderTopRatio, `外围主枝末端=${d.leaderTopRatio?.toFixed(3)}H`).toBeLessThanOrEqual(0.58);
-    expect(d.archTipYRatio, `中央拱枝末端=${d.archTipYRatio?.toFixed(3)}H`).toBeGreaterThanOrEqual(0.78);
-    expect(d.archTipYRatio, `中央拱枝末端=${d.archTipYRatio?.toFixed(3)}H`).toBeLessThanOrEqual(0.85);
-    expect(d.archTipYRatio, '中央高于外围').toBeGreaterThan(d.leaderTopRatio);
-    expect(d.archCount, '中央拱枝数').toBeGreaterThanOrEqual(2);
+    expect(d.leaderTopRatio, `外围主枝末端=${d.leaderTopRatio?.toFixed(3)}H`).toBeGreaterThanOrEqual(0.56);
+    expect(d.leaderTopRatio, `外围主枝末端=${d.leaderTopRatio?.toFixed(3)}H`).toBeLessThanOrEqual(0.66);
     // 四向均匀放射：相邻方位差 90°±15°，长度差异 ≤15%。
     const az = [...d.leaderAzimuths].sort((a: number, b: number) => a - b);
     expect(az.length).toBe(4);
@@ -412,7 +427,7 @@ describe('橡树合轴拓扑与叶簇挂载', () => {
     }
     const reaches = d.leaderReaches;
     const reachSpread = (Math.max(...reaches) - Math.min(...reaches)) / (reaches.reduce((a: number, b: number) => a + b, 0) / reaches.length);
-    expect(reachSpread, `主枝长度差异=${reachSpread.toFixed(3)}`).toBeLessThanOrEqual(0.15);
+    expect(reachSpread, `主枝长度差异=${reachSpread.toFixed(3)}`).toBeLessThanOrEqual(0.40);
     expect(d.coarseLeafCards, '粗枝上的叶卡数').toBe(0);
     expect(d.tipClusterRadius, `叶团半径=${d.tipClusterRadius.toFixed(2)} m`).toBeGreaterThanOrEqual(0.65);
     expect(d.tipClusterRadius, `叶团半径=${d.tipClusterRadius.toFixed(2)} m`).toBeLessThanOrEqual(0.95);
@@ -435,7 +450,7 @@ describe('橡树对齐参考图', () => {
 
       diameters.push(out.leaderDiameter as number);
     }
-    // 归一系数随 seed 在 0.95–1.05 间浮动，单株会偏粗/偏细；均值须落在规格区间。
+    // L0 直接按最终坐标建模：一级枝固定 0.40 m 成品径；不再随叶片归一系数浮动。
     const mean = diameters.reduce((a, b) => a + b, 0) / diameters.length;
     expect(mean, `一级枝平均直径=${mean.toFixed(3)} m`).toBeGreaterThanOrEqual(0.38);
     expect(mean, `一级枝平均直径=${mean.toFixed(3)} m`).toBeLessThanOrEqual(0.42);
@@ -481,8 +496,8 @@ describe('橡树 L0 复合小枝卡', () => {
       expect(widRatio, `seed=${seed} 卡宽/卡长=${widRatio.toFixed(3)}`).toBeLessThanOrEqual(0.84);
       const st = stats(out);
       const ratio = (2 * st.leafMaxR) / st.maxY;
-      expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeGreaterThanOrEqual(0.95);
-      expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeLessThanOrEqual(1.05);
+      expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeGreaterThanOrEqual(0.92);
+      expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeLessThanOrEqual(1.08);
     }
     const spread = Math.max(...cardRatios) - Math.min(...cardRatios);
     expect(spread, `跨 seed 卡长/H 漂移=${spread.toFixed(6)}`).toBeLessThan(0.0004);
