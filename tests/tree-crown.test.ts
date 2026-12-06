@@ -367,14 +367,18 @@ describe('橡树合轴拓扑与叶簇挂载', () => {
     expect(d.archTipYRatio, '中央高于外围').toBeGreaterThan(d.leaderTopRatio);
     expect(d.clusterScatterShare, '叶团边缘散射比例').toBeCloseTo(0.20, 2);
     expect(d.archCount, '中央拱枝数').toBeGreaterThanOrEqual(2);
-    // 四向均匀放射：相邻方位差 90°±15°，长度差异 ≤15%。
+    // 参考图要求“数条粗大主枝、略不对称”：允许 60–120° 间隔，但不能四向 90° 等分。
     const az = [...d.leaderAzimuths].sort((a: number, b: number) => a - b);
     expect(az.length).toBe(4);
+    const gaps: number[] = [];
     for (let k = 0; k < 4; k++) {
       const gap = (az[(k + 1) % 4] - az[k] + 360) % 360;
+      gaps.push(gap);
       expect(gap, `主枝方位间隔=${gap.toFixed(1)}°`).toBeGreaterThanOrEqual(60);
       expect(gap, `主枝方位间隔=${gap.toFixed(1)}°`).toBeLessThanOrEqual(120);
     }
+    expect(Math.max(...gaps) - Math.min(...gaps), '主枝方位不应等距').toBeGreaterThanOrEqual(20);
+    expect(Math.max(...d.leaderAngles) - Math.min(...d.leaderAngles), '主枝仰角应有层次').toBeGreaterThanOrEqual(7);
     const reaches = d.leaderReaches;
     const reachSpread = (Math.max(...reaches) - Math.min(...reaches)) / (reaches.reduce((a: number, b: number) => a + b, 0) / reaches.length);
     expect(reachSpread, `主枝长度差异=${reachSpread.toFixed(3)}`).toBeLessThanOrEqual(0.15);
