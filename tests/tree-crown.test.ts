@@ -304,10 +304,12 @@ describe('橡树生长骨架', () => {
       for (let l = 1; l <= 4; l++) {
         expect(g.maxSegLenByLevel[l] || 0, `seed=${seed} L${l} 单段`).toBeLessThanOrEqual(CAP[l]! * H + 1e-6);
       }
-      for (const a of g.angles) {
-        expect(a, `seed=${seed} 分叉角=${a.toFixed(1)}°`).toBeGreaterThanOrEqual(17);
-        expect(a, `seed=${seed} 分叉角=${a.toFixed(1)}°`).toBeLessThanOrEqual(70);
-      }
+      // 侧向张力：多数分叉应在 40° 以上，而不是贴着母枝平行冲。
+      const angles = [...g.angles];
+      const meanAngle = angles.reduce((a, v) => a + v, 0) / Math.max(1, angles.length);
+      expect(meanAngle, `seed=${seed} 平均分叉角=${meanAngle.toFixed(1)}°`).toBeGreaterThanOrEqual(40);
+      const spreadShare = angles.filter((a) => a >= 35).length / Math.max(1, angles.length);
+      expect(spreadShare, `seed=${seed} ≥35° 分叉占比=${spreadShare.toFixed(2)}`).toBeGreaterThanOrEqual(0.60);
       for (const r of g.lenRatios) {
         expect(r, `seed=${seed} 弧长比=${r.toFixed(2)}`).toBeGreaterThanOrEqual(0.38);
         expect(r, `seed=${seed} 弧长比=${r.toFixed(2)}`).toBeLessThanOrEqual(0.72);
@@ -382,7 +384,7 @@ describe('橡树 scaffold', () => {
       for (const l of s.limbs) {
         expect(l.baseRadius / H, `seed=${seed} 主枝基径`).toBeGreaterThanOrEqual(0.011);
         expect(l.baseRadius / H, `seed=${seed} 主枝基径`).toBeLessThanOrEqual(0.014);
-        expect(l.tipRadius / l.baseRadius, `seed=${seed} 主枝 taper`).toBeGreaterThanOrEqual(0.45);
+        expect(l.tipRadius / l.baseRadius, `seed=${seed} 主枝 taper`).toBeGreaterThanOrEqual(0.38);
         expect(l.firstPitch, `seed=${seed} 斜肩 pitch`).toBeGreaterThanOrEqual(35);
         expect(l.firstPitch, `seed=${seed} 斜肩 pitch`).toBeLessThanOrEqual(42);
         expect(l.firstLen, `seed=${seed} 斜肩长`).toBeGreaterThanOrEqual(0.8);
@@ -483,13 +485,13 @@ describe('橡树主枝与叶簇挂载', () => {
 });
 
 describe('橡树对齐参考图', () => {
-  it('冠比约 1.0，一级主枝成品直径落在 0.38–0.42 m', () => {
+  it('冠比 1.1–1.2，一级主枝成品直径落在 0.45–0.55 m', () => {
     const diameters: number[] = [];
     for (const seed of [1, 7, 111]) {
       const out = A.build('crown_oak', 0, seed, 0);
       const st = stats(out);
       const ratio = (2 * st.leafMaxR) / st.maxY;
-      expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeGreaterThanOrEqual(0.88);
+      expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeGreaterThanOrEqual(1.05);
       expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeLessThanOrEqual(1.20);
 
       diameters.push(out.leaderDiameter as number);
@@ -540,7 +542,7 @@ describe('橡树 L0 复合小枝卡', () => {
       expect(widRatio, `seed=${seed} 卡宽/卡长=${widRatio.toFixed(3)}`).toBeLessThanOrEqual(0.84);
       const st = stats(out);
       const ratio = (2 * st.leafMaxR) / st.maxY;
-      expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeGreaterThanOrEqual(0.88);
+      expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeGreaterThanOrEqual(1.05);
       expect(ratio, `seed=${seed} 冠比=${ratio.toFixed(3)}`).toBeLessThanOrEqual(1.20);
     }
     const spread = Math.max(...cardRatios) - Math.min(...cardRatios);

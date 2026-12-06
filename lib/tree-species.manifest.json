@@ -285,8 +285,8 @@
         25
       ],
       "crownRatioRange": [
-        1.0,
-        1.0
+        1.1,
+        1.15
       ],
       "crownBaseRatio": 0.325,
       "rootDepthRatio": 0.001,
