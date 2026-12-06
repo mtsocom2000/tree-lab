@@ -87,8 +87,18 @@ const barkMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
 });
+const oakBarkTex = tex.barkTex.clone();
+oakBarkTex.needsUpdate = true;
+oakBarkTex.repeat.set(1, 3.5);
+const oakBarkMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide,
+  map: oakBarkTex, bumpMap: oakBarkTex, bumpScale: 0.07,
+});
 const barkPalmMat = new THREE.MeshLambertMaterial({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
+});
+const barkArecaMat = new THREE.MeshLambertMaterial({
+  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.arecaBarkTex, side: THREE.DoubleSide,
 });
 const barkBirchMat = new THREE.MeshLambertMaterial({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
@@ -108,6 +118,7 @@ const mats = {
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
+  oakleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.oakLeafTex }),
   oaksprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }),
   birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }),
   palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }),
@@ -115,10 +126,9 @@ const mats = {
   palmblade: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
 };
 const leafMatFor = (id, lod = 0) =>
-  id === 'crown_oak' ? (lod === 0 ? mats.oaksprig : mats.crownleaf)
+  id === 'crown_oak' ? mats.oaksprig
   : id === 'crown_camphor' ? mats.crownleaf
   : id === 'bamboo' ? mats.bamboo
-  : id === 'crown_camphor_hero' ? mats.sprig
   : id === 'spruce' ? mats.spruce
   : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
   : id === 'banyan' ? mats.banyan
@@ -270,12 +280,20 @@ function placeTrees(cfg, count, patch, rnd) {
 function makeTree(t, i, variant, lod) {
   const out = Arche.build(species, variant, hash32(`${SEED}:${species}:${variant}:${i}`), lod);
   const g = new THREE.Group();
-  const bark = new THREE.Mesh(out.bark, species === 'bamboo' ? barkBambooMat : species === 'crown_birch' ? barkBirchMat : (species === 'palm' || species === 'areca_palm') ? barkPalmMat : barkMat);
+  const bark = new THREE.Mesh(out.bark, species === 'crown_oak' ? oakBarkMat : species === 'bamboo' ? barkBambooMat : species === 'crown_birch' ? barkBirchMat : species === 'areca_palm' ? barkArecaMat : species === 'palm' ? barkPalmMat : barkMat);
   bark.castShadow = true; bark.receiveShadow = true;
   g.add(bark);
   if (out.leaf && out.leaf.getAttribute('position').count > 0) {
-    const leaf = new THREE.Mesh(out.leaf, leafMatFor(species, lod));
+    const leafMat = leafMatFor(species, lod);
+    const leaf = new THREE.Mesh(out.leaf, leafMat);
     leaf.receiveShadow = true;
+    if (species === 'crown_oak') {
+      leaf.castShadow = true;
+      leaf.customDepthMaterial = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking, map: leafMat.map,
+        alphaTest: leafMat.alphaTest, side: THREE.DoubleSide,
+      });
+    }
     g.add(leaf);
   }
   if (out.willow) {

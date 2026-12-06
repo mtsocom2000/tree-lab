@@ -180,11 +180,12 @@ describe('契约 C4b：角色带与物种资格', () => {
     expect(A.validateManifest(MANIFEST)).toEqual([]);
   });
 
-  it('球冠：橡树胜任 forest 阔叶角色，香樟按行道树形不胜任', () => {
+  it('球冠：夏栎冠比≈1.0 已落入 forest 阔叶角色带，香樟仍不在', () => {
+    // 夏栎按参考图建模：冠径≈树高，冠比 1.00，落在 forest.broadleaf 0.95–1.15。
     for (let v = 0; v < (MANIFEST as any).species.crown_oak.variants; v++) {
       expect(A.eligible(MANIFEST, 'crown_oak', 'forest.broadleaf', v), `crown_oak v${v}`).toBe(true);
     }
-    // 香樟 manifest 已改为行道树冠比 0.68–0.80，不再落在 forest.broadleaf 0.95–1.15
+    // 香樟行道树冠比 0.68–0.80 仍不在旧角色带内
     for (let v = 0; v < (MANIFEST as any).species.crown_camphor.variants; v++) {
       expect(A.eligible(MANIFEST, 'crown_camphor', 'forest.broadleaf', v), `crown_camphor v${v}`).toBe(false);
     }

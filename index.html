@@ -96,8 +96,7 @@
   </select>
   <label for="species">元素</label>
   <select id="species"></select>
-  <label for="variant">变体</label>
-  <select id="variant"></select>
+  <label class="chk" for="skeleton"><input id="skeleton" type="checkbox">仅枝干</label>
   <label for="seed">种子</label>
   <input id="seed" size="9" inputmode="numeric" title="回车应用；填 random 每次刷新随机">
   <button id="seedRandom" title="随机一颗种子">随机</button>
@@ -143,8 +142,11 @@ const params = new URLSearchParams(location.search);
 let REFS_ON = params.get('refs') !== '0';
 const FOCUS = params.get('focus') || '';   // focus=human 时四格对准 1.7 m 人形
 const LOD_VIEW = Math.max(0, Math.min(2, Number(params.get('lod') || 0)));   // 预览 L1/L2；默认 L0
-const LEAF_PROTO = params.get('oakleaf') === '1';   // 橡树 L0 单叶卡原型，默认不启用
 const Arche = window.DioramaArchetypes.create(THREE);
+// 仅枝干模式：?skeleton=1 时不建叶片网格，方便看骨架与剪影。
+const SKELETON = params.get('skeleton') === '1';
+const VARIANT = Math.max(0, Number(params.get('variant') || 0));
+document.getElementById('skeleton').checked = SKELETON;
 
 // 单一种子驱动几何 + 纹理：?seed=1234 固定；?seed=random 每次刷新随机
 const seedRaw = params.get('seed');
@@ -177,9 +179,20 @@ const barkMat = treeMat({
   vertexColors: true, side: THREE.DoubleSide,
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
 }, 0.92);
+// 夏栎树皮：纵向深裂纹更密，单物种克隆纹理避免影响其它树种。
+const oakBarkTex = tex.barkTex.clone();
+oakBarkTex.needsUpdate = true;
+oakBarkTex.repeat.set(1, 3.5);
+const oakBarkMat = treeMat({
+  vertexColors: true, side: THREE.DoubleSide,
+  map: oakBarkTex, bumpMap: oakBarkTex, bumpScale: 0.07,
+}, 0.92);
 // 竹秆：树皮贴图会把顶点色压暗，单独给一个提亮的 bark 材质（只用于 bamboo）
 const barkPalmMat = treeMat({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
+}, 0.90);
+const barkArecaMat = treeMat({
+  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.arecaBarkTex, side: THREE.DoubleSide,
 }, 0.90);
 const barkBirchMat = treeMat({
   vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
@@ -202,7 +215,7 @@ const mats = {
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
   bamboo: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   crownleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }, 0.80),
-  oakleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.oakLeafTex }, 0.80),
+  oakleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.oakLeafTex }, 0.80),
   oaksprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }, 0.80),
   palm: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }, 0.78),
   palmblade: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.80),
@@ -227,7 +240,7 @@ const leafSun = new THREE.DirectionalLight('#fff4d8', 1.15);
 leafSun.position.set(1.2, 2.2, 1.6);
 leafScene.add(leafSun);
 const leafCap = document.querySelector('#leafInset .cap');
-const LEAF_ON = params.get('leaf') !== '0';
+const LEAF_ON = params.get('leaf') !== '0' && !SKELETON;
 document.getElementById('leafInset').style.display = LEAF_ON ? '' : 'none';
 
 // ---------------------------------------------------------------- 枝叶特写 inset
@@ -248,7 +261,7 @@ const branchSun = new THREE.DirectionalLight('#fff4d8', 1.15);
 branchSun.position.set(1.2, 2.2, 1.6);
 branchScene.add(branchSun);
 const branchCap = document.querySelector('#branchInset .cap');
-const BRANCH_ON = params.get('branch') !== '0';
+const BRANCH_ON = params.get('branch') !== '0' && !SKELETON;
 document.getElementById('branchInset').style.display = BRANCH_ON ? '' : 'none';
 
 // ---------------------------------------------------------------- 枝干细节 inset
@@ -276,7 +289,7 @@ function updateTrunkInset(id, variant) {
   }
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0);
   const mat = id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat
-    : (id === 'palm' || id === 'areca_palm') ? barkPalmMat : barkMat;
+    : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat;
   trunkGroup.add(new THREE.Mesh(out.bark, mat));   // 材质共享，不能在这里 dispose
   const midY = out.height * 0.45;
   trunkCam.position.set(0.55, midY + 0.20, 1.05);
@@ -294,9 +307,8 @@ const BRANCH_CFG = {
   masson_pine:  { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '马尾松 · 单枝针叶' },
   oil_pine:     { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '油松 · 单枝针叶' },
   weeping:      { map: tex.willowLeafTex, w: 0.34, h: 0.56, n: 2, dist: 1.05, label: '垂柳 · 单枝互生叶' },
-  crown_oak:    { map: tex.oakSprigTex, w: 0.24, h: 0.34, n: 4, dist: 0.95, label: '橡树 · 4叶小枝', tinted: false },
+  crown_oak:    { map: tex.oakLeafTex, w: 0.24, h: 0.12, n: 4, dist: 0.85, label: '橡树 · 单片倒卵形裂叶', tinted: false },
   crown_camphor:{ map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
-  crown_camphor_hero: { map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
   crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.40, n: 5, dist: 0.98, label: '垂枝白桦 · 垂梢叶', tinted: true },
   banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶', tinted: false },
   palm:         { map: tex.palmFanTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 扇形叶', tinted: false },
@@ -465,8 +477,8 @@ function updateLeafInset(id, variant) {
     leafGroup.add(new THREE.Mesh(geo, mat));
     leafCam.position.set(0, 0.02, 0.95);
     leafCam.lookAt(0, 0, 0);
-    leafCap.textContent = '橡叶特写 · 羽状裂叶 0.10–0.20 m · LOD0';
-  } else if (id === 'crown_camphor' || id === 'crown_camphor_hero') {
+    leafCap.textContent = '橡叶特写 · 单叶卡 0.12 × 0.06 m · LOD0';
+  } else if (id === 'crown_camphor') {
     const geo = new THREE.PlaneGeometry(0.46, 0.46);
     const mat = new THREE.MeshBasicMaterial({
       map: tex.camphorLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false,
@@ -808,7 +820,7 @@ const ELEMENTS = {
       id,
       label: Arche.config[id].label,
       // 合轴球冠引擎仍是试验形态：统一收进一个 optgroup，避免和成熟树种混在一起
-      group: ['crown_oak', 'crown_camphor', 'crown_camphor_hero'].includes(id)
+      group: ['crown_oak', 'crown_camphor'].includes(id)
         ? '球冠（实验）' : null,
     })),
   },
@@ -989,7 +1001,10 @@ function addStage(size, height) {
 // ---------------------------------------------------------------- 载入树种
 function clearRoot() {
   for (const c of [...treeGroup.children]) {
-    c.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    c.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.userData.ownedMaterial?.dispose) o.userData.ownedMaterial.dispose();
+    });
     treeGroup.remove(c);
   }
   for (const c of [...root.children]) {
@@ -1002,41 +1017,50 @@ function clearRoot() {
 function load(id, variant) {
   if (KIND !== 'tree') return loadElement(id);
   clearRoot();
-  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { leafProto: LEAF_PROTO });
+  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW);
   const cfg = Arche.config[id];
-  updateLeafInset(id, variant);
+  if (!SKELETON) updateLeafInset(id, variant);
   updateTrunkInset(id, variant);
   if (BRANCH_ON) updateBranchInset(id, variant);
   H = out.height;
   R = out.crownRadius;
 
-  const bark = new THREE.Mesh(out.bark, id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : (id === 'palm' || id === 'areca_palm') ? barkPalmMat : barkMat);
+  const bark = new THREE.Mesh(out.bark, id === 'crown_oak' ? oakBarkMat : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat);
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
-  const leafMat = id === 'crown_oak' ? ((LOD_VIEW === 0 && !LEAF_PROTO) ? mats.oaksprig : mats.oakleaf)
+  const leafMat = id === 'crown_oak' ? mats.oaksprig
     : id === 'crown_camphor' ? mats.crownleaf
     : id === 'bamboo' ? mats.bamboo
-    : id === 'crown_camphor_hero' ? mats.sprig
     : id === 'spruce' ? mats.spruce
     : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
     : id === 'palm' || id === 'areca_palm' ? mats.palmblade
     : id === 'crown_birch' ? mats.birchleaf
     : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
-  if (out.leaf && out.leaf.getAttribute('position').count > 0) {
+  if (!SKELETON && out.leaf && out.leaf.getAttribute('position').count > 0) {
     const leaf = new THREE.Mesh(out.leaf, leafMat);
     leaf.castShadow = false;   // 叶卡自阴影 = 噪点；阴影由树干/内部代理承担
     leaf.receiveShadow = true;
+    if (id === 'crown_oak') {
+      // alphaTest 叶卡必须配自定义深度材质，否则地面只会投出树干细线或方形黑块。
+      leaf.castShadow = true;
+      const depth = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking, map: leafMat.map,
+        alphaTest: leafMat.alphaTest, side: THREE.DoubleSide,
+      });
+      leaf.customDepthMaterial = depth;
+      leaf.userData.ownedMaterial = depth;
+    }
     treeGroup.add(leaf);
   }
 
-  if (out.willow) {
+  if (!SKELETON && out.willow) {
     const w = new THREE.Mesh(out.willow, mats.willow);
     w.castShadow = true;
     treeGroup.add(w);
   }
-  if (out.willowLeaf) {
+  if (!SKELETON && out.willowLeaf) {
     const wl = new THREE.Mesh(out.willowLeaf, mats.willowLeaf);
     wl.receiveShadow = true;
     treeGroup.add(wl);
@@ -1214,30 +1238,11 @@ function fillSelect(kind, want) {
 }
 const initial = fillSelect(KIND, params.get('species') || params.get('element'));
 
-// 变体切换（仅 tree）：数量取 config.variants，缺省 3（老树种的习惯值）
-const vsel = document.getElementById('variant');
-function fillVariants(id, want) {
-  const cfg = Arche.config[id] || {};
-  const n = Math.max(1, cfg.variants || 3);
-  const labels = cfg.variantLabels || [];
-  vsel.innerHTML = '';
-  for (let i = 0; i < n; i++) {
-    const o = document.createElement('option');
-    o.value = String(i);
-    o.textContent = labels[i] || ('v' + i);
-    vsel.appendChild(o);
-  }
-  vsel.value = String(Math.min(Math.max(0, want || 0), n - 1));
-}
-vsel.disabled = KIND !== 'tree';
-if (KIND === 'tree') fillVariants(initial, Number(params.get('variant') || 0));
-
 sel.addEventListener('change', () => {
   const u = new URL(location.href);
   u.searchParams.set('species', sel.value);
   u.searchParams.delete('variant');
   history.replaceState(null, '', u);
-  if (KIND === 'tree') fillVariants(sel.value, 0);
   load(sel.value, 0);
 });
 
@@ -1248,11 +1253,11 @@ kindSel.addEventListener('change', () => {
   location.href = u.toString();
 });
 
-vsel.addEventListener('change', () => {
+document.getElementById('skeleton').addEventListener('change', () => {
   const u = new URL(location.href);
-  u.searchParams.set('variant', vsel.value);
-  history.replaceState(null, '', u);
-  load(sel.value, Number(vsel.value));
+  if (document.getElementById('skeleton').checked) u.searchParams.set('skeleton', '1');
+  else u.searchParams.delete('skeleton');
+  location.href = u.toString();
 });
 
 const seedInput = document.getElementById('seed');
@@ -1277,7 +1282,7 @@ const ro = new ResizeObserver(() => layout());
 ro.observe(orbitHost);
 ro.observe(quadHost);
 requestAnimationFrame(layout);
-load(initial, KIND === 'tree' ? Number(vsel.value || 0) : 0);
+load(initial, VARIANT);
 render();
 window.__ready = true;
 </script>

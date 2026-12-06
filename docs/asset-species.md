@@ -20,7 +20,7 @@
 | `palm` | 棕榈 (*Trachycarpus fortunei*) | 单干顶生掌状深裂叶、叶柄和宿存老叶裙 | palm_fan | experimental |
 | `areca_palm` | 槟榔 (*Areca catechu*) | 单干、绿色冠轴、羽状复叶与成对小叶 | areca | experimental |
 
-项目内当前有 12 个实现物种。`crown_camphor_hero` 是香樟近景试形 profile，不另算物种；UI 分组不表示新的物种分类。
+项目内当前有 12 个实现物种。UI 的树形分组不表示新的物种分类。
 
 ## 棕榈参数参考
 
