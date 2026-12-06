@@ -392,8 +392,8 @@ describe('橡树 scaffold', () => {
         expect(l.startY / H, `seed=${seed} 主枝起点`).toBeGreaterThanOrEqual(0.21);
         expect(l.startY / H, `seed=${seed} 主枝起点`).toBeLessThanOrEqual(0.37);
       }
-      expect(s.central.length, `seed=${seed} 中央枝`).toBeGreaterThanOrEqual(2);
-      expect(s.central.length, `seed=${seed} 中央枝`).toBeLessThanOrEqual(3);
+      expect(s.central.length, `seed=${seed} 中央枝`).toBeGreaterThanOrEqual(3);
+      expect(s.central.length, `seed=${seed} 中央枝`).toBeLessThanOrEqual(4);
       expect(s.central.every((c: any) => c.startY / H >= 0.55), `seed=${seed} 中央枝起点`).toBe(true);
       expect(s.counts.l4, `seed=${seed} L4`).toBeGreaterThanOrEqual(300);
       expect(s.counts.l4, `seed=${seed} L4`).toBeLessThanOrEqual(450);
