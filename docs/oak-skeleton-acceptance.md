@@ -161,6 +161,29 @@ V9 目视：
 
 结论：V9 是继续逼近，但仍不是最终骨架。
 
+### 3.4 V10 纵深枝与中段短枝
+
+V10 在 V9 基础上：
+
+- 从一级枝中段增加 ±90° 方位的前后纵深枝；
+- 一级枝中段短枝数量增加；
+- 二级枝数量 29→52，总轴数 325→**368**；
+- 仅枝干 tri 20,980→**22,380**。
+
+截图：
+
+![V9 vs V10](superpowers/screenshots/oak-skeleton-v9-v10.jpg)
+
+V10 目视：
+
+- 侧视开始有前后枝，厚度比 V9 好；
+- 中段空洞有所填补；
+- 但侧视仍比正视薄；
+- 中段短枝偏短、偏整齐，仍像补丁；
+- 树冠仍偏层状、上重下空。
+
+结论：V10 的方向正确，但仍是局部修补，不是最终形态。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -210,4 +233,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v6-v8.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v9.png`
 - `docs/superpowers/screenshots/oak-skeleton-v8-v9.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v10.png`
+- `docs/superpowers/screenshots/oak-skeleton-v9-v10.jpg`
 - 本文档
