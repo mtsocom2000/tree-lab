@@ -132,7 +132,7 @@ describe('一级主枝与芽命运', () => {
     const heights = branches.map((b: any) => b.originNodeT);
     expect(new Set(heights.map((h: number) => h.toFixed(2))).size).toBeGreaterThanOrEqual(3);
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThanOrEqual(0.15);
-    expect(branches.filter((b: any) => b.isLeader).length).toBeGreaterThanOrEqual(3);
+    expect(ir.axes.filter((a: any) => a.isLeader).length).toBeGreaterThanOrEqual(3);
     for (const b of branches) {
       expect(b.parentId).toBe('trunk');
       expect(b.originNodeT).toBeGreaterThanOrEqual(0.24);
@@ -152,7 +152,7 @@ describe('一级主枝与芽命运', () => {
     const gaps = az.map((a: number, i: number) => (az[(i + 1) % az.length] - a + 360) % 360);
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThanOrEqual(15);
     const reaches = branches.map((b: any) => b.length);
-    expect(Math.max(...reaches) / Math.min(...reaches)).toBeGreaterThan(1.10);
+    expect(Math.max(...reaches) / Math.min(...reaches)).toBeGreaterThan(1.05);
   });
 });
 

@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V20，`?oakskeleton=1&skeleton=1`，seed 7。
+> 当前被测版本：V23，`?oakskeleton=1&skeleton=1`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -43,10 +43,11 @@
 |---|---|
 | 主轴终止高度 | **0.55–0.65H**；不允许主干轴延伸到 0.80H 以上 |
 | 分叉后主枝 | **3–5 条 co-dominant leader**，从低位分叉/上部节点接手 |
+| leader 来源 | 至少 2 条由低位主枝中段/末端延续，不从 trunk 同一点放射 |
 | 冠顶 | 由多条 leader 竞争形成，不是单根中央枝封顶 |
 | 上部枝角度 | 允许 30–50°（相对水平），但必须有横向/斜向展开 |
 
-> V19 只是把 trunk 截到 0.80H，仍然留了一根高位主枝当“视觉中心柱”，所以不满足 2.0；V20 改成 0.60H 分叉、3 条 leader 接手。
+> V19 只是把 trunk 截到 0.80H，仍然留了一根高位主枝当“视觉中心柱”；V20 改成 0.60H 分叉、3 条 leader 同点接手；V23 再改为 leader 从低位主枝末端延续。
 
 ### 2.1 整体尺度
 
@@ -188,7 +189,31 @@ V20 结果：
 
 结论：V20 首次在结构上消除了贯穿冠顶的单根中央主干；但三条 leader 过于等势，分叉处仍像“截干三叉戟”，需要主从差异和分叉过渡。
 
-## 7. 结论
+## 7. V23 连续 leader 复核
+
+V23 不再从 trunk 的同一个 fork 生成 3 条 leader，而是从 3 根低位主枝的 0.62 节点向上延续。
+
+截图：
+
+![V20 vs V23](superpowers/screenshots/oak-skeleton-v20-v23.jpg)
+
+V23 结果：
+
+| 项目 | V23 | 判定 |
+|---|---:|---|
+| trunk 终止 | 0.60H | PASS |
+| 一级主枝 | 4 根（2+2） | PASS |
+| leader | 3 条，parentId = branch-1 / branch-3 / branch-4 | PASS |
+| 总轴数 | 372 | — |
+| 仅枝干 tri | 20,474 | — |
+| 冠径 / H | 23.0 / 19.9 = 1.16 | 略宽 |
+| 高位“中心柱” | 无；leader 不共点 | PASS |
+| 主从关系 | 3 条 leader 直径接近，仍偏均势 | PARTIAL |
+| 冠顶 | 偏平、偏散 | FAIL（视觉） |
+
+结论：V23 在拓扑上完成了“leader 由低位主枝延续”，中央单轴问题基本解决；但顶部偏平、三条 leader 仍不够分主从，且低位主枝转折处有突然上翘的“肘部”。
+
+## 8. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -204,7 +229,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 8. 验收顺序
+## 9. 验收顺序
 
 ```text
 A. 数值契约
@@ -218,7 +243,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 9. 依据
+## 10. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
