@@ -3,6 +3,7 @@
 > 状态：验收记录。结论：**未通过最终骨架验收**；叶卡和 LOD 不启动。
 > 被测版本：`91fa493`（TreeIR V3，`oakskeleton=1&skeleton=1`）。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg` 与 `docs/oak-skeleton-measurements.md`。
+> 实拍/图鉴对照：`docs/oak-branch-morphology-study.md`。
 
 ## 0. 对照图
 
