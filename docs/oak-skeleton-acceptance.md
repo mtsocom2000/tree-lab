@@ -184,6 +184,30 @@ V10 目视：
 
 结论：V10 的方向正确，但仍是局部修补，不是最终形态。
 
+### 3.5 V11 连续纵深与中段细枝
+
+V11 在 V10 基础上：
+
+- 把前后纵深枝从短桩延长，并纳入后续三级/四级分叉；
+- 一级、子枝增加重力下垂偏移；
+- 总轴数 368→**566**；
+- 仅枝干 tri 22,380→**32,852**；
+- 冠径约 20.3 m。
+
+截图：
+
+![V10 vs V11](superpowers/screenshots/oak-skeleton-v10-v11.jpg)
+
+V11 目视：
+
+- 侧视比 V10 厚，前后方向有连续枝层；
+- 中段细枝有改善；
+- 但内膛仍偏空，细枝仍集中在枝端；
+- 主枝长直、分叉重复感仍在；
+- 没有明显大面积穿模，但局部细枝交叉。
+
+结论：V11 是当前最完整的骨架版本，但仍不是最终视觉验收通过版。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -235,4 +259,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v8-v9.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v10.png`
 - `docs/superpowers/screenshots/oak-skeleton-v9-v10.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v11.png`
+- `docs/superpowers/screenshots/oak-skeleton-v10-v11.jpg`
 - 本文档
