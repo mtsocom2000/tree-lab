@@ -138,6 +138,29 @@ V8 目视：
 
 结论：V8 是局部改善，不是最终形态。
 
+### 3.3 V9 低位内膛短枝与方位
+
+V9 在 V8 基础上：
+
+- 一级主枝直接生成低位/中位内膛短枝；
+- 子枝方位扰动加大，试图改善侧视纵深；
+- 总轴数 316→**325**，四级枝 193→**189**（差异来自随机分配）；
+- 仅枝干 tri 16,164→**20,980**；
+- 冠径约 **21.8 m**。
+
+截图：
+
+![V8 vs V9](superpowers/screenshots/oak-skeleton-v8-v9.jpg)
+
+V9 目视：
+
+- 中下部内膛开始有短枝，但仍是零散补枝；
+- 侧视有前后错位，但纵深仍明显弱于正视；
+- 内膛仍有较大空洞；
+- 主枝仍偏长、偏直，细枝集中在末端。
+
+结论：V9 是继续逼近，但仍不是最终骨架。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -185,4 +208,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v6.png`
 - `docs/superpowers/screenshots/oak-skeleton-v8.png`
 - `docs/superpowers/screenshots/oak-skeleton-v6-v8.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v9.png`
+- `docs/superpowers/screenshots/oak-skeleton-v8-v9.jpg`
 - 本文档
