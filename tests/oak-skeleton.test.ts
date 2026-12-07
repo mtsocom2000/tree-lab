@@ -83,3 +83,41 @@ describe('TreeIR 契约', () => {
     expect(() => S.validateTreeIR(bad)).toThrow(/originNodeT 无效/);
   });
 });
+
+describe('主干节点与芽位分布', () => {
+  it('节间不等距，顶端节间缩短，节点 t 单调到 1', () => {
+    const trunk = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes[0];
+    const internodes = trunk.nodes.slice(1).map((n: any) => n.internode);
+    const avg = internodes.reduce((a: number, b: number) => a + b, 0) / internodes.length;
+    expect(Math.max(...internodes) / Math.min(...internodes)).toBeGreaterThan(1.15);
+    expect(internodes[internodes.length - 1]).toBeLessThan(avg * 0.90);
+    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeCloseTo(1, 6);
+  });
+
+  it('主干半径从基部到顶端严格递减', () => {
+    const trunk = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes[0];
+    for (let i = 1; i < trunk.nodes.length; i++) {
+      expect(trunk.nodes[i].radius).toBeLessThan(trunk.nodes[i - 1].radius);
+    }
+    expect(trunk.nodes[0].radius).toBeGreaterThan(0.5);
+    expect(trunk.nodes[trunk.nodes.length - 1].radius).toBeLessThan(0.2);
+  });
+
+  it('每个节点有芽，芽方位覆盖整圈且不是固定 90°', () => {
+    const trunk = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes[0];
+    expect(trunk.buds.length).toBe(trunk.nodes.length - 1);
+    const az = trunk.buds.map((b: any) => b.azimuth);
+    expect(Math.min(...az)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...az)).toBeLessThan(Math.PI * 2 + 1e-9);
+    const gaps = az.map((a: number, i: number) => {
+      const prev = i === 0 ? az[az.length - 1] : az[i - 1];
+      return ((a - prev + Math.PI * 2) % (Math.PI * 2)) * 180 / Math.PI;
+    });
+    expect(new Set(gaps.map((g: number) => g.toFixed(1))).size).toBeGreaterThan(3);
+    for (const b of trunk.buds) {
+      expect(b.fate).toBe('dormant');
+      expect(b.vigor).toBeGreaterThanOrEqual(0);
+      expect(b.vigor).toBeLessThanOrEqual(1);
+    }
+  });
+});
