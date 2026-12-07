@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V23，`?oakskeleton=1&skeleton=1`，seed 7。
+> 当前被测版本：V24，`?oakskeleton=1&skeleton=1`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -213,7 +213,36 @@ V23 结果：
 
 结论：V23 在拓扑上完成了“leader 由低位主枝延续”，中央单轴问题基本解决；但顶部偏平、三条 leader 仍不够分主从，且低位主枝转折处有突然上翘的“肘部”。
 
-## 8. 结论
+## 8. V24 主从与收幅复核
+
+V24 在 V23 的连续 leader 基础上：
+
+- 主 leader 从最高的低位枝接手；
+- 三条 leader 长度改为 9.5 / 8.0 / 7.2 m，形成 1 主 2 从；
+- 低位枝水平长度收 6%，冠径 23.0 → 21.6 m；
+- 低位枝 0.52 以后逐渐上翘，缓解水平枝接直立 leader 的折角；
+- 一级枝 / leader / 子枝总轴仍 372，tri 20,474。
+
+截图：
+
+![V23 vs V24](superpowers/screenshots/oak-skeleton-v23-v24.jpg)
+
+V24 结果：
+
+| 项目 | V24 | 判定 |
+|---|---:|---|
+| trunk 终止 | 0.60H | PASS |
+| 一级主枝 | 4 根 | PASS |
+| leader | 3 条，长度 9.5 / 8.0 / 7.2 | PASS（主从） |
+| 冠径 / H | 21.6 / 19.9 = 1.086 | PASS |
+| 折角 | 已用 0.52 后上翘削弱 | PARTIAL |
+| 中央单轴 | 无贯穿轴 | PASS |
+| leader 基部粗细 | 仍约 0.09 m，三条接近 | PARTIAL |
+| 树皮 UV | 未修 | FAIL |
+
+结论：V24 达到主从与冠幅契约；折角和 leader 基部粗细仍不完美，UV 仍未处理。
+
+## 9. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -229,7 +258,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 9. 验收顺序
+## 10. 验收顺序
 
 ```text
 A. 数值契约
@@ -243,7 +272,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 10. 依据
+## 11. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
