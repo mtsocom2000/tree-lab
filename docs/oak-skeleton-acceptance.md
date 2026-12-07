@@ -231,6 +231,30 @@ V12 目视：
 
 结论：继续加短枝的边际收益已经很低；V12 可以作为“结构骨架候选”，但视觉上仍不是成品。
 
+### 3.7 V13 低位骨架 + 中段连续分枝
+
+V13 按“选项 2”改主枝布局：
+
+- 低位候选窗口从 0.30–0.62 放宽到 **0.24–0.62**；
+- 第一根一级主枝落到约 **0.25H**；
+- 一级枝近端/中段短枝从 4 增加到 **5**；
+- 总轴数 **591**；
+- 仅枝干 tri **34,196**；
+- 冠径约 **22.4 m**。
+
+截图：
+
+![V12 vs V13](superpowers/screenshots/oak-skeleton-v12-v13.jpg)
+
+V13 目视：
+
+- 低位主枝把裸段往下拉，主干不再光杆到很高的位置；
+- 一级枝中段开始有连续短枝；
+- 整体比 V12 更接近自然橡树的低分枝宽冠；
+- 但低位主枝偏单侧，裸段仍偏长，中段细枝仍不连续。
+
+结论：V13 是“选项 2”的第一版结构重排，方向对，但还需要继续调低位分布和枝条均衡。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -286,4 +310,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v10-v11.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v12.png`
 - `docs/superpowers/screenshots/oak-skeleton-v11-v12.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v13.png`
+- `docs/superpowers/screenshots/oak-skeleton-v12-v13.jpg`
 - 本文档
