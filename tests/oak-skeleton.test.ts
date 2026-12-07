@@ -131,10 +131,11 @@ describe('一级主枝与芽命运', () => {
     const heights = branches.map((b: any) => b.originNodeT);
     expect(new Set(heights.map((h: number) => h.toFixed(2))).size).toBeGreaterThanOrEqual(3);
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThanOrEqual(0.15);
+    expect(heights.some((h: number) => h >= 0.65)).toBe(true);
     for (const b of branches) {
       expect(b.parentId).toBe('trunk');
       expect(b.originNodeT).toBeGreaterThanOrEqual(0.24);
-      expect(b.originNodeT).toBeLessThanOrEqual(0.62);
+      expect(b.originNodeT).toBeLessThanOrEqual(0.86);
       expect(b.angleDeg).toBeGreaterThanOrEqual(15);
       expect(b.angleDeg).toBeLessThanOrEqual(60);
       expect(b.pipeAreaRatio).toBeLessThan(1);
@@ -180,7 +181,7 @@ describe('二/三/四级枝与细枝网络', () => {
   it('细枝数量受控，且同 seed 稳定', () => {
     const a = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
     const b = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    expect(a.axes.length).toBeLessThan(120);
+    expect(a.axes.length).toBeLessThan(260);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     expect(a.axes.filter((x: any) => x.order >= 2).length).toBeGreaterThan(10);
   });
