@@ -208,6 +208,29 @@ V11 目视：
 
 结论：V11 是当前最完整的骨架版本，但仍不是最终视觉验收通过版。
 
+### 3.6 V12 近端短枝与主枝弯曲
+
+V12 在 V11 基础上：
+
+- 一级主枝中段/近端短枝 2→4；
+- 主枝和子枝低频弯曲加大；
+- 总轴数 566→**600**；
+- 仅枝干 tri 32,852→**33,692**；
+- 冠径约 20.4 m。
+
+截图：
+
+![V11 vs V12](superpowers/screenshots/oak-skeleton-v11-v12.jpg)
+
+V12 目视：
+
+- 主枝弯曲更明显，侧视轮廓比 V11 自然；
+- 近端短枝增加，但裸段仍长；
+- 内膛仍空，细枝仍集中在末端；
+- 主枝长直/分叉重复感仍未根本解决。
+
+结论：继续加短枝的边际收益已经很低；V12 可以作为“结构骨架候选”，但视觉上仍不是成品。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -261,4 +284,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v9-v10.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v11.png`
 - `docs/superpowers/screenshots/oak-skeleton-v10-v11.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v12.png`
+- `docs/superpowers/screenshots/oak-skeleton-v11-v12.jpg`
 - 本文档
