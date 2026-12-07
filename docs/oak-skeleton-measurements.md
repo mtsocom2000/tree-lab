@@ -185,6 +185,8 @@
 
 - `docs/superpowers/screenshots/oak-skeleton-v2.png`
 - `docs/superpowers/screenshots/oak-skeleton-v1-v2.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v3.png`
+- `docs/superpowers/screenshots/oak-skeleton-v2-v3.jpg`
 
 首轮可见骨架的结论：
 
@@ -192,7 +194,31 @@
 - **不足**：主枝少、长、直；没有二/三级枝；主干顶端裸露；侧视纵深不足；
 - 因此只能作为“枝位接入成功”的证据，不能作为最终骨架验收通过。
 
-## 6. 本任务产物
+## 6. 二/三/四级枝首轮（Task 4）
+
+`?species=crown_oak&seed=7&variant=0&lod=0&oakskeleton=1&skeleton=1`：
+
+| 项目 | 值 |
+|---|---:|
+| 总轴数 | 52 |
+| 主干 / 一级 / 二级 / 三级 / 四级 | 1 / 5 / 12 / 17 / 17 |
+| 预览页 H / 冠径 | 19.9 m / 20.5 m |
+| 仅枝干 tri | 3,716 |
+| 叶 | 0 |
+
+截图：
+
+- `docs/superpowers/screenshots/oak-skeleton-v3.png`
+- `docs/superpowers/screenshots/oak-skeleton-v2-v3.jpg`
+
+结论：
+
+- 二级、三级枝已经出现，四级细枝在局部可见；
+- 主枝从不同高度发出，方位和长度有差异；
+- 仍然偏稀：内膛空、外围细枝不足，主枝偏长直，顶端截断感明显；
+- 这一版可以通过 Task 4 的结构门槛，但还不能通过参考图的最终骨架验收。
+
+## 7. 本任务产物
 
 - 本文档；
 - `docs/superpowers/screenshots/oak-skeleton-measure-ref-front-grid.jpg`
@@ -203,3 +229,5 @@
 - `docs/superpowers/screenshots/oak-reference-local-branch.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v2.png`
 - `docs/superpowers/screenshots/oak-skeleton-v1-v2.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v3.png`
+- `docs/superpowers/screenshots/oak-skeleton-v2-v3.jpg`

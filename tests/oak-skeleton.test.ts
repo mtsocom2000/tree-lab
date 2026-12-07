@@ -153,3 +153,35 @@ describe('一级主枝与芽命运', () => {
     expect(Math.max(...reaches) / Math.min(...reaches)).toBeGreaterThan(1.10);
   });
 });
+
+describe('二/三/四级枝与细枝网络', () => {
+  it('每个子枝都绑定父轴节点，且至少到 4 级', () => {
+    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
+    const orders = new Set(ir.axes.map((a: any) => a.order));
+    for (const o of [0, 1, 2, 3, 4]) expect(orders.has(o)).toBe(true);
+    const byId = new Map(ir.axes.map((a: any) => [a.id, a]));
+    for (const a of ir.axes.filter((x: any) => x.order > 0)) {
+      const parent = byId.get(a.parentId) as any;
+      expect(parent).toBeTruthy();
+      const pn = parent.nodes.reduce((best: any, n: any) =>
+        Math.abs(n.t - a.originNodeT) < Math.abs(best.t - a.originNodeT) ? n : best
+      );
+      expect(Math.abs(pn.t - a.originNodeT)).toBeLessThan(0.001);
+      expect(Math.hypot(pn.pos.x - a.origin.x, pn.pos.y - a.origin.y, pn.pos.z - a.origin.z)).toBeLessThan(0.001);
+      expect(a.r0).toBeLessThan(pn.radius);
+      expect(a.r1).toBeLessThan(a.r0);
+      expect(a.pipeAreaRatio).toBeLessThan(1);
+    }
+    expect(ir.axes.filter((a: any) => a.order === 2).length).toBeGreaterThan(0);
+    expect(ir.axes.filter((a: any) => a.order === 3).length).toBeGreaterThan(0);
+    expect(ir.axes.filter((a: any) => a.order === 4).length).toBeGreaterThan(0);
+  });
+
+  it('细枝数量受控，且同 seed 稳定', () => {
+    const a = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
+    const b = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
+    expect(a.axes.length).toBeLessThan(120);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.axes.filter((x: any) => x.order >= 2).length).toBeGreaterThan(10);
+  });
+});
