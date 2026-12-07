@@ -12,7 +12,7 @@ describe('TreeIR 契约', () => {
   it('主干有节点、芽位，且不生成叶几何', () => {
     const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
     expect(ir.species).toBe('Quercus robur');
-    expect(ir.axes).toHaveLength(1);
+    expect(ir.axes.length).toBeGreaterThanOrEqual(2);
     expect(ir.leafAttachPoints).toHaveLength(0);
 
     const trunk = ir.axes[0];
@@ -115,9 +115,41 @@ describe('主干节点与芽位分布', () => {
     });
     expect(new Set(gaps.map((g: number) => g.toFixed(1))).size).toBeGreaterThan(3);
     for (const b of trunk.buds) {
-      expect(b.fate).toBe('dormant');
+      expect(['dormant', 'scaffold']).toContain(b.fate);
       expect(b.vigor).toBeGreaterThanOrEqual(0);
       expect(b.vigor).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('一级主枝与芽命运', () => {
+  it('4–7 根一级主枝，从不同高度的芽位出发', () => {
+    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
+    const branches = ir.axes.filter((a: any) => a.order === 1);
+    expect(branches.length).toBeGreaterThanOrEqual(4);
+    expect(branches.length).toBeLessThanOrEqual(7);
+    const heights = branches.map((b: any) => b.originNodeT);
+    expect(new Set(heights.map((h: number) => h.toFixed(2))).size).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThanOrEqual(0.15);
+    for (const b of branches) {
+      expect(b.parentId).toBe('trunk');
+      expect(b.originNodeT).toBeGreaterThanOrEqual(0.24);
+      expect(b.originNodeT).toBeLessThanOrEqual(0.62);
+      expect(b.angleDeg).toBeGreaterThanOrEqual(15);
+      expect(b.angleDeg).toBeLessThanOrEqual(60);
+      expect(b.pipeAreaRatio).toBeLessThan(1);
+      expect(b.r1).toBeLessThan(b.r0);
+    }
+    const scaffoldBuds = ir.axes[0].buds.filter((b: any) => b.fate === 'scaffold');
+    expect(scaffoldBuds.length).toBe(branches.length);
+  });
+
+  it('主枝方位不是四向 90° 等分，且枝长有差异', () => {
+    const branches = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes.filter((a: any) => a.order === 1);
+    const az = branches.map((b: any) => (Math.atan2(b.dir.z, b.dir.x) * 180 / Math.PI + 360) % 360).sort((a: number, b: number) => a - b);
+    const gaps = az.map((a: number, i: number) => (az[(i + 1) % az.length] - a + 360) % 360);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThanOrEqual(15);
+    const reaches = branches.map((b: any) => b.length);
+    expect(Math.max(...reaches) / Math.min(...reaches)).toBeGreaterThan(1.10);
   });
 });
