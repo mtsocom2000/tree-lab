@@ -277,6 +277,33 @@ V14 目视：
 
 结论：V14 修正了低位枝的方位选择，但还没有解决裸段长度和主枝曲线的根本问题。
 
+### 3.9 V15 低位长垂、高位短扬
+
+V15 在 V14 基础上：
+
+- 一级枝长度按高度分层：
+  - 低位 `0.44–0.52H`
+  - 中位 `0.35–0.42H`
+  - 高位 `0.27–0.32H`
+- 低位枝加入更强重力下垂；
+- 低位候选窗口进一步放宽到 `0.22H`；
+- 总轴数 591→**571**，仅枝干 tri 34,196→**32,684**；
+- 冠径约 **24.0 m**。
+
+截图：
+
+![V14 vs V15](superpowers/screenshots/oak-skeleton-v14-v15.jpg)
+
+V15 目视：
+
+- 低位枝明显更长、更下垂，高位枝更短、更上扬；
+- 冠形开始有“孤植老橡树”的低长高短倾向；
+- 但左侧低位枝仍然独大，偏冠明显；
+- 顶端中央干仍直、裸露；
+- 中层枝和侧视纵深仍不足。
+
+结论：V15 的“低长高短”方向正确，但主枝平衡和顶端收冠仍未解决。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -336,4 +363,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v12-v13.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v14.png`
 - `docs/superpowers/screenshots/oak-skeleton-v13-v14.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v15.png`
+- `docs/superpowers/screenshots/oak-skeleton-v14-v15.jpg`
 - 本文档
