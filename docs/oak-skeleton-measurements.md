@@ -166,7 +166,33 @@
 
 因此，Task 3 必须先通过“起枝高度层数、主枝数量、主枝角度、枝长差异”四项；否则不进入 Task 4，更不接叶卡和 LOD。
 
-## 5. 本任务产物
+## 5. 新 TreeIR 首轮可见骨架（Task 3B）
+
+`?species=crown_oak&seed=7&variant=0&lod=0&oakskeleton=1&skeleton=1`：
+
+| 项目 | 值 |
+|---|---:|
+| 一级主枝 | 5 根（代码 seed7） |
+| 起枝高度 | 0.317 / 0.388 / 0.447 / 0.525 / 0.600 H |
+| 主枝角度 | 15.4–25.9° |
+| 主枝长度 | 6.78–8.30 m |
+| 最大/最小枝长 | 1.22 |
+| 预览页 H / 冠径 | 19.9 m / 16.3 m（UI hash seed） |
+| 仅枝干 tri | 692 |
+| 叶 | 0 |
+
+截图：
+
+- `docs/superpowers/screenshots/oak-skeleton-v2.png`
+- `docs/superpowers/screenshots/oak-skeleton-v1-v2.jpg`
+
+首轮可见骨架的结论：
+
+- **改进**：主枝确实从不同高度的芽位发出，起枝高度不再是同一个 fork；
+- **不足**：主枝少、长、直；没有二/三级枝；主干顶端裸露；侧视纵深不足；
+- 因此只能作为“枝位接入成功”的证据，不能作为最终骨架验收通过。
+
+## 6. 本任务产物
 
 - 本文档；
 - `docs/superpowers/screenshots/oak-skeleton-measure-ref-front-grid.jpg`
@@ -175,3 +201,5 @@
 - `docs/superpowers/screenshots/oak-skeleton-measure-current-side-grid.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-reference-comparison.jpg`
 - `docs/superpowers/screenshots/oak-reference-local-branch.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v2.png`
+- `docs/superpowers/screenshots/oak-skeleton-v1-v2.jpg`

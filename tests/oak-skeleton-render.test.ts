@@ -1,0 +1,32 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+
+let A: any;
+
+beforeAll(async () => {
+  (globalThis as any).THREE = THREE;
+  for (const p of ['../lib/tree-primitives.js', '../lib/tree-skeleton.js', '../lib/tree-crown.js', '../lib/tree-archetypes.js']) {
+    await import(/* @vite-ignore */ p);
+  }
+  A = (globalThis as any).DioramaArchetypes.create(THREE);
+});
+
+describe('橡树 TreeIR 渲染接入', () => {
+  it('opt-in 时只输出骨架，不生成叶几何，且保留旧路径默认值', () => {
+    const sk = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });
+    expect(sk.oakTopology.skeleton).toBe(true);
+    expect(sk.oakTopology.branchCount).toBeGreaterThanOrEqual(4);
+    expect(sk.bark.getAttribute('position').count).toBeGreaterThan(100);
+    expect(sk.leaf.getAttribute('position').count).toBe(0);
+
+    const old = A.build('crown_oak', 0, 7, 0);
+    expect(old.leaf.getAttribute('position').count).toBeGreaterThan(1000);
+  });
+
+  it('同一 seed 的骨架渲染稳定，且不依赖 Math.random', () => {
+    const a = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });
+    const b = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });
+    expect(a.bark.getAttribute('position').array).toEqual(b.bark.getAttribute('position').array);
+    expect(a.height).toBeCloseTo(b.height, 6);
+  });
+});
