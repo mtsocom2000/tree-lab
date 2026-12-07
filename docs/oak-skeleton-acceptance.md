@@ -4,6 +4,7 @@
 > 被测版本：V3 `91fa493`；V4 `91fa493` 之后的主枝/细枝修正（见本页 §3A）。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg` 与 `docs/oak-skeleton-measurements.md`。
 > 实拍/图鉴对照：`docs/oak-branch-morphology-study.md`。
+> 数值契约：`docs/oak-morphology-contract.md`。
 
 ## 0. 对照图
 

@@ -42,6 +42,7 @@ Rauh 结构规则
 
 精确到像素/比例的测量基线见 `docs/oak-skeleton-measurements.md`。
 实拍与图鉴对照见 `docs/oak-branch-morphology-study.md`。
+形态指标定义见 `docs/oak-morphology-contract.md`。
 
 参考图是夏栎（*Quercus robur*）冬态建模参考，不是测绘图：
 
