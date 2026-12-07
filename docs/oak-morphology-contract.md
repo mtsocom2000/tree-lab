@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V17，`?oakskeleton=1&skeleton=1`，seed 7。
+> 当前被测版本：V18，`?oakskeleton=1&skeleton=1`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -105,7 +105,35 @@
 | 冠顶收口 | 仍有 V 形开口 | **FAIL** |
 | 枝领/基部膨大 | 已有几何 | PASS（初级） |
 
-## 4. 结论
+## 4. V18 数值复核
+
+V18 按契约 v1 调整：
+
+- 高位主枝直径比限制到 **≤0.58**；
+- 一级枝锥度提高到 **0.25–0.38**；
+- 高位主枝改为 3 根，补 0.675 / 0.75 / 0.889H，最大间距降到 **0.151H**；
+- 一级主枝总数 **7 根**；
+- 仅枝干 tri 约 **32,684**。
+
+截图：
+
+![V17 vs V18](superpowers/screenshots/oak-skeleton-v17-v18.jpg)
+
+V18 数值：
+
+| 契约项 | V18 | 判定 |
+|---|---:|---|
+| 一级主枝直径比 | 0.47–0.58 | PASS |
+| 主枝锥度 | 0.293–0.341 | PASS |
+| 最大主枝间距 | 0.151H | PASS |
+| 一级主枝数 | 7 | PASS |
+| 起枝高度 | 0.247–0.889H | PASS |
+| 冠顶收口 | 仍有 V 形开口 | FAIL（视觉） |
+| 左右视觉平衡 | 左低枝仍偏重 | PARTIAL |
+
+结论：**V18 通过契约 v1 的骨架数值；仍未通过轮廓/视觉契约。**
+
+## 5. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -121,7 +149,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 5. 验收顺序
+## 6. 验收顺序
 
 ```text
 A. 数值契约
@@ -135,7 +163,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 6. 依据
+## 7. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`

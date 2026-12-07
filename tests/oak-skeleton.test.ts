@@ -186,3 +186,17 @@ describe('二/三/四级枝与细枝网络', () => {
     expect(a.axes.filter((x: any) => x.order >= 2).length).toBeGreaterThan(10);
   });
 });
+
+describe('形态契约 v1 的关键数值', () => {
+  it('一级枝直径比、锥度和间距落在契约内', () => {
+    const p = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes.filter((a: any) => a.order === 1);
+    for (const b of p) {
+      expect(b.r0 / b.pipeParentR, `直径比 ${b.id}`).toBeLessThanOrEqual(0.58);
+      expect(b.r1 / b.r0, `锥度 ${b.id}`).toBeGreaterThanOrEqual(0.25);
+      expect(b.r1 / b.r0, `锥度 ${b.id}`).toBeLessThanOrEqual(0.38);
+    }
+    const origins = p.map((b: any) => b.originNodeT).sort((a: number, b: number) => a - b);
+    const gaps = origins.slice(1).map((t: number, i: number) => t - origins[i]);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(0.20);
+  });
+});
