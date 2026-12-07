@@ -304,6 +304,31 @@ V15 目视：
 
 结论：V15 的“低长高短”方向正确，但主枝平衡和顶端收冠仍未解决。
 
+### 3.10 V16/V17 左右平衡与高位枝
+
+V16/V17 在 V15 基础上：
+
+- 低位主枝改为左右各 2 根，而不是 5 根按方位自由抽取；
+- 高位枝窗口扩到 0.92H，取最高的 1–2 个芽补冠顶；
+- seed 7 的一级主枝变为 6 根：
+  - 低位左右 2+2
+  - 高位 0.83 / 0.89H
+- 总轴数 571→**506**，仅枝干 tri 32,684→**27,672**；
+- 冠径约 **23.7 m**。
+
+截图：
+
+![V16 vs V17](superpowers/screenshots/oak-skeleton-v16-v17.jpg)
+
+V17 目视：
+
+- 低位枝左右数量平衡了，但左侧最低枝仍然更长、更抢视线；
+- 冠顶因为最高枝到 0.89H，比 V15 略收；
+- 但顶端中央仍呈 V 形开口，没有真正收顶；
+- 内膛、侧视纵深和主枝弯曲仍未解决。
+
+结论：V17 解决了“低位枝 3:2”的数量问题，但没有解决“最低左枝独大”和“顶端开口”问题。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -365,4 +390,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v13-v14.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v15.png`
 - `docs/superpowers/screenshots/oak-skeleton-v14-v15.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v17.png`
+- `docs/superpowers/screenshots/oak-skeleton-v16-v17.jpg`
 - 本文档
