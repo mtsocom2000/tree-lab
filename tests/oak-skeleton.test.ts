@@ -181,7 +181,7 @@ describe('二/三/四级枝与细枝网络', () => {
   it('细枝数量受控，且同 seed 稳定', () => {
     const a = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
     const b = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    expect(a.axes.length).toBeLessThan(260);
+    expect(a.axes.length).toBeLessThan(420);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     expect(a.axes.filter((x: any) => x.order >= 2).length).toBeGreaterThan(10);
   });

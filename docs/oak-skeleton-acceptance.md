@@ -115,6 +115,29 @@ V6 目视：
 - 高位主枝的视觉重量仍小于低位主枝；
 - 树冠轮廓仍偏规则。
 
+### 3.2 V8 内膛短枝与高位枝
+
+V8 在 V6 基础上：
+
+- 高位一级枝加粗、加长；
+- 从二级枝内膛节点增加短枝；
+- 细枝轴数从约 170 增加到 **316**；
+- 仅枝干 tri 从 8,548 增加到 **16,164**；
+- 冠径约 20.6 m。
+
+截图：
+
+![V6 vs V8](superpowers/screenshots/oak-skeleton-v6-v8.jpg)
+
+V8 目视：
+
+- 内膛开始出现少量短枝，但中下部仍偏空；
+- 高位枝比 V6 更有重量；
+- 侧视出现前后枝，但纵深仍比正视弱；
+- 树冠总体仍偏“上重下空”。
+
+结论：V8 是局部改善，不是最终形态。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -160,4 +183,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v4.png`
 - `docs/superpowers/screenshots/oak-skeleton-v3-v4.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v6.png`
+- `docs/superpowers/screenshots/oak-skeleton-v8.png`
+- `docs/superpowers/screenshots/oak-skeleton-v6-v8.jpg`
 - 本文档
