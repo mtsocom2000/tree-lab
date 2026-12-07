@@ -40,6 +40,8 @@ Rauh 结构规则
 - `docs/superpowers/screenshots/oak-skeleton-reference-comparison.jpg`
 - `docs/superpowers/screenshots/oak-reference-local-branch.jpg`
 
+精确到像素/比例的测量基线见 `docs/oak-skeleton-measurements.md`。
+
 参考图是夏栎（*Quercus robur*）冬态建模参考，不是测绘图：
 
 - 成株高 18–24 m，冠径约 18–24 m；
