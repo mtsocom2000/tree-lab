@@ -1,5 +1,7 @@
 # 阔叶球冠验收卡（2026-12-05）
 
+> **2026-12-07 状态说明：** 橡树骨架结构以 `docs/oak-skeleton-research.md` 为准；本文中“4 根主枝 / 已完成”等表述是旧状态记录，不代表新骨架已通过验收。骨架门未通过前，不接叶卡和 LOD。
+
 > 适用：`lib/tree-crown.js` 的 `crown` builder 及其 oak / camphor / birch profile。
 > 依据：`reference/Quercus_robur-oak-reference.png`、`reference/Cinnamomum_camphora-camphor-reference.png`。
 > 本卡是升级目标，不是当前状态的描述；数值冲突时以 manifest 和测试为准，形态冲突时以参考图为准。
