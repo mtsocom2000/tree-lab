@@ -255,6 +255,28 @@ V13 目视：
 
 结论：V13 是“选项 2”的第一版结构重排，方向对，但还需要继续调低位分布和枝条均衡。
 
+### 3.8 V14 低位主枝方位平衡
+
+V14 在 V13 基础上：
+
+- 低位 5 根主枝不再按高度均匀抽样，而是按**方位分散 + 高度**联合选择；
+- 第一根仍在约 **0.25H**；
+- 低位主枝方位分布更均匀，避免 3 根挤在同一侧；
+- 总轴数与 tri 基本不变（约 591 轴 / 34,196 tri）。
+
+截图：
+
+![V13 vs V14](superpowers/screenshots/oak-skeleton-v13-v14.jpg)
+
+V14 目视：
+
+- 低位主枝的方位分散比 V13 好；
+- 左右仍不完全平衡，但不再是单侧低位枝；
+- 裸段和主枝长度问题仍在；
+- 树冠仍偏宽、偏层状。
+
+结论：V14 修正了低位枝的方位选择，但还没有解决裸段长度和主枝曲线的根本问题。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -312,4 +334,6 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v11-v12.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v13.png`
 - `docs/superpowers/screenshots/oak-skeleton-v12-v13.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v14.png`
+- `docs/superpowers/screenshots/oak-skeleton-v13-v14.jpg`
 - 本文档
