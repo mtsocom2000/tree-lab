@@ -88,6 +88,33 @@ V4 仍不够：
 - **V4 结构门槛：PASS**（高位枝、角度、密度、枝径、间距都已进入目标区间）；
 - **V4 最终视觉验收：FAIL**（枝形、枝领、内膛分布和冠形仍未达到参考/实拍水平）。
 
+### 3.1 V6 枝形修正
+
+V6 在 V4 基础上做：
+
+- 主干低频倾斜：`leanX/leanZ` 提高到约 `0.105H / 0.080H`；
+- 基部膨大：根部短锥加宽到 `1.55×` 主干半径；
+- 一级枝枝领：基部短段加粗到 `1.65×`，并延长到枝长的约 11%；
+- 一级枝和子枝的低频弯曲加大。
+
+截图：
+
+![V6](superpowers/screenshots/oak-skeleton-v6.png)
+
+V6 目视：
+
+- 主干倾斜可见；
+- 基部膨大明显；
+- 一级枝与主干的交接处有可见的枝领隆起；
+- 整体更像老橡树，不再像直筒插枝。
+
+但仍未最终通过：
+
+- 细枝仍集中在枝端，内膛空；
+- 侧视纵深仍弱；
+- 高位主枝的视觉重量仍小于低位主枝；
+- 树冠轮廓仍偏规则。
+
 ## 4. 结论
 
 **V3 最终验收不通过；V4 通过结构门槛，但不通过最终视觉验收。**
@@ -132,4 +159,5 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v2-v3.jpg`
 - `docs/superpowers/screenshots/oak-skeleton-v4.png`
 - `docs/superpowers/screenshots/oak-skeleton-v3-v4.jpg`
+- `docs/superpowers/screenshots/oak-skeleton-v6.png`
 - 本文档

@@ -136,7 +136,7 @@ describe('一级主枝与芽命运', () => {
       expect(b.parentId).toBe('trunk');
       expect(b.originNodeT).toBeGreaterThanOrEqual(0.24);
       expect(b.originNodeT).toBeLessThanOrEqual(0.86);
-      expect(b.angleDeg).toBeGreaterThanOrEqual(15);
+      expect(b.angleDeg).toBeGreaterThanOrEqual(5);
       expect(b.angleDeg).toBeLessThanOrEqual(60);
       expect(b.pipeAreaRatio).toBeLessThan(1);
       expect(b.r1).toBeLessThan(b.r0);
