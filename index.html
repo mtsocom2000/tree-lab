@@ -313,7 +313,7 @@ const BRANCH_CFG = {
   masson_pine:  { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '马尾松 · 单枝针叶' },
   oil_pine:     { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '油松 · 单枝针叶' },
   weeping:      { map: tex.willowLeafTex, w: 0.34, h: 0.56, n: 2, dist: 1.05, label: '垂柳 · 单枝互生叶' },
-  crown_oak:    { map: tex.oakLeafTex, w: 0.17, h: 0.09, n: 6, dist: 0.80, label: '橡树 · 6 片互生裂叶', tinted: false },
+  crown_oak:    { map: tex.oakSprigTex, w: 0.40, h: 0.30, n: 3, dist: 0.92, label: '橡树 · 小枝叶簇', tinted: false },
   crown_camphor:{ map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
   crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.40, n: 5, dist: 0.98, label: '垂枝白桦 · 垂梢叶', tinted: true },
   banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶', tinted: false },
@@ -418,10 +418,10 @@ function updateBranchInset(id, variant) {
     } else if (id === 'crown_birch') {
       leaf.rotation.set(0.10 + (i % 2) * 0.08, (i % 2 ? 1 : -1) * 0.45, (i % 2 ? -1 : 1) * 0.10);
     } else if (id === 'crown_oak') {
-      // 叶片沿侧向叶柄向外展开，而不是全部竖着贴在枝上方。
-      const out = side.clone().add(new THREE.Vector3(0, 0.28, 0)).normalize();
-      leaf.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), out);
-      leaf.rotateZ((i % 3 - 1) * 0.18);
+      // 特写里让叶面朝向相机，再绕法线转开，避免叶片平躺在枝上或只剩侧边。
+      leaf.lookAt(branchCam.position);
+      leaf.rotateZ((i % 2 ? -1 : 1) * (0.55 + 0.18 * (i % 3)));
+      leaf.rotateX(-0.10);
       leaf.scale.setScalar(0.86 + 0.10 * (i % 3));
     } else {
       if (isConifer) leaf.position.y -= cfg.h * 0.22;
