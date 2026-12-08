@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "audit:coverage": "node scripts/audit-coverage.mjs",
-    "gate:oak": "node scripts/oak-gate.mjs"
+    "gate:oak": "node scripts/oak-gate.mjs",
+    "budget:oak": "node scripts/oak-budget.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"
