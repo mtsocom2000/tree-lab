@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V25，默认 `?oakskeleton=1&skeleton=1`；老树变体加 `&oakform=forked`，seed 7。
+> 当前被测版本：V26，默认 `?oakskeleton=1&skeleton=1`；老树变体加 `&oakform=forked`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -273,7 +273,36 @@ V25 数值：
 - 默认形态仍需修冠顶主轴独占性、低位粗枝和层性；
 - UV 仍未修。
 
-## 10. 结论
+## 10. V26 单轴冠顶与收幅复核
+
+V26 在默认单轴形态上：
+
+- 高位枝（0.62H 以上）长度从约 5 m 收到 3.7–3.9 m；
+- 高位枝角度从 46–55° 降到 35–42°；
+- 低位枝水平长度再收 2%，冠径 22.2 → 21.8 m；
+- 冠径 / H = 21.8 / 19.9 = **1.095**，回到契约 0.90–1.10。
+
+截图：
+
+![V25 vs V26](superpowers/screenshots/oak-v25-v26.jpg)
+
+V26 结果：
+
+| 项目 | V26 | 判定 |
+|---|---:|---|
+| trunk | 1.00H | PASS |
+| 一级主枝 | 7 | PASS |
+| leader | 0 | PASS |
+| 高位枝长度 | 3.7–3.9 m | PASS（减弱竞争） |
+| 高位枝角度 | 35.3–42.4° | PASS |
+| 冠径 / H | 1.095 | PASS |
+| 冠顶主轴 | 更明确，但仍有轻微竞争枝 | PARTIAL |
+| 中下部大枝 | 仍偏强、偏宽 | PARTIAL |
+| 树皮 UV | 未修 | FAIL |
+
+结论：V26 把默认单轴拉回冠幅契约，并减弱了上部竞争枝；中下部大枝、偏冠和 UV 仍是下一轮问题。
+
+## 11. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -289,7 +318,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 11. 验收顺序
+## 12. 验收顺序
 
 ```text
 A. 数值契约
@@ -303,7 +332,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 12. 依据
+## 13. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
