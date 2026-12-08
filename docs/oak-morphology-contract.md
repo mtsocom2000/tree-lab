@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V28，默认 `?oakskeleton=1&skeleton=1`；老树变体加 `&oakform=forked`，seed 7。
+> 当前被测版本：V29，默认 `?oakskeleton=1&skeleton=1`；老树变体加 `&oakform=forked`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -411,7 +411,32 @@ V28 按“枯橡树实时资产”方向改：
 - 冠径略收（0.902–0.935），比参考约 1.0 偏窄，下一轮需要把下层次枝再横向撑开一点；
 - UV 仍未修。
 
-## 13. 结论
+## 13. V29 冠幅回宽复核
+
+V29 取消 V28 的横向收缩，把默认单轴的下层枝重新横向展开。
+
+| 项目 | V28 | V29 |
+|---|---:|---:|
+| 冠径（代码） | 16.24 m | **17.61 m** |
+| 冠径 / H（代码） | 0.902 | **0.978** |
+| 冠径 / H（页面） | 0.935 | **1.01** |
+| tri（代码） | 28,108 | **28,108** |
+| 总轴数 | 1,080 | 1,080 |
+
+截图：
+
+![V28 vs V29](superpowers/screenshots/oak-v28-v29.jpg)
+
+结论：
+
+- V29 冠幅回到参考的 1:1 附近；
+- 下层主枝横向展开恢复；
+- 中上部仍偏窄，顶部还有轻微扫帚感；
+- 中下部内膛仍可再填充；
+- tri 没有增加，仍是约 28k；
+- UV 未修。
+
+## 14. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -427,7 +452,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 14. 验收顺序
+## 15. 验收顺序
 
 ```text
 A. 数值契约
@@ -441,7 +466,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 15. 依据
+## 16. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
