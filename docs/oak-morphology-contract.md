@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V38；默认 `?oakskeleton=1&skeleton=1`；叶片版去掉 `skeleton=1`（`?oakskeleton=1`），seed 7。
+> 当前被测版本：V39；默认 `?oakskeleton=1&skeleton=1`；叶片版去掉 `skeleton=1`（`?oakskeleton=1`），seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -744,7 +744,44 @@ V38 保留 V37 的 lengthK 与冠幅归一化，只改：
 - 冠层保持 V36 的大团/大开口水平；
 - V38 是**部分通过**，不是半径链完全修好。
 
-## 23. 结论
+## 23. V39 三级/四级 taper 复核
+
+V39 不再继续抬 `radiusK`，而是把三级/四级的 **末端 taper** 从 0.15–0.25 放慢到 **0.80–0.90**：
+
+- 三级/四级枝不再迅速收尖；
+- 四级附着点的局部父半径变大；
+- 四级基部平均半径从 V38 的 **8.4 mm** 提到 **15.1 mm**；
+- 冠幅、lengthK、叶锚点保持 V38。
+
+结果：
+
+| 枝阶 | V38 r0 avg | V39 r0 avg | 目标 |
+|---|---:|---:|---:|
+| 三级 | 24.9 mm | **24.9 mm** | 15–25 mm |
+| 四级 | 8.4 mm | **15.1 mm** | 15–25 mm |
+
+带叶：
+
+| 项目 | V39 |
+|---|---:|
+| 树皮 tri | 19,940 |
+| 叶 tri | 10,592 |
+| 总 tri（页面） | **30,828 / 500,000** |
+| 冠径 / H | 0.98 |
+
+截图：
+
+![V38 vs V39 纯骨架](superpowers/screenshots/oak-v38-v39-bare.jpg)
+
+结论：
+
+- 四级基部进入 15–25 mm 目标；
+- 枝序粗细过渡连续，没有明显硬棒；
+- 叶片相对枝干偏稀，主枝在带叶视图中更抢眼；
+- 这是半径链的正确方向，但叶量需要再补；
+- UV 和 LOD 未做。
+
+## 24. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -760,7 +797,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 24. 验收顺序
+## 25. 验收顺序
 
 ```text
 A. 数值契约
@@ -774,7 +811,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 25. 依据
+## 26. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
