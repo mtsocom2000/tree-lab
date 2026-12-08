@@ -17,6 +17,27 @@
 结果就是后续每一轮都在“看起来差不多”与“还是不对”之间反复。  
 这份契约把**可测量的骨架指标**先钉住，再允许接叶卡和 LOD。
 
+## 0.1 每轮强制检查
+
+每轮改完必须按这个顺序过门：
+
+```bash
+npm run gate:oak
+npm run gate:oak -- --form forked
+```
+
+门禁会检查：
+
+- 参考图/量测文档是否存在（`reference/Quercus_robur-oak-reference.png`、`Quercus_robur-oak-branch-reference.jpg`、`docs/oak-skeleton-measurements.md`、`docs/oak-branch-morphology-study.md`）；
+- trunk 终止高度、是否有 co-dominant leader；
+- 一级主枝数量、起枝高度、最大间距；
+- DBH/H、冠径/H；
+- 一级枝直径比、锥度；
+- 枝级数、骨架阶段叶卡是否为 0；
+- `TreeIR` 是否合法。
+
+数值门禁之外，仍必须看四视图截图和参考图局部对照；**门禁不替代视觉验收**。
+
 ## 1. 术语与口径
 
 | 术语 | 定义 | 测量方法 |
