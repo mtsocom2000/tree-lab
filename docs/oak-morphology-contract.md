@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V36；默认 `?oakskeleton=1&skeleton=1`；叶片版去掉 `skeleton=1`（`?oakskeleton=1`），seed 7。
+> 当前被测版本：V37；默认 `?oakskeleton=1&skeleton=1`；叶片版去掉 `skeleton=1`（`?oakskeleton=1`），seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -671,7 +671,40 @@ V36 不再只调叶簇，动了三处结构：
 - 结构方向比 V35 更接近成年橡树；
 - UV 和 LOD 未做。
 
-## 21. 结论
+## 21. V37 枝序比例复核
+
+V37 只改 `makeChildAxes` 的 `lengthK` / `radiusK`，保留 4 阶拓扑：
+
+- 二级：`0.68 / 0.62`；
+- 三级：`0.70 / 0.63`；
+- 四级：`0.72 / 0.64`；
+- 子枝数量略降，避免冠幅爆炸；
+- 新增全轴冠幅归一化到约 **0.49H 半径 / 0.98H 直径**，消除 UI seed 与代码 seed 的冠幅漂移。
+
+结果：
+
+| 项目 | V36 | V37 |
+|---|---:|---:|
+| 二级 lengthK / radiusK | 0.38 / 0.52 | **0.68 / 0.62** |
+| 三级 lengthK / radiusK | 0.42 / 0.50 | **0.70 / 0.63** |
+| 四级 lengthK / radiusK | 0.36 / 0.48 | **0.72 / 0.64** |
+| 纯骨架 tri | 20,236（页面） | **20,236** |
+| 页面冠径 / H | 22.0 / 19.9 = 1.11 | **19.5 / 19.9 = 0.98** |
+| 轴数 | 1,080 | **745** |
+
+截图：
+
+![V37 纯骨架](superpowers/screenshots/oak-v37-bare-views.jpg)
+
+结论：
+
+- 一级→二级→三级→四级在视觉上连续，二级短刺感明显减少；
+- 冠幅稳定在 0.98H，不再随 seed 漂移到 1.3H；
+- 因为有 innerLow / depth 短枝，全树平均父子长度比仍只有 0.38 / 0.55 / 0.71；这是短枝策略的结果，不是主骨架断层；
+- 叶卡暂未重新验收，V37 先作为纯骨架基线；
+- UV 未修。
+
+## 22. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -687,7 +720,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 22. 验收顺序
+## 23. 验收顺序
 
 ```text
 A. 数值契约
@@ -701,7 +734,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 23. 依据
+## 24. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
