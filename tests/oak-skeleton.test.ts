@@ -85,13 +85,13 @@ describe('TreeIR 契约', () => {
 });
 
 describe('主干节点与芽位分布', () => {
-  it('节间不等距，顶端节间缩短，节点 t 单调到 1', () => {
+  it('节间不等距，单轴主干到冠顶', () => {
     const trunk = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes[0];
     const internodes = trunk.nodes.slice(1).map((n: any) => n.internode);
     const avg = internodes.reduce((a: number, b: number) => a + b, 0) / internodes.length;
     expect(Math.max(...internodes) / Math.min(...internodes)).toBeGreaterThan(1.15);
-    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeGreaterThanOrEqual(0.55);
-    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeLessThanOrEqual(0.65);
+    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeGreaterThanOrEqual(0.90);
+    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeLessThanOrEqual(1.0);
   });
 
   it('主干半径从基部到顶端严格递减', () => {
@@ -132,7 +132,8 @@ describe('一级主枝与芽命运', () => {
     const heights = branches.map((b: any) => b.originNodeT);
     expect(new Set(heights.map((h: number) => h.toFixed(2))).size).toBeGreaterThanOrEqual(3);
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThanOrEqual(0.15);
-    expect(ir.axes.filter((a: any) => a.isLeader).length).toBeGreaterThanOrEqual(3);
+    expect(ir.form).toBe('monopodial');
+    expect(ir.axes.filter((a: any) => a.isLeader).length).toBe(0);
     for (const b of branches) {
       expect(b.parentId).toBe('trunk');
       expect(b.originNodeT).toBeGreaterThanOrEqual(0.24);
@@ -144,6 +145,18 @@ describe('一级主枝与芽命运', () => {
     }
     const scaffoldBuds = ir.axes[0].buds.filter((b: any) => b.fate === 'scaffold');
     expect(scaffoldBuds.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('forked 变体保留低位分叉和三 leader，但不再是默认形态', () => {
+    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7, form: 'forked' });
+    expect(ir.form).toBe('forked');
+    expect(ir.axes[0].nodes[ir.axes[0].nodes.length - 1].t).toBeGreaterThanOrEqual(0.55);
+    expect(ir.axes[0].nodes[ir.axes[0].nodes.length - 1].t).toBeLessThanOrEqual(0.65);
+    expect(ir.axes.filter((a: any) => a.order === 1).length).toBe(4);
+    expect(ir.axes.filter((a: any) => a.isLeader).length).toBe(3);
+    for (const l of ir.axes.filter((a: any) => a.isLeader)) {
+      expect(l.parentId).not.toBe('trunk');
+    }
   });
 
   it('主枝方位不是四向 90° 等分，且枝长有差异', () => {

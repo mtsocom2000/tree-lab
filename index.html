@@ -97,6 +97,7 @@
   <label for="species">元素</label>
   <select id="species"></select>
   <label class="chk" for="skeleton"><input id="skeleton" type="checkbox">仅枝干</label>
+  <label class="chk" for="oakform" title="橡树老树/受损后的低位分叉变体"><input id="oakform" type="checkbox">老树分叉</label>
   <label for="seed">种子</label>
   <input id="seed" size="9" inputmode="numeric" title="回车应用；填 random 每次刷新随机">
   <button id="seedRandom" title="随机一颗种子">随机</button>
@@ -129,8 +130,8 @@
 </script>
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=145"></script>
-<script src="./lib/tree-skeleton.js?v=24"></script>
-<script src="./lib/tree-crown.js?v=173"></script>
+<script src="./lib/tree-skeleton.js?v=25"></script>
+<script src="./lib/tree-crown.js?v=174"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=126"></script>
 <script src="./vendor/materials.js"></script>
@@ -147,8 +148,10 @@ const Arche = window.DioramaArchetypes.create(THREE);
 // 仅枝干模式：?skeleton=1 时不建叶片网格，方便看骨架与剪影。
 const SKELETON = params.get('skeleton') === '1';
 const OAK_SKELETON = params.get('oakskeleton') === '1';
+const OAK_FORM = params.get('oakform') === 'forked' ? 'forked' : 'monopodial';
 const VARIANT = Math.max(0, Number(params.get('variant') || 0));
 document.getElementById('skeleton').checked = SKELETON;
+document.getElementById('oakform').checked = OAK_FORM === 'forked';
 
 // 单一种子驱动几何 + 纹理：?seed=1234 固定；?seed=random 每次刷新随机
 const seedRaw = params.get('seed');
@@ -1019,7 +1022,7 @@ function clearRoot() {
 function load(id, variant) {
   if (KIND !== 'tree') return loadElement(id);
   clearRoot();
-  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { oakSkeleton: OAK_SKELETON });
+  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { oakSkeleton: OAK_SKELETON, oakForm: OAK_FORM });
   const cfg = Arche.config[id];
   if (!SKELETON) updateLeafInset(id, variant);
   updateTrunkInset(id, variant);
@@ -1259,6 +1262,12 @@ document.getElementById('skeleton').addEventListener('change', () => {
   const u = new URL(location.href);
   if (document.getElementById('skeleton').checked) u.searchParams.set('skeleton', '1');
   else u.searchParams.delete('skeleton');
+  location.href = u.toString();
+});
+document.getElementById('oakform').addEventListener('change', () => {
+  const u = new URL(location.href);
+  if (document.getElementById('oakform').checked) u.searchParams.set('oakform', 'forked');
+  else u.searchParams.delete('oakform');
   location.href = u.toString();
 });
 
