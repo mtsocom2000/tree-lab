@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V29，默认 `?oakskeleton=1&skeleton=1`；老树变体加 `&oakform=forked`，seed 7。
+> 当前被测版本：V29/V30；默认 `?oakskeleton=1&skeleton=1`；叶片原型去掉 `skeleton=1`（`?oakskeleton=1`），seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -436,7 +436,38 @@ V29 取消 V28 的横向收缩，把默认单轴的下层枝重新横向展开�
 - tri 没有增加，仍是约 28k；
 - UV 未修。
 
-## 14. 结论
+## 14. V30 叶片原型复核
+
+V30 第一次把叶卡挂到新 TreeIR 骨架：
+
+- 只在三级/四级末梢挂 `oakSprig` 卡；
+- 每个末梢 5 张，尺寸约 0.021–0.026H（0.38–0.47 m）；
+- 叶卡中心严格围绕末梢，不随机跑到冠内；
+- 叶卡朝外、带轻微 free tilt。
+
+结果：
+
+| 项目 | V30 |
+|---|---:|
+| 树皮 tri | 28,108 |
+| 叶 tri | 19,520 |
+| 总 tri（代码） | **47,628** |
+| 页面总 tri | **46,556 / 500,000** |
+| 页面冠径 / H | 20.1 / 19.9 = 1.01 |
+
+截图：
+
+![V29 vs V30](superpowers/screenshots/oak-v29-v30-leaf.jpg)
+
+结论：
+
+- 叶团基本挂在可见末梢上，未发现大面积完全悬空；
+- 冠层局部连续，但仍呈“末梢小球团”，内部和枝间空隙明显；
+- 叶团尺度和重叠不足，轮廓破碎；
+- 下一步不是继续加总叶量，而是沿末梢**补 1–2 个更小的叠层叶团**，并减少裸露枝段；
+- tri 仍远低于 500k，叶阶段预算不是限制。
+
+## 15. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -452,7 +483,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 15. 验收顺序
+## 16. 验收顺序
 
 ```text
 A. 数值契约
@@ -466,7 +497,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 16. 依据
+## 17. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`

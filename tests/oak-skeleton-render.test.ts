@@ -23,6 +23,14 @@ describe('橡树 TreeIR 渲染接入', () => {
     expect(old.leaf.getAttribute('position').count).toBeGreaterThan(1000);
   });
 
+  it('oakLeaf 原型只在末梢生成叶卡，同 seed 稳定', () => {
+    const a = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true, oakLeaf: true });
+    const b = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true, oakLeaf: true });
+    expect(a.leaf.getAttribute('position').count).toBeGreaterThan(0);
+    expect(a.leaf.getAttribute('position').array).toEqual(b.leaf.getAttribute('position').array);
+    expect(a.tris).toBeGreaterThan(30000);
+  });
+
   it('同一 seed 的骨架渲染稳定，且不依赖 Math.random', () => {
     const a = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });
     const b = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });
