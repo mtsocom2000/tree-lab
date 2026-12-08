@@ -313,7 +313,7 @@ const BRANCH_CFG = {
   masson_pine:  { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '马尾松 · 单枝针叶' },
   oil_pine:     { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '油松 · 单枝针叶' },
   weeping:      { map: tex.willowLeafTex, w: 0.34, h: 0.56, n: 2, dist: 1.05, label: '垂柳 · 单枝互生叶' },
-  crown_oak:    { map: tex.oakSprigTex, w: 0.40, h: 0.30, n: 3, dist: 0.92, label: '橡树 · 小枝叶簇', tinted: false },
+  crown_oak:    { map: tex.oakLeafTex, w: 0.16, h: 0.10, n: 12, dist: 0.90, label: '橡树 · 12 片互生裂叶', tinted: false },
   crown_camphor:{ map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
   crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.40, n: 5, dist: 0.98, label: '垂枝白桦 · 垂梢叶', tinted: true },
   banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶', tinted: false },
@@ -382,11 +382,11 @@ function updateBranchInset(id, variant) {
   branchGroup.add(twig);
 
   for (let i = 0; i < cfg.n; i++) {
-    const t = cfg.n === 1 ? 1.0 : 0.22 + 0.62 * (i / (cfg.n - 1));
+    const t = cfg.n === 1 ? 1.0 : (id === 'crown_oak' ? 0.12 + 0.80 * (i / (cfg.n - 1)) : 0.22 + 0.62 * (i / (cfg.n - 1)));
     const p = curve.getPointAt(Math.min(1, t));
     const side = new THREE.Vector3(0, 1, 0).cross(curve.getTangentAt(Math.min(1, t))).normalize();
     if (i % 2) side.multiplyScalar(-1);
-    const petioleLen = id === 'crown_oak' ? 0.075 : 0.14;
+    const petioleLen = id === 'crown_oak' ? 0.11 : 0.14;
     const attach = p.clone().add(side.clone().multiplyScalar(isPalm ? 0.02 : petioleLen));
     if (!isPalm) {
       const petiole = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, petioleLen, 5), twigMat);
@@ -394,7 +394,19 @@ function updateBranchInset(id, variant) {
       petiole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), side);
       branchGroup.add(petiole);
     }
-    const leafGeo = new THREE.PlaneGeometry(cfg.w, cfg.h);
+    const leafGeo = id === 'crown_oak'
+      ? new THREE.PlaneGeometry(cfg.w, cfg.h, 2, 4)
+      : new THREE.PlaneGeometry(cfg.w, cfg.h);
+    if (id === 'crown_oak') {
+      // 单片叶也做轻微横向卷曲，避免一整片平板。
+      const pos = leafGeo.attributes.position;
+      for (let vi = 0; vi < pos.count; vi++) {
+        const x = pos.getX(vi), y = pos.getY(vi);
+        const u = x / (cfg.w * 0.5), v = y / cfg.h;
+        pos.setZ(vi, 0.012 * Math.sin(v * Math.PI) + 0.008 * u * u);
+      }
+      leafGeo.computeVertexNormals();
+    }
     // birchLeafTex 顶端 v=1 对应挂枝端，叶面需向下挂垂；其余贴图底部 v=0 在叶柄端，向上伸出
     leafGeo.translate(0, id === 'crown_birch' ? -cfg.h * 0.5 : cfg.h * 0.5, 0);
     let oneMat = leafMat;
@@ -418,10 +430,13 @@ function updateBranchInset(id, variant) {
     } else if (id === 'crown_birch') {
       leaf.rotation.set(0.10 + (i % 2) * 0.08, (i % 2 ? 1 : -1) * 0.45, (i % 2 ? -1 : 1) * 0.10);
     } else if (id === 'crown_oak') {
-      // 特写里让叶面朝向相机，再绕法线转开，避免叶片平躺在枝上或只剩侧边。
-      leaf.lookAt(branchCam.position);
-      leaf.rotateZ((i % 2 ? -1 : 1) * (0.55 + 0.18 * (i % 3)));
-      leaf.rotateX(-0.10);
+      // 近景单片叶：叶轴朝左右上方甩出，叶面法线朝向相机；叶柄负责把叶基推离枝条。
+      const sign = i % 2 ? -1 : 1;
+      const longAxis = new THREE.Vector3(sign * (0.82 + 0.08 * (i % 3)), 0.48, 0.18).normalize();
+      const camDir = branchCam.position.clone().sub(attach).normalize();
+      const zAxis = camDir.clone().sub(longAxis.clone().multiplyScalar(camDir.dot(longAxis))).normalize();
+      const xAxis = new THREE.Vector3().crossVectors(longAxis, zAxis).normalize();
+      leaf.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, longAxis, zAxis));
       leaf.scale.setScalar(0.86 + 0.10 * (i % 3));
     } else {
       if (isConifer) leaf.position.y -= cfg.h * 0.22;
@@ -433,7 +448,8 @@ function updateBranchInset(id, variant) {
     branchGroup.add(leaf);
   }
 
-  branchCam.position.set(0, 0.16, cfg.dist);
+  if (id === 'crown_oak') branchCam.position.set(0.36, 0.20, cfg.dist);
+  else branchCam.position.set(0, 0.16, cfg.dist);
   branchCam.lookAt(0, 0.04, 0);
   branchCap.textContent = `${cfg.label} · ${cfg.n === 1 ? '单片叶' : cfg.n + ' 个叶簇'} · LOD0`;
 }
