@@ -834,14 +834,15 @@ V41 新增 `form='open'`，不改默认单轴：
 
 带叶：
 
-![V41 open 带叶](superpowers/screenshots/oak-v41-open-leaf.png)
+![V41b open 带叶](superpowers/screenshots/oak-v41b-open-leaf.png)
 
 结论：
 
 - open 变体解决了“中央主轴直通”的轮廓问题；
 - 主枝横向开张，冠幅 0.98H；
-- 由于轴数从 544 降到 242，带叶覆盖率明显下降，叶 tri 只有约 6.3k；
-- 当前是**骨架变体原型**，不是最终带叶状态；
+- 轴数从 544 降到 242，初版带叶覆盖率明显不足，叶 tri 只有约 6.3k；
+- V41b 把 open 的叶锚点补到二级/三级中远段：二级 5 个、三级 4 个位置，概率 55%/34%，带叶叶 tri 提到约 **14.5k**；
+- 页面 open 带叶约 30.5k tri，仍保留大团和空隙；
 - 默认单轴保持不变，open 通过 `&oakform=open` 切换。
 
 ## 26. 结论
