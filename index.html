@@ -130,8 +130,8 @@
 </script>
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=146"></script>
-<script src="./lib/tree-skeleton.js?v=36"></script>
-<script src="./lib/tree-crown.js?v=192"></script>
+<script src="./lib/tree-skeleton.js?v=37"></script>
+<script src="./lib/tree-crown.js?v=193"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=126"></script>
 <script src="./vendor/materials.js"></script>
@@ -148,7 +148,7 @@ const Arche = window.DioramaArchetypes.create(THREE);
 // 仅枝干模式：?skeleton=1 时不建叶片网格，方便看骨架与剪影。
 const SKELETON = params.get('skeleton') === '1';
 const OAK_SKELETON = params.get('oakskeleton') === '1';
-const OAK_FORM = params.get('oakform') === 'forked' ? 'forked' : 'monopodial';
+const OAK_FORM = params.get('oakform') === 'forked' ? 'forked' : params.get('oakform') === 'open' ? 'open' : 'monopodial';
 const OAK_LEAF = !SKELETON && params.get('leaf') !== '0';
 const VARIANT = Math.max(0, Number(params.get('variant') || 0));
 document.getElementById('skeleton').checked = SKELETON;

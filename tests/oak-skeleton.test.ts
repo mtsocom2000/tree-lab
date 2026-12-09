@@ -159,6 +159,19 @@ describe('一级主枝与芽命运', () => {
     }
   });
 
+  it('open 形态在 0.30–0.45H 拆轴，leader 不挂 trunk', () => {
+    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7, form: 'open' });
+    expect(ir.form).toBe('open');
+    const trunk = ir.axes[0];
+    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeGreaterThanOrEqual(0.30);
+    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeLessThanOrEqual(0.45);
+    expect(ir.axes.filter((a: any) => a.order === 1).length).toBeGreaterThanOrEqual(3);
+    const leaders = ir.axes.filter((a: any) => a.isLeader);
+    expect(leaders.length).toBeGreaterThanOrEqual(3);
+    for (const l of leaders) expect(l.parentId).not.toBe('trunk');
+    expect(S.validateTreeIR(ir)).toBe(true);
+  });
+
   it('主枝方位不是四向 90° 等分，且枝长有差异', () => {
     const branches = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes.filter((a: any) => a.order === 1);
     const az = branches.map((b: any) => (Math.atan2(b.dir.z, b.dir.x) * 180 / Math.PI + 360) % 360).sort((a: number, b: number) => a - b);

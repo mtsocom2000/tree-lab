@@ -19,7 +19,7 @@ const args = process.argv.slice(2);
 const formArg = args.find((a) => a.startsWith('--form='))?.split('=')[1]
   || (args.includes('--form') ? args[args.indexOf('--form') + 1] : 'monopodial');
 const jsonOnly = args.includes('--json');
-const form = formArg === 'forked' ? 'forked' : 'monopodial';
+const form = formArg === 'forked' ? 'forked' : formArg === 'open' ? 'open' : 'monopodial';
 
 const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7, form });
 const trunk = ir.axes[0];
@@ -94,11 +94,16 @@ if (form === 'monopodial') {
   check('trunk 到冠顶', metrics.trunkTermination >= 0.90, `${metrics.trunkTermination}H`);
   check('无 co-dominant leader', metrics.leaderCount === 0, `${metrics.leaderCount} leaders`);
   check('一级主枝 6–7 根', metrics.primaryCount >= 6 && metrics.primaryCount <= 7, `${metrics.primaryCount}`);
-} else {
+} else if (form === 'forked') {
   check('trunk 低分叉', metrics.trunkTermination >= 0.55 && metrics.trunkTermination <= 0.65, `${metrics.trunkTermination}H`);
   check('leader 3–5 条', metrics.leaderCount >= 3 && metrics.leaderCount <= 5, `${metrics.leaderCount}`);
   check('一级主枝 4–7 根', metrics.primaryCount >= 4 && metrics.primaryCount <= 7, `${metrics.primaryCount}`);
   check('leader 不挂 trunk', leaders.every((l) => l.parentId !== 'trunk'), metrics.leaderParents.join(', '));
+} else {
+  check('open trunk 0.30–0.45H', metrics.trunkTermination >= 0.30 && metrics.trunkTermination <= 0.45, `${metrics.trunkTermination}H`);
+  check('open leader 3–5 条', metrics.leaderCount >= 3 && metrics.leaderCount <= 5, `${metrics.leaderCount}`);
+  check('open 一级主枝 3–4 根', metrics.primaryCount >= 3 && metrics.primaryCount <= 4, `${metrics.primaryCount}`);
+  check('open leader 不挂 trunk', leaders.every((l) => l.parentId !== 'trunk'), metrics.leaderParents.join(', '));
 }
 check('DBH/H 0.045–0.065', metrics.dbhOverHeight >= 0.045 && metrics.dbhOverHeight <= 0.065, `${metrics.dbhOverHeight}`);
 check('冠径/H 0.90–1.10', metrics.crownOverHeight >= 0.90 && metrics.crownOverHeight <= 1.10, `${metrics.crownOverHeight}`);

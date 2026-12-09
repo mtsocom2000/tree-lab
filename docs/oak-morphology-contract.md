@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V40；默认 `?oakskeleton=1&skeleton=1`；叶片版去掉 `skeleton=1`（`?oakskeleton=1`），seed 7。
+> 当前被测版本：V41；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -816,7 +816,35 @@ V40 清理“凑数末梢”，骨架规则：
 - 删过多末梢后，带叶覆盖率会下降，需要重新补叶；
 - 骨架阶段可作为 V40 基线。
 
-## 25. 结论
+## 25. V41 open 拆轴变体复核
+
+V41 新增 `form='open'`，不改默认单轴：
+
+- trunk 在 **0.38H** 终止；
+- 低位一级主枝 3 根；
+- 3 条 leader 从低位主枝延续；
+- 无中央直通主轴；
+- 页面冠径 19.5 / H 19.9 = **0.98**；
+- 纯骨架 tri **9,038**；
+- 轴数 **242**（V40 默认 544）。
+
+截图：
+
+![V41 open 纯骨架](superpowers/screenshots/oak-v41-open-bare.png)
+
+带叶：
+
+![V41 open 带叶](superpowers/screenshots/oak-v41-open-leaf.png)
+
+结论：
+
+- open 变体解决了“中央主轴直通”的轮廓问题；
+- 主枝横向开张，冠幅 0.98H；
+- 由于轴数从 544 降到 242，带叶覆盖率明显下降，叶 tri 只有约 6.3k；
+- 当前是**骨架变体原型**，不是最终带叶状态；
+- 默认单轴保持不变，open 通过 `&oakform=open` 切换。
+
+## 26. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -832,7 +860,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 26. 验收顺序
+## 27. 验收顺序
 
 ```text
 A. 数值契约
@@ -846,7 +874,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 27. 依据
+## 28. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
