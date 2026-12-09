@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V41；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
+> 当前被测版本：V42c；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -845,7 +845,37 @@ V41 新增 `form='open'`，不改默认单轴：
 - 页面 open 带叶约 30.5k tri，仍保留大团和空隙；
 - 默认单轴保持不变，open 通过 `&oakform=open` 切换。
 
-## 26. 结论
+## 26. V42c open 内拱与顶梢补叶
+
+V42c 在 open 变体上：
+
+- 从 3 条低位主枝中段加 3 条向顶心的内拱枝；
+- 内拱枝起点约 0.5H，长度 0.34–0.40H；
+- leader / 内拱枝叶概率提高到 90%，并强制末端补一簇；
+- open 顶部仍保留 open 特征，不强行封成实心球。
+
+结果：
+
+| 项目 | V41b open | V42c open |
+|---|---:|---:|
+| 页面树皮 tri | 9,038 | 10,070 |
+| 页面叶 tri | 21,508 | **28,032** |
+| 页面总 tri | 30,546 | **38,102 / 500,000** |
+| 冠径 / H | 0.98 | 0.98 |
+| 内拱枝 | 0 | 3 |
+| 顶部光杆 | 有 | **仍有局部** |
+
+截图：
+
+![V41b vs V42c](superpowers/screenshots/oak-v41b-v42c-open.jpg)
+
+结论：
+
+- 中央 U 型空洞有所收窄，但没有完全填住；
+- 顶梢仍有局部光杆，说明只补叶不足以封住 open 的顶尖；
+- 下一步应从内拱枝再分出中上部三级枝，或提高内拱枝到 0.45H 以上，而不是继续加叶卡。
+
+## 27. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -861,7 +891,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 27. 验收顺序
+## 28. 验收顺序
 
 ```text
 A. 数值契约
@@ -875,7 +905,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 28. 依据
+## 29. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
