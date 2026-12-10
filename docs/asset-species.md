@@ -13,7 +13,7 @@
 | `masson_pine` | 马尾松 (*Pinus massoniana*) | 较高枝下、上段窄冠 | pine / masson | experimental |
 | `oil_pine` | 油松 (*Pinus tabuliformis*) | 较直主干、多层圆顶或平顶枝冠 | pine / oil | experimental |
 | `crown_oak` | 夏栎 / 橡树 (*Quercus robur*) | 粗低主枝、宽阔落叶冠 | crown / oak | experimental |
-| `crown_camphor` | 香樟 (*Cinnamomum camphora*) | 较高枝下、紧凑圆头树冠 | crown / camphor | experimental |
+| `crown_camphor` | 香樟 (*Cinnamomum camphora*) | A 方案：较高枝下、紧凑卵圆树冠；契约见 `docs/camphor-morphology-contract.md` | crown / camphor | experimental |
 | `crown_birch` | 垂枝白桦 (*Betula pendula*) | 细干、白色横纹树皮、疏冠垂枝 | crown / birch | experimental |
 | `banyan` | 榕树 (*Ficus* spp.) | 多干、气根和宽阔叶冠 | banyan 专用 | pipeline-only |
 | `bamboo` | 毛竹 (*Phyllostachys edulis*) | 多秆丛生、节环明显、上部生叶 | bamboo 专用 | experimental |
