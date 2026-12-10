@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V48；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
+> 当前被测版本：V48b；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -1065,7 +1065,44 @@ seed 42：
 - seed 1 / 42 四视图稳定，无穿帮；
 - 暗部叶色和树皮 UV 仍有轻微残留，但已经进入可验收范围。
 
-## 33. 结论
+## 33. V48b 树皮特写与多种子验收
+
+V48b 收尾两处：
+
+- 树皮特写改用自己的 `oakBarkMat`，不再复用默认 `barkMat`；
+- `oakBarkTex.repeat` 从 1×3.5 改为 **1×2.2**，减少特写里的纵向重复；
+- 树冠几何和叶片不变。
+
+多种子结果：
+
+| seed | H | 冠径 | 树皮 tri | 叶 tri | 总 tri | 结论 |
+|---:|---:|---:|---:|---:|---:|---|
+| 7 | 19.9 | 19.5 | 11,478 | 36,818 | 48,296 | 稳定 |
+| 1 | 21.7 | 21.3 | 11,582 | 35,850 | 47,432 | 稳定 |
+| 13 | 18.1 | 17.8 | 10,230 | 30,816 | 41,046 | 稳定，无光杆 |
+| 42 | 18.1 | 17.7 | 9,394 | 31,406 | 40,800 | 局部略碎 |
+| 99 | 20.6 | 20.2 | 12,270 | 38,526 | 50,796 | 稳定，无大缺口 |
+
+截图：
+
+![V48b](superpowers/screenshots/oak-v48b-open-leaf.png)
+
+seed 13：
+
+![seed13](superpowers/screenshots/oak-v48-seed13.png)
+
+seed 99：
+
+![seed99](superpowers/screenshots/oak-v48-seed99.png)
+
+结论：
+
+- seed 1 / 7 / 13 / 99 冠形稳定，无明显顶部光杆；
+- seed 42 是当前最碎的一颗，属于叶簇概率在极端种子的下边界；
+- 树皮特写纵纹减轻，但仍保留天然纵向沟槽；
+- 后续如果要统一多种子质量，应该加“最低叶覆盖率”而不是继续调单参数。
+
+## 34. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -1081,7 +1118,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 34. 验收顺序
+## 35. 验收顺序
 
 ```text
 A. 数值契约
@@ -1095,7 +1132,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 35. 依据
+## 36. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`

@@ -188,7 +188,7 @@ const barkMat = treeMat({
 // 夏栎树皮：纵向深裂纹更密，单物种克隆纹理避免影响其它树种。
 const oakBarkTex = tex.barkTex.clone();
 oakBarkTex.needsUpdate = true;
-oakBarkTex.repeat.set(1, 3.5);
+oakBarkTex.repeat.set(1, 2.2);
 const oakBarkMat = treeMat({
   vertexColors: true, side: THREE.DoubleSide,
   map: oakBarkTex, bumpMap: oakBarkTex, bumpScale: 0.07,
@@ -296,7 +296,8 @@ function updateTrunkInset(id, variant) {
     trunkGroup.remove(c);
   }
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0);
-  const mat = id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat
+  const mat = id === 'crown_oak' ? oakBarkMat
+    : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat
     : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat;
   trunkGroup.add(new THREE.Mesh(out.bark, mat));   // 材质共享，不能在这里 dispose
   const midY = out.height * 0.45;
