@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V48b；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
+> 当前被测版本：V49；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -1102,7 +1102,42 @@ seed 99：
 - 树皮特写纵纹减轻，但仍保留天然纵向沟槽；
 - 后续如果要统一多种子质量，应该加“最低叶覆盖率”而不是继续调单参数。
 
-## 34. 结论
+## 34. V49 角向分桶防碎闸门
+
+V49 加了 open 变体的叶覆盖底线：
+
+- 水平 **8 个方位扇区** × `mid`（0.40–0.68H）/ `upper`（0.68–0.95H）两层；
+- 每桶统计已生成叶卡数；
+- 低于 **260 张卡**的桶，只从桶内已有 `order>=2` 枝节点补簇；
+- 优先末梢节点，单桶最多补 22 张卡；
+- 达到阈值立即停止，不向无枝空气补叶。
+
+结果：
+
+| 项目 | V48 seed42 | V49 seed42 |
+|---|---:|---:|
+| 叶 tri | 31,406 | **32,110** |
+| 总 tri | 40,800 | **41,504** |
+| 正视图碎裂 | 明显 | **有所改善，仍非完全连续** |
+| 俯视外缘 | 偏毛糙 | **略连贯，仍有毛刺** |
+| 过填 | — | **没有变成实心球** |
+
+截图：
+
+![V49 seed42](superpowers/screenshots/oak-v49-seed42.png)
+
+seed 1 对照：
+
+![V49 seed1](superpowers/screenshots/oak-v49-seed1.png)
+
+结论：
+
+- 闸门能把 seed42 的孤立空档补掉一部分；
+- 260 是当前“防碎但不糊死”的折中值；
+- 余下的碎感来自叶卡 alpha 边缘和外探小梢，不是单纯叶量不足；
+- 树皮特写改用 `oakBarkMat` 后，近景纵向拉丝进一步减轻，但没有完全消失。
+
+## 35. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -1118,7 +1153,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 35. 验收顺序
+## 36. 验收顺序
 
 ```text
 A. 数值契约
@@ -1132,7 +1167,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 36. 依据
+## 37. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
