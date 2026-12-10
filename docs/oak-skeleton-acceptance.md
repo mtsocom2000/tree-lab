@@ -1,7 +1,8 @@
 # 橡树骨架验收门（Task 5）
 
-> 状态：验收记录。结论：**V3 未通过；V4 结构门槛通过，但最终视觉验收仍未通过**；叶卡和 LOD 仍不启动。
-> 被测版本：V3 `91fa493`；V4 `91fa493` 之后的主枝/细枝修正（见本页 §3A）。
+> 状态：验收记录。**V3/V4 是历史阶段，不是当前状态。**
+> 当前收口：**V50 open 变体已按路线 A 收口**（详见 §7）；默认 `monopodial` 保持不变。
+> 历史被测版本：V3 `91fa493`；V4 `91fa493` 之后的主枝/细枝修正（见本页 §3A）。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg` 与 `docs/oak-skeleton-measurements.md`。
 > 实拍/图鉴对照：`docs/oak-branch-morphology-study.md`。
 > 数值契约：`docs/oak-morphology-contract.md`。
@@ -394,3 +395,46 @@ V4 结构门槛通过，但最终视觉验收未通过。下一步应先做“�
 - `docs/superpowers/screenshots/oak-skeleton-v17.png`
 - `docs/superpowers/screenshots/oak-skeleton-v16-v17.jpg`
 - 本文档
+
+
+## 7. V50 收口（路线 A）
+
+日期：2026-12-10。对象：`crown_oak` 的 `open` 变体；默认 `monopodial` 不在此次收口范围。
+
+### 7.1 通过项
+
+- 主干在 0.388H 终止，无贯穿冠顶的中央主轴；
+- 4 根低位主枝，冠径/H 约 0.98；
+- 中上部有中央拱枝、三级支撑与横向交织枝；
+- 低位倒钩枝已清理：低位子枝出生仰角 ≥ +0.10，节点最低 0.20H；
+- 顶部 0.66H 以上枝端强制补叶，seed 1/7/13/99 无明显光杆；
+- 树皮特写相机避开 0.38H 分叉接缝，对准 0.62H 主干圆柱段。
+
+### 7.2 关键实测
+
+| 项目 | seed 1 | seed 7 | seed 42 |
+|---|---:|---:|---:|
+| H | 21.7 m | 19.9 m | 18.1 m |
+| 冠径 | 21.3 m | 19.5 m | 17.7 m |
+| 树皮 tri | 11,582 | 11,478 | 9,394 |
+| 叶 tri | 36,642 | 36,818 | 32,110 |
+| 总 tri | 48,224 | 48,296 | 41,504 |
+| 结论 | 基准通过 | 基准通过 | 压力样本，可接受 |
+
+- 预算：48,224 / 500,000（约 9.6%），无预算风险；
+- 测试：16 文件 / 125 例通过；
+- `npm run gate:oak -- --form open` 通过。
+
+### 7.3 保留项
+
+- seed 42 仍有轻微偏心/碎裂，属自然变异边界，不再为单种子叠补丁；
+- 下层叶簇背光仍偏深，透光材质不是本轮目标；
+- 树皮特写保留天然纵向沟槽，非 UV 撕裂；
+- 未做骨架阶段的 8 扇区最小覆盖约束；如后续需要全种子一致，再在骨架层实现。
+
+### 7.4 产物
+
+- `docs/superpowers/screenshots/oak-v50-seed1.png`
+- `docs/superpowers/screenshots/oak-v50-seed42.png`
+- `docs/superpowers/screenshots/oak-v49-seed42.png`
+- `docs/oak-morphology-contract.md` §35

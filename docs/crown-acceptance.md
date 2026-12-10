@@ -1,6 +1,8 @@
 # 阔叶球冠验收卡（2026-12-05）
 
-> **2026-12-07 状态说明：** 橡树骨架的数值契约以 `docs/oak-morphology-contract.md` 为准；结构研究见 `docs/oak-skeleton-research.md`；本文中“4 根主枝 / 已完成”等表述是旧状态记录，不代表新骨架已通过验收。骨架门未通过前，不接叶卡和 LOD。
+> **2026-12-07 状态说明：** 橡树骨架的数值契约以 `docs/oak-morphology-contract.md` 为准；结构研究见 `docs/oak-skeleton-research.md`；本文中“4 根主枝 / 已完成”等表述是旧状态记录。
+>
+> **2026-12-10 收口：** `crown_oak` 的 `open` 变体已按路线 A 收口（V50）；默认 `monopodial` 不变。验收数据见 `docs/oak-skeleton-acceptance.md` §7。
 
 > 适用：`lib/tree-crown.js` 的 `crown` builder 及其 oak / camphor / birch profile。
 > 依据：`reference/Quercus_robur-oak-reference.png`、`reference/Cinnamomum_camphora-camphor-reference.png`。
@@ -37,3 +39,15 @@
 4. 叶簇与色彩：按枝梢分簇，香樟少量铜红点（已完成；色相区间沿用现有测试）。
 5. 树干：用物种顶点色区分灰褐/黄褐，暂不新增贴图（已完成；若仍不够再拆贴图）。
 6. LOD 剪影面积比 0.85–1.15 已写成测试；四视图目视复核通过本次渲染（已完成）。
+
+
+## 5. V50 open 验收结论
+
+- `seed 1`：H 21.7 m / 冠径 21.3 m / 48,224 tri，作为标准基准；
+- `seed 7`：H 19.9 m / 冠径 19.5 m / 48,296 tri，作为标准基准；
+- `seed 13`：H 18.1 m / 冠径 17.8 m / 41,046 tri，无顶梢光杆；
+- `seed 99`：H 20.6 m / 冠径 20.2 m / 50,796 tri，无大缺口；
+- `seed 42`：H 18.1 m / 冠径 17.7 m / 41,504 tri，作为极端压力样本，偏心在自然老树边界内。
+
+硬验收：冠径/H 0.98、预算 <10%、低位倒钩枝已清理、树皮特写避开分叉接缝。
+保留：下层暗部偏深、seed42 局部偏心、未做 8 扇区骨架覆盖约束。
