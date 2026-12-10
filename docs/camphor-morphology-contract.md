@@ -2,7 +2,7 @@
 
 > 物种：*Cinnamomum camphora*（香樟）
 > 变体：`street` / A 方案；B 方案（孤植宽冠）只作为后续派生，不混入本轮默认。
-> 状态：**参数契约已定，生成器尚未按此改造**。本轮先落配置结构与验收门，再改骨架和叶冠。
+> 状态：**骨架入口已落地（仅枝干）；叶卡/材质尚未接入**。`lib/tree-camphor-skeleton.js` 独立于橡树 `tree-skeleton.js`，不改橡树 V50。
 > 参考：`reference/Cinnamomum_camphora-camphor-reference.png`、`docs/asset-species.md`、`docs/species-status.md`。
 
 ## 0. 为什么选 A
@@ -190,3 +190,37 @@ seed 1 / 7 / 13 / 42 / 99
 - 香樟 A 不做 `open` 去中轴，保留最高连续 ≥ 0.65H 的领导干（最大 0.72H）。
 - 不要把夏栎的 `open` 参数、叶卡颜色或冠层概率直接复制到香樟。
 - 香樟 B（孤植宽冠）以后从 A 骨架上派生，不先改默认。
+
+
+## 6. 骨架入口（2026-12-10）
+
+已新增 `lib/tree-camphor-skeleton.js`，只输出 `TreeIR`，不生成叶卡：
+
+- 主干终止在 **0.72H**；
+- 一级主枝 **5–7 根**，起点约 **0.25–0.56H**，仰角 **35–55°**；
+- 冠幅按 A 方案统一到 **冠径/H ≈ 0.62**；
+- 二级/三级枝出生仰角为正，节点不低于 **0.22H**；
+- 详细数值门禁见 `tests/camphor-skeleton.test.ts`。
+
+页面开关：
+
+```text
+?species=crown_camphor&seed=7&variant=0&skeleton=1&camphorskeleton=1
+```
+
+当前 seed7 仅枝干实测：
+
+| 项目 | 实测 |
+|---|---:|
+| H | 16.0 m |
+| 冠径 | 9.9 m |
+| 冠径 / H | 0.62 |
+| 一级主枝 | 6 根 |
+| 树皮 tri | 约 1,982 |
+| 叶 tri | 0（骨架阶段） |
+
+截图：
+
+![香樟 A 骨架](superpowers/screenshots/camphor-a-skeleton-seed7.png)
+
+> 这是结构阶段的入口，不是带叶验收。下一步先看仅枝干四视图；结构门通过后再接入叶卡、香樟专用叶材质和 L2 预算。

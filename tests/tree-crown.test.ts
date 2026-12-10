@@ -66,7 +66,7 @@ describe('§8.0 球冠：可量化验收', () => {
     // 2026-12-01：香樟改为行道树形（冠/高 0.68–0.80），橡树仍保持孤植宽冠
     const BAND: Record<string, [number, number]> = {
       crown_oak: [0.95, 1.05],   // 参考图：冠径≈树高（18–24 m / 18–24 m）
-      crown_camphor: [0.68, 0.80],
+      crown_camphor: [0.55, 0.70],
     };
     for (const sp of SPECIES) {
       const [lo, hi] = BAND[sp] ?? [0.95, 1.15];
@@ -129,11 +129,12 @@ describe('§8.0 球冠：可量化验收', () => {
     }
   });
 
-  it('冠底比在 0.30–0.45（树冠不能贴地）', () => {
+  it('冠底比在角色带内（行道香樟允许 0.24–0.34，其余 0.30–0.45）', () => {
     for (const sp of SPECIES) {
       const base = (() => { const s = stats(A.build(sp, 0, 7)); return s.leafMinY / s.maxY; })();
-      expect(base, sp).toBeGreaterThanOrEqual(0.30);
-      expect(base, sp).toBeLessThanOrEqual(0.45);
+      const lo = sp === 'crown_camphor' ? 0.24 : 0.30;
+      expect(base, sp).toBeGreaterThanOrEqual(lo);
+      expect(base, sp).toBeLessThanOrEqual(sp === 'crown_camphor' ? 0.34 : 0.45);
     }
   });
 

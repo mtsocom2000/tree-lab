@@ -131,7 +131,8 @@
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
-<script src="./lib/tree-crown.js?v=204"></script>
+<script src="./lib/tree-camphor-skeleton.js?v=1"></script>
+<script src="./lib/tree-crown.js?v=205"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=128"></script>
 <script src="./vendor/materials.js"></script>
@@ -148,6 +149,7 @@ const Arche = window.DioramaArchetypes.create(THREE);
 // 仅枝干模式：?skeleton=1 时不建叶片网格，方便看骨架与剪影。
 const SKELETON = params.get('skeleton') === '1';
 const OAK_SKELETON = params.get('oakskeleton') === '1';
+const CAMPHOR_SKELETON = params.get('camphorskeleton') === '1';
 const OAK_FORM = params.get('oakform') === 'forked' ? 'forked' : params.get('oakform') === 'open' ? 'open' : 'monopodial';
 const OAK_LEAF = !SKELETON && params.get('leaf') !== '0';
 const VARIANT = Math.max(0, Number(params.get('variant') || 0));
@@ -1050,7 +1052,7 @@ function clearRoot() {
 function load(id, variant) {
   if (KIND !== 'tree') return loadElement(id);
   clearRoot();
-  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { oakSkeleton: OAK_SKELETON, oakForm: OAK_FORM, oakLeaf: OAK_LEAF });
+  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { oakSkeleton: OAK_SKELETON, oakForm: OAK_FORM, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON });
   const cfg = Arche.config[id];
   if (!SKELETON) updateLeafInset(id, variant);
   updateTrunkInset(id, variant);

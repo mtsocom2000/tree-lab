@@ -314,18 +314,18 @@
       "silhouetteClass": "rounded",
       "phenology": "evergreen",
       "heightRange": [
-        18,
-        24
+        16,
+        20
       ],
       "crownRatioRange": [
-        0.68,
-        0.8
+        0.55,
+        0.7
       ],
-      "crownBaseRatio": 0.34,
+      "crownBaseRatio": 0.28,
       "rootDepthRatio": 0.001,
       "maxTiltDeg": 4,
       "triByLod": {
-        "0": 40000,
+        "0": 50000,
         "1": 2600,
         "2": 200
       },
@@ -340,7 +340,7 @@
       "budgetTier": "normal",
       "variants": 3,
       "status": "experimental",
-      "note": "行道树形香樟（tree-02B），冠幅/树高实测带 0.68–0.80。L0 为高密度试形，seed 111 实测 37,194 tri；上限 40,000。视觉仍在实验验收中。"
+      "note": "A 方案行道树形香樟（Cinnamomum camphora）：H 16–20 m、冠径 10–12.5 m、枝下高 0.24–0.32H、5–7 根一级主枝、保留 0.65–0.72H 领导干；当前仅完成骨架入口，叶卡/材质待结构门后接入。"
     },
     "bamboo": {
       "speciesId": "bamboo",
