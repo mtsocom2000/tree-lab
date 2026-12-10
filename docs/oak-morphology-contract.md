@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V47c；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
+> 当前被测版本：V48；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -1025,7 +1025,47 @@ V47c 只改树皮纹理，不动骨架和树冠：
 
 ![V47c bark](superpowers/screenshots/oak-v47c-open-leaf.png)
 
-## 32. 结论
+## 32. V48 顶部收梢与冠心法线
+
+V48 最后收三处：
+
+- open 中所有高出 0.66H 的枝端强制补一簇小叶，收掉“枯枝天线”；
+- 叶卡法线不再从冠心直接指向叶片，改成带上扬分量的半球法线；
+- 叶色再提亮，sprig 自发光到 0.90；
+- 树皮纹理继续用 V47c 的短纤维 + 横裂纹。
+
+结果：
+
+| 项目 | V47b | V48 |
+|---|---:|---:|
+| 页面树皮 tri | 11,478 | **11,478** |
+| 页面叶 tri | 35,306 | **36,818** |
+| 页面总 tri | 46,784 | **48,296 / 500,000** |
+| 顶部枯枝天线 | 3–4 根 | **基本被叶簇包住** |
+| 下层叶暗部 | 偏黑 | **浅了一档，仍偏深** |
+| 树皮拉丝 | 明显 | **明显减轻，仍有轻微残留** |
+| seed 1 | — | **47,432 tri，冠形稳定** |
+| seed 42 | — | **40,800 tri，冠形稳定** |
+
+截图：
+
+![V48](superpowers/screenshots/oak-v48-open-leaf.png)
+
+seed 1：
+
+![seed1](superpowers/screenshots/oak-v48-seed1.png)
+
+seed 42：
+
+![seed42](superpowers/screenshots/oak-v48-seed42.png)
+
+结论：
+
+- 顶部天线基本收掉；
+- seed 1 / 42 四视图稳定，无穿帮；
+- 暗部叶色和树皮 UV 仍有轻微残留，但已经进入可验收范围。
+
+## 33. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -1041,7 +1081,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 33. 验收顺序
+## 34. 验收顺序
 
 ```text
 A. 数值契约
@@ -1055,7 +1095,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 34. 依据
+## 35. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
