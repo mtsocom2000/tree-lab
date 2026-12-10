@@ -260,6 +260,7 @@ const branchRenderer = new THREE.WebGLRenderer({ canvas: branchCanvas, alpha: tr
 branchRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 branchRenderer.setSize(460, 330, false);
 branchRenderer.outputColorSpace = THREE.SRGBColorSpace;
+branchRenderer.localClippingEnabled = true;
 branchRenderer.toneMapping = LOOK === 'base' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
 branchRenderer.toneMappingExposure = 1.25;
 const branchScene = new THREE.Scene();
@@ -360,7 +361,46 @@ function updateBranchInset(id, variant) {
     branchCap.textContent = '棕榈 · 树干结节 + 冠基老叶裙 · 真实几何 · LOD0';
     return;
   }
+  // 橡树新骨架：用整树真实 geometry 做局部取景，不用合成样板枝。
+  // 通过裁剪盒只保留目标主枝附近，枝、叶、连接都来自同一份整树几何。
+  if (OAK_SKELETON && id === 'crown_oak') {
+    const actual = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0, {
+      oakSkeleton: true, oakForm: OAK_FORM, oakLeaf: true,
+    });
+    if (actual.branchFocus) {
+      const f = actual.branchFocus;
+      const half = 2.9;
+      const planes = [
+        new THREE.Plane(new THREE.Vector3(-1, 0, 0), f.x + half),
+        new THREE.Plane(new THREE.Vector3(1, 0, 0), -(f.x - half)),
+        new THREE.Plane(new THREE.Vector3(0, -1, 0), f.y + half),
+        new THREE.Plane(new THREE.Vector3(0, 1, 0), -(f.y - half)),
+        new THREE.Plane(new THREE.Vector3(0, 0, -1), f.z + half),
+        new THREE.Plane(new THREE.Vector3(0, 0, 1), -(f.z - half)),
+      ];
+      const barkMat = oakBarkMat.clone();
+      barkMat.clippingPlanes = planes;
+      const leafMat = mats.oaksprig.clone();
+      leafMat.clippingPlanes = planes;
+      const barkMesh = new THREE.Mesh(actual.bark, barkMat);
+      const leafMesh = new THREE.Mesh(actual.leaf, leafMat);
+      barkMesh.frustumCulled = false;
+      leafMesh.frustumCulled = false;
+      branchGroup.add(barkMesh, leafMesh);
+      branchCam.near = 0.01;
+      branchCam.far = 40;
+      branchCam.position.set(f.x + 3.2, f.y + 1.2, f.z + 3.2);
+      branchCam.lookAt(f.x, f.y, f.z);
+      branchCam.updateProjectionMatrix();
+      branchCap.textContent = '橡树 · 整树真实分枝取景 · LOD0';
+      return;
+    }
+  }
+
   const cfg = BRANCH_CFG[id] || BRANCH_CFG.crown_oak;
+  branchCam.near = 0.01;
+  branchCam.far = 8;
+  branchCam.updateProjectionMatrix();
   const isPalm = id === 'palm' || id === 'areca_palm';
   const isBamboo = id === 'bamboo';
   const curve = new THREE.CatmullRomCurve3([

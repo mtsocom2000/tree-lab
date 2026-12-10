@@ -31,6 +31,14 @@ describe('橡树 TreeIR 渲染接入', () => {
     expect(a.tris).toBeGreaterThan(30000);
   });
 
+  it('oak skeleton exposes a real branch focus for the branch inset', () => {
+    const out = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true, oakLeaf: true });
+    expect(out.branchFocus).toBeTruthy();
+    expect(Number.isFinite(out.branchFocus.x)).toBe(true);
+    expect(Number.isFinite(out.branchFocus.y)).toBe(true);
+    expect(Number.isFinite(out.branchFocus.z)).toBe(true);
+  });
+
   it('同一 seed 的骨架渲染稳定，且不依赖 Math.random', () => {
     const a = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });
     const b = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });

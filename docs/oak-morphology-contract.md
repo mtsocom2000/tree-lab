@@ -1211,3 +1211,20 @@ C. 才允许接叶卡
   - Kędra, *Architectural analyses of tree forking habit … oaks*, 2019.
   - Kint et al., *Modelling self-pruning and branch attributes for young Quercus robur …*, 2010.
   - Buck-Sorlin & Bell, *Models of crown architecture in Quercus petraea and Q. robur*, 2000.
+
+
+## 36. 枝叶特写改为整树真实分枝取景（V50）
+
+`index.html` 的 `updateBranchInset()` 不再对橡树使用 `BRANCH_CFG` 的固定 CatmullRom 样板枝。
+
+- `buildOakSkeleton` 结果返回 `branchFocus`，取一根低位主枝的真实节点；
+- 特写直接渲染整树 `bark` / `leaf` 几何；
+- 用 6 个世界空间 clipping plane 截取目标主枝周围约 2.9 m 的区域；
+- 材质从整树材质 clone，保留同贴图、法线、alphaTest 和 LOD0 外观；
+- 叶片与枝干来自同一份整树 geometry，不是重新随机生成的枝卡。
+
+截图：
+
+![V50 real branch inset](superpowers/screenshots/oak-v50-real-branch-inset.png)
+
+当前只覆盖橡树新骨架；云杉、白桦、垂柳、松、榕、棕榈仍走旧的 `BRANCH_CFG` 合成特写，后续需要各自输出 branch part。
