@@ -130,8 +130,8 @@
 </script>
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=146"></script>
-<script src="./lib/tree-skeleton.js?v=41"></script>
-<script src="./lib/tree-crown.js?v=198"></script>
+<script src="./lib/tree-skeleton.js?v=44"></script>
+<script src="./lib/tree-crown.js?v=201"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=126"></script>
 <script src="./vendor/materials.js"></script>
@@ -228,7 +228,7 @@ const mats = {
   birchleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }, 0.80),
 };
 // 橡树叶卡在阴天/背光下容易读成黑块，提高一点自发光只作用于叶片。
-mats.oaksprig.emissiveIntensity = 0.55;
+mats.oaksprig.emissiveIntensity = 0.75;
 
 // ---------------------------------------------------------------- 叶片特写 inset
 const leafCanvas = document.getElementById('leafC');
