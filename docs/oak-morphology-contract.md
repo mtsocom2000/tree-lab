@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V49；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
+> 当前被测版本：V50；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -1137,7 +1137,38 @@ seed 1 对照：
 - 余下的碎感来自叶卡 alpha 边缘和外探小梢，不是单纯叶量不足；
 - 树皮特写改用 `oakBarkMat` 后，近景纵向拉丝进一步减轻，但没有完全消失。
 
-## 35. 结论
+## 35. V50 低位逆生枝约束
+
+V50 修的是骨架层的倒钩枝，不是叶卡：
+
+- `makeChildAxes` 在低位父枝（`origin.y < 0.45H`）上，子枝出生仰角下限设为 **+0.10**；
+- 中高位子枝仰角下限 **+0.035**；
+- 子枝节点 y 加 **0.20H** 的最低离地净空；
+- 重力下垂只在末段做小弧，不再允许出生即朝下；
+- 树皮特写相机避开 0.38H 分叉，改看 **0.62H** 主干圆柱段。
+
+结果：
+
+| 项目 | V49 seed1 | V50 seed1 | V49 seed42 | V50 seed42 |
+|---|---:|---:|---:|---:|
+| 总 tri | 47,580 | **48,224** | 41,504 | **41,504** |
+| 低位倒钩枝 | 有 | **基本消失** | 有 | **基本消失** |
+| 下盘轮廓 | 拖泥带水 | **更利落** | 碎 | **明显改善，仍有空隙** |
+
+截图：
+
+![V50 seed1](superpowers/screenshots/oak-v50-seed1.png)
+
+![V50 seed42](superpowers/screenshots/oak-v50-seed42.png)
+
+结论：
+
+- 低位倒钩枝是骨架角度问题，不是叶参数；
+- seed 1 / 42 下盘都干净了，seed42 的碎裂感也随之减轻；
+- 还没有做骨架阶段的方位扇区覆盖约束，seed42 仍是极端种子；
+- 树皮特写镜头已避开分叉接缝，仍保留天然纵纹。
+
+## 36. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -1153,7 +1184,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 36. 验收顺序
+## 37. 验收顺序
 
 ```text
 A. 数值契约
@@ -1167,7 +1198,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 37. 依据
+## 38. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`

@@ -130,8 +130,8 @@
 </script>
 <script src="./lib/tree-prng.js?v=143"></script>
 <script src="./lib/tree-primitives.js?v=146"></script>
-<script src="./lib/tree-skeleton.js?v=45"></script>
-<script src="./lib/tree-crown.js?v=203"></script>
+<script src="./lib/tree-skeleton.js?v=46"></script>
+<script src="./lib/tree-crown.js?v=204"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=128"></script>
 <script src="./vendor/materials.js"></script>
@@ -300,8 +300,9 @@ function updateTrunkInset(id, variant) {
     : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat
     : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat;
   trunkGroup.add(new THREE.Mesh(out.bark, mat));   // 材质共享，不能在这里 dispose
-  const midY = out.height * 0.45;
-  trunkCam.position.set(0.55, midY + 0.20, 1.05);
+  const midY = out.height * (id === 'crown_oak' ? 0.62 : 0.45);
+  // 橡树特写避开 0.38H 的低位分叉接缝，对准正常圆柱主干段，避免把 UV 接缝拍成“拉丝”。
+  trunkCam.position.set(id === 'crown_oak' ? 0.72 : 0.55, midY + 0.18, id === 'crown_oak' ? 1.25 : 1.05);
   trunkCam.lookAt(0, midY, 0);
   trunkCap.textContent = `${Arche.config[id]?.label || id} · 树皮/叶痕特写 · LOD0`;
 }
