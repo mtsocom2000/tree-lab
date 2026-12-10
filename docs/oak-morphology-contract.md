@@ -4,7 +4,7 @@
 > 状态：设计契约，不是植物学定律，也不是当前实现的完成报告。
 > 适用：`crown_oak` / *Quercus robur* 的骨架阶段。
 > 参考：`reference/Quercus_robur-oak-branch-reference.jpg`、`docs/oak-branch-morphology-study.md`、`docs/oak-skeleton-measurements.md`。
-> 当前被测版本：V47b；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
+> 当前被测版本：V47c；默认 `?oakskeleton=1&skeleton=1`；open 变体加 `&oakform=open`，seed 7。
 
 ## 0. 为什么要这份契约
 
@@ -1006,7 +1006,26 @@ V47b 针对俯视蜘蛛腿和叶簇鸡毛掸子：
 - 叶簇鸡毛掸子感有所减弱，但没有彻底变成连续冠层；
 - 树皮 UV 拉丝仍未修，仍是已知债。
 
-## 31. 结论
+## 31. V47c 树皮 UV 近景修正
+
+V47c 只改树皮纹理，不动骨架和树冠：
+
+- 去掉贯穿整张 512×512 贴图的连续纵向纤维；
+- 改成 420 段短纤维（12–54 px）；
+- 加 180 条横向裂纹打断纵向线；
+- 避免管状 UV 把连续纵线读成“纵向拉丝”。
+
+结果：
+
+- 右下树皮特写里，长条纵向拉丝明显减少；
+- 仍保留纵向树皮纹理和短横裂纹；
+- 树冠 tri 和轮廓不变。
+
+截图：
+
+![V47c bark](superpowers/screenshots/oak-v47c-open-leaf.png)
+
+## 32. 结论
 
 V17 不是“树干太细、枝太少”：
 
@@ -1022,7 +1041,7 @@ V17 不是“树干太细、枝太少”：
 4. **冠顶仍有 V 形开口**；
 5. **左右视觉重量仍偏左**，虽然数量已 2+2。
 
-## 32. 验收顺序
+## 33. 验收顺序
 
 ```text
 A. 数值契约
@@ -1036,7 +1055,7 @@ C. 才允许接叶卡
 
 未通过 A、B 前，不接叶卡、不做 LOD。
 
-## 33. 依据
+## 34. 依据
 
 - 参考图：`reference/Quercus_robur-oak-branch-reference.jpg`
 - 实拍与图鉴研究：`docs/oak-branch-morphology-study.md`
