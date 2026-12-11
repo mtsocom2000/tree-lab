@@ -132,7 +132,7 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=206"></script>
+<script src="./lib/tree-crown.js?v=212"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=128"></script>
 <script src="./vendor/materials.js"></script>
@@ -385,7 +385,7 @@ function updateBranchInset(id, variant) {
       const barkMesh = new THREE.Mesh(part.bark, oakBarkMat);
       barkMesh.frustumCulled = false;
       barkMesh.userData.sharedMat = true;
-      const leafMesh = new THREE.Mesh(part.leaf, mats.oaksprig);
+      const leafMesh = new THREE.Mesh(part.leaf, mats.oakleaf);
       leafMesh.frustumCulled = false;
       leafMesh.userData.sharedMat = true;
       branchGroup.add(barkMesh, leafMesh);
@@ -1119,7 +1119,8 @@ function load(id, variant) {
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
-  const leafMat = id === 'crown_oak' ? mats.oaksprig
+  const leafMat = id === 'crown_oak'
+    ? (out.leafMaterial === 'oakleaf' ? mats.oakleaf : mats.oaksprig)
     : id === 'crown_camphor' ? mats.crownleaf
     : id === 'bamboo' ? mats.bamboo
     : id === 'spruce' ? mats.spruce

@@ -47,6 +47,7 @@ describe('橡树 TreeIR 渲染接入', () => {
     expect(out.branchPart.bark.attributes.position.count).toBeGreaterThan(0);
     expect(out.branchPart.leaf.attributes.position.count).toBeGreaterThan(0);
     expect(out.branchPart.leaf.attributes.uv.count).toBe(out.branchPart.leaf.attributes.position.count);
+    expect(out.leafMaterial).toBe('oakleaf');
   });
 
   it('同一 seed 的骨架渲染稳定，且不依赖 Math.random', () => {

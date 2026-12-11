@@ -1231,3 +1231,34 @@ C. 才允许接叶卡
 ![V50 real branch inset](superpowers/screenshots/oak-v50-real-branch-inset.png)
 
 当前只覆盖橡树新骨架；云杉、白桦、垂柳、松、榕、棕榈仍走旧的 `BRANCH_CFG` 合成特写，后续需要各自输出 branch part。
+
+
+## 37. L0 单片叶 + 叶柄（方案 2 原型）
+
+分支：`feat/oak-l0-single-leaf`。
+
+- 橡树新骨架 L0 不再用 `oakSprigTex` 多叶簇卡，改为 `oakLeafTex` 单片叶；
+- 每片叶的叶基由叶柄接到实际枝节点；
+- 叶柄同时写入 `barkB` 和 `branchPart.bark`，特写里能看到连接；
+- `leafMaterial: 'oakleaf'`，页面和特写都切到 `mats.oakleaf`；
+- 单片叶尺寸暂定 `0.006H × 0.006H`，叶柄半径 `0.0017H`。
+
+当前 seed7 实测（仅骨架带叶）：
+
+| 项目 | 数值 |
+|---|---:|
+| 树皮 tri | 59,716 |
+| 叶 tri | 16,106 |
+| 总 tri | 75,822 |
+| 叶卡类型 | 单片叶 + 叶柄 |
+
+截图：
+
+![V50 single leaf](superpowers/screenshots/oak-v50-single-leaf.png)
+
+结论：
+
+- 连接结构已经从“叶簇卡悬浮”改为“叶基 + 叶柄 + 枝节点”；
+- 单片叶比原叶簇卡更小、更细碎，当前树冠偏稀、偏暗；
+- 叶柄带来约 4 万 tri 的树皮增量，下一步要压低叶柄面数或减少叶数；
+- 这是方案 2 的原型，不是最终叶阶段验收。
