@@ -132,9 +132,9 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=212"></script>
+<script src="./lib/tree-crown.js?v=215"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
-<script src="./lib/tree-textures.js?v=128"></script>
+<script src="./lib/tree-textures.js?v=215"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script type="module">
@@ -231,6 +231,24 @@ const mats = {
 };
 // 橡树叶卡在阴天/背光下容易读成黑块，提高一点自发光只作用于叶片。
 mats.oaksprig.emissiveIntensity = 0.90;
+// 单片叶 oakLeafTex 本身比 sprig 贴图更深；树体材质需要同档提亮，
+// 否则 L0 会从绿色直接掉成墨绿/黑团。
+mats.oakleaf.emissive.set(0x1a3512);
+mats.oakleaf.emissiveIntensity = 0.72;
+mats.oakleaf.roughness = 0.72;
+// oakLeafTex 自带绿色，树体再乘一次深色顶点色会变墨绿；
+// 树体和特写统一用贴图本色，只保留少量自发光补暗部。
+mats.oakleaf.vertexColors = false;
+mats.oakleaf.color.set(0x9fcf6a);
+// oakLeafTex 是为单片叶 inset 画的深色叶；树体改用 bright 版，
+// 避免 L0 单片叶在标准光照下整体读成墨绿/黑团。
+const oakleaftree = treeMat({
+  vertexColors: false, side: THREE.DoubleSide, alphaTest: 0.28,
+  map: tex.oakLeafBrightTex, color: new THREE.Color(0xffffff),
+}, 0.72);
+oakleaftree.emissive.set(0x172f10);
+oakleaftree.emissiveIntensity = 0.55;
+mats.oakleaftree = oakleaftree;
 
 // ---------------------------------------------------------------- 叶片特写 inset
 const leafCanvas = document.getElementById('leafC');
@@ -385,7 +403,7 @@ function updateBranchInset(id, variant) {
       const barkMesh = new THREE.Mesh(part.bark, oakBarkMat);
       barkMesh.frustumCulled = false;
       barkMesh.userData.sharedMat = true;
-      const leafMesh = new THREE.Mesh(part.leaf, mats.oakleaf);
+      const leafMesh = new THREE.Mesh(part.leaf, mats.oakleaftree);
       leafMesh.frustumCulled = false;
       leafMesh.userData.sharedMat = true;
       branchGroup.add(barkMesh, leafMesh);
@@ -1120,7 +1138,7 @@ function load(id, variant) {
   treeGroup.add(bark);
 
   const leafMat = id === 'crown_oak'
-    ? (out.leafMaterial === 'oakleaf' ? mats.oakleaf : mats.oaksprig)
+    ? (out.leafMaterial === 'oakleaf' ? mats.oakleaftree : mats.oaksprig)
     : id === 'crown_camphor' ? mats.crownleaf
     : id === 'bamboo' ? mats.bamboo
     : id === 'spruce' ? mats.spruce

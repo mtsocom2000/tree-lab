@@ -1241,7 +1241,7 @@ C. 才允许接叶卡
 - 每片叶的叶基由叶柄接到实际枝节点；
 - 叶柄同时写入 `barkB` 和 `branchPart.bark`，特写里能看到连接；
 - `leafMaterial: 'oakleaf'`，页面和特写都切到 `mats.oakleaf`；
-- 单片叶尺寸暂定 `0.006H × 0.006H`，叶柄半径 `0.0017H`。
+- 单片叶尺寸暂定 `0.006H × 0.006H`；叶柄半径 `0.00028H → 0.00020H`，否则 9k 根粗叶柄会在远景把树冠染成褐色。
 
 当前 seed7 实测（仅骨架带叶）：
 
@@ -1256,9 +1256,20 @@ C. 才允许接叶卡
 
 ![V50 single leaf](superpowers/screenshots/oak-v50-single-leaf.png)
 
+### 37.1 为什么变墨绿/棕褐
+
+- `oakLeafTex` 是给单片叶 inset 画的深绿贴图，和 `oakSprigTex`（`makeOakLeaf(true)` 亮绿版）不是同一套颜色；
+- `mats.oakleaf` 原先没有 `oaksprig` 的 `emissiveIntensity=0.90`；
+- 第一版叶柄半径 `0.0017H`（约 3 cm），9k 根深褐叶柄在远景直接压过小叶面积，树冠读成褐色；
+- 单片叶卡比叶簇卡小，alpha 覆盖下降，暗部背景占比更高。
+
+修复：树体改用 `oakLeafBrightTex` + `mats.oakleaftree`，叶柄缩到毫米级；`oakLeafTex` 只保留给单片叶 inset。
+
+![V50 single leaf green](superpowers/screenshots/oak-v50-single-leaf-green.png)
+
 结论：
 
 - 连接结构已经从“叶簇卡悬浮”改为“叶基 + 叶柄 + 枝节点”；
-- 单片叶比原叶簇卡更小、更细碎，当前树冠偏稀、偏暗；
+- 单片叶比原叶簇卡更小、更细碎，当前树冠偏稀；
 - 叶柄带来约 4 万 tri 的树皮增量，下一步要压低叶柄面数或减少叶数；
 - 这是方案 2 的原型，不是最终叶阶段验收。
