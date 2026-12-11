@@ -132,7 +132,7 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=215"></script>
+<script src="./lib/tree-crown.js?v=217"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=215"></script>
 <script src="./vendor/materials.js"></script>
@@ -300,7 +300,7 @@ branchControls.enableRotate = true;
 branchControls.rotateSpeed = 0.75;
 branchControls.zoomSpeed = 0.9;
 branchControls.panSpeed = 0.75;
-branchControls.minDistance = 0.12;
+branchControls.minDistance = 0.015;
 branchControls.maxDistance = 160;
 branchControls.target.set(0, 0, 0);
 const BRANCH_ON = params.get('branch') !== '0' && !SKELETON;
@@ -415,15 +415,18 @@ function updateBranchInset(id, variant) {
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       const radius = Math.max(size.x, size.y, size.z, 1);
-      const dist = radius * 1.18;
-      branchCam.near = 0.01;
+      const focus = part.focus ? new THREE.Vector3(part.focus.x, part.focus.y, part.focus.z) : null;
+      const target = focus || center;
+      // 有局部焦点时直接贴到一根带叶细枝；否则退回子树包围盒取景。
+      const dist = focus ? Math.max(0.32, actual.height * 0.014) : radius * 0.62;
+      branchCam.near = 0.006;
       branchCam.far = Math.max(16, dist * 5);
-      branchCam.position.set(center.x + dist * 0.75, center.y + radius * 0.20, center.z + dist);
-      branchControls.target.copy(center);
+      branchCam.position.set(target.x + dist * 0.75, target.y + dist * 0.30, target.z + dist);
+      branchControls.target.copy(target);
       branchControls.update();
-      branchCam.lookAt(center);
+      branchCam.lookAt(target);
       branchCam.updateProjectionMatrix();
-      branchCap.textContent = `橡树 · 真实分枝 ${part.axisId} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`;
+      branchCap.textContent = `橡树 · 真实分枝 ${part.axisId}${focus ? ' · 叶柄局部' : ''} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`;
       return;
     }
   }

@@ -1265,6 +1265,13 @@ C. 才允许接叶卡
 
 修复：树体改用 `oakLeafBrightTex` + `mats.oakleaftree`，叶柄缩到毫米级；`oakLeafTex` 只保留给单片叶 inset。
 
+### 37.2 特写初始镜头
+
+- `branchPart` 返回 `focus`（子树叶片锚点中位点），不再用整根主枝包围盒中心；
+- 初始相机距离 `max(0.32 m, 0.014H)`，H≈20 m 时约 0.28–0.32 m；
+- `OrbitControls.minDistance` 收到 0.015 m，仍可继续滚轮贴近叶柄；
+- 图注增加“叶柄局部”，明确当前视野不是整枝。
+
 ![V50 single leaf green](superpowers/screenshots/oak-v50-single-leaf-green.png)
 
 结论：
