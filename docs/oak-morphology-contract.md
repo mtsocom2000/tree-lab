@@ -1217,11 +1217,13 @@ C. 才允许接叶卡
 
 `index.html` 的 `updateBranchInset()` 不再对橡树使用 `BRANCH_CFG` 的固定 CatmullRom 样板枝。
 
-- `buildOakSkeleton` 结果返回 `branchFocus`，取一根低位主枝的真实节点；
-- 特写直接渲染整树 `bark` / `leaf` 几何；
-- 用 6 个世界空间 clipping plane 截取目标主枝周围约 2.9 m 的区域；
-- 材质从整树材质 clone，保留同贴图、法线、alphaTest 和 LOD0 外观；
-- 叶片与枝干来自同一份整树 geometry，不是重新随机生成的枝卡。
+- `buildOakSkeleton` 结果返回 `branchPart`：一根低位主枝及其全部后代；
+- 特写直接渲染该子树的 `bark` / `leaf` geometry，不再 clipping 整树；
+- 叶片顶点从整树 `leafB` 的对应区间逐字节复制，UV 按 2/3 顶点步长单独复制；
+- 枝基附带父轴连接段，避免悬空；
+- 材质、法线、alphaTest 和 LOD0 外观与整树一致。
+
+> 关键 bug：`copyRange` 不能用 position 数组下标直接复制 uv；position 是 3 分量、uv 是 2 分量，必须按 `from/3*2` 起算，否则 UV 会被截断，叶片在 alphaTest 下整片消失。
 
 截图：
 

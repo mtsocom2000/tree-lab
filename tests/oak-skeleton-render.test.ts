@@ -39,6 +39,16 @@ describe('橡树 TreeIR 渲染接入', () => {
     expect(Number.isFinite(out.branchFocus.z)).toBe(true);
   });
 
+  it('branch part contains real bark/leaf vertices with matching UVs', () => {
+    const out = A.build('crown_oak', 0, 7, 0, {
+      oakSkeleton: true, oakForm: 'open', oakLeaf: true, branchPart: true,
+    });
+    expect(out.branchPart).toBeTruthy();
+    expect(out.branchPart.bark.attributes.position.count).toBeGreaterThan(0);
+    expect(out.branchPart.leaf.attributes.position.count).toBeGreaterThan(0);
+    expect(out.branchPart.leaf.attributes.uv.count).toBe(out.branchPart.leaf.attributes.position.count);
+  });
+
   it('同一 seed 的骨架渲染稳定，且不依赖 Math.random', () => {
     const a = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });
     const b = A.build('crown_oak', 0, 7, 0, { oakSkeleton: true });
