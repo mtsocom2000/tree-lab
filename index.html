@@ -272,6 +272,19 @@ const branchSun = new THREE.DirectionalLight('#fff4d8', 1.15);
 branchSun.position.set(1.2, 2.2, 1.6);
 branchScene.add(branchSun);
 const branchCap = document.querySelector('#branchInset .cap');
+const branchControls = new OrbitControls(branchCam, branchCanvas);
+branchControls.enableDamping = true;
+branchControls.dampingFactor = 0.08;
+branchControls.screenSpacePanning = true;
+branchControls.enablePan = true;
+branchControls.enableZoom = true;
+branchControls.enableRotate = true;
+branchControls.rotateSpeed = 0.75;
+branchControls.zoomSpeed = 0.9;
+branchControls.panSpeed = 0.75;
+branchControls.minDistance = 0.12;
+branchControls.maxDistance = 160;
+branchControls.target.set(0, 0, 0);
 const BRANCH_ON = params.get('branch') !== '0' && !SKELETON;
 document.getElementById('branchInset').style.display = BRANCH_ON ? '' : 'none';
 
@@ -384,13 +397,15 @@ function updateBranchInset(id, variant) {
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       const radius = Math.max(size.x, size.y, size.z, 1);
-      const dist = radius * 2.0;
+      const dist = radius * 1.18;
       branchCam.near = 0.01;
       branchCam.far = Math.max(16, dist * 5);
       branchCam.position.set(center.x + dist * 0.75, center.y + radius * 0.20, center.z + dist);
+      branchControls.target.copy(center);
+      branchControls.update();
       branchCam.lookAt(center);
       branchCam.updateProjectionMatrix();
-      branchCap.textContent = `橡树 · 真实分枝 ${part.axisId} · LOD0`;
+      branchCap.textContent = `橡树 · 真实分枝 ${part.axisId} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`;
       return;
     }
   }
@@ -494,6 +509,8 @@ function updateBranchInset(id, variant) {
 
   if (id === 'crown_oak') branchCam.position.set(0.36, 0.20, cfg.dist);
   else branchCam.position.set(0, 0.16, cfg.dist);
+  branchControls.target.set(0, 0.04, 0);
+  branchControls.update();
   branchCam.lookAt(0, 0.04, 0);
   branchCap.textContent = `${cfg.label} · ${cfg.n === 1 ? '单片叶' : cfg.n + ' 个叶簇'} · LOD0`;
 }
@@ -1271,7 +1288,10 @@ function render() {
     quadRenderer.render(scene, quadCams[i]);
   });
   if (LEAF_ON) leafRenderer.render(leafScene, leafCam);
-  if (BRANCH_ON) branchRenderer.render(branchScene, branchCam);
+  if (BRANCH_ON) {
+    branchControls.update();
+    branchRenderer.render(branchScene, branchCam);
+  }
   trunkRenderer.render(trunkScene, trunkCam);
 }
 

@@ -1221,7 +1221,8 @@ C. 才允许接叶卡
 - 特写直接渲染该子树的 `bark` / `leaf` geometry，不再 clipping 整树；
 - 叶片顶点从整树 `leafB` 的对应区间逐字节复制，UV 按 2/3 顶点步长单独复制；
 - 枝基附带父轴连接段，避免悬空；
-- 材质、法线、alphaTest 和 LOD0 外观与整树一致。
+- 材质、法线、alphaTest 和 LOD0 外观与整树一致；
+- 特写用 `OrbitControls` 支持拖拽旋转、滚轮缩放、右键平移，初始相机按子树包围盒 fit。
 
 > 关键 bug：`copyRange` 不能用 position 数组下标直接复制 uv；position 是 3 分量、uv 是 2 分量，必须按 `from/3*2` 起算，否则 UV 会被截断，叶片在 alphaTest 下整片消失。
 
