@@ -191,12 +191,19 @@
 - 记录目标硬件和视口尺寸；
 - 把实测值写回本文件。
 
-### Task 4：导出 / 接入验收
+### Task 4：导出 / 接入验收（adapter/bridge 已接通）
 
 - 用 `tree-adapter` / `tree-scene-bridge` 构建一个最小场景；
 - 检查 `parts`、材质槽、实例变换、LOD 选择；
 - 确认不需要 tree-lab 预览页的特有全局变量；
 - 产出最小接入示例或测试，不只写文档。
+
+当前已通过 `tests/oak-bridge-integration.test.ts`：
+
+- `tree-adapter` 接受 `buildOptions` 并完成归一化；
+- `tree-scene-bridge` 接受同一份 `buildOptions`，按 variant/seed/lod 建 InstancedMesh；
+- 近相机命中 L0，远相机命中 L1/L2；
+- 实例矩阵全部有限。
 
 验收：
 

@@ -21,7 +21,9 @@ const instance = adapter.buildTreeInstance({
 });
 ```
 
-输出包含 `parts`（几何与 `bark` / `leaf` 材质槽）、`normHeight`、`sourceHeight`、`crownRatio`、`crownBaseRatio`、`rootDepthRatio`、`bounds`、`tri` 和 `materialSlots`。几何部件按实际最高点归一化到 `maxY = 1`；尺寸值描述树资产并用于实例缩放。
+输出包含 `parts`（几何与 `bark` / `leaf` 材质槽）、`normHeight`、`sourceHeight`、`crownRatio`、`crownBaseRatio`、`rootDepthRatio`、`bounds`、`tri` 和 `materialSlots`。
+
+可选 `buildOptions` 会原样转发给 builder；当前橡树新骨架用 `{ oakSkeleton: true, oakForm: 'open', oakLeaf: true }`。`tree-scene-bridge.attach()` 也接受同一个 `buildOptions`，并允许单个 tree descriptor 覆盖它。几何部件按实际最高点归一化到 `maxY = 1`；尺寸值描述树资产并用于实例缩放。
 
 材质由渲染调用方按材质槽提供。生成器不应隐式创建 WebGL 纹理或持有渲染器状态。相同 `(speciesId, variant, seed, lod)` 应稳定地产生一致几何。
 
