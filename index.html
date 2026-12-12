@@ -132,9 +132,9 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=222"></script>
+<script src="./lib/tree-crown.js?v=225"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
-<script src="./lib/tree-textures.js?v=215"></script>
+<script src="./lib/tree-textures.js?v=216"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script type="module">
@@ -223,6 +223,7 @@ const mats = {
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
   bamboo: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   crownleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }, 0.80),
+  camphorleaf: treeMat({ vertexColors: false, side: THREE.DoubleSide, alphaTest: 0.005, map: tex.camphorSingleLeafTex }, 0.78),
   oakleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.oakLeafTex }, 0.80),
   oaksprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }, 0.80),
   palm: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }, 0.78),
@@ -1128,7 +1129,7 @@ function clearRoot() {
 function load(id, variant) {
   if (KIND !== 'tree') return loadElement(id);
   clearRoot();
-  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { oakSkeleton: OAK_SKELETON, oakForm: OAK_FORM, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON });
+  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { oakSkeleton: OAK_SKELETON, oakForm: OAK_FORM, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON });
   const cfg = Arche.config[id];
   if (!SKELETON) updateLeafInset(id, variant);
   updateTrunkInset(id, variant);
@@ -1142,7 +1143,7 @@ function load(id, variant) {
 
   const leafMat = id === 'crown_oak'
     ? (out.leafMaterial === 'oakleaf' ? mats.oakleaftree : mats.oaksprig)
-    : id === 'crown_camphor' ? mats.crownleaf
+    : id === 'crown_camphor' ? (out.leafMaterial === 'camphorleaf' ? mats.camphorleaf : mats.crownleaf)
     : id === 'bamboo' ? mats.bamboo
     : id === 'spruce' ? mats.spruce
     : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
@@ -1154,6 +1155,7 @@ function load(id, variant) {
     const leaf = new THREE.Mesh(out.leaf, leafMat);
     leaf.castShadow = false;   // 叶卡自阴影 = 噪点；阴影由树干/内部代理承担
     leaf.receiveShadow = true;
+    if (id === 'crown_camphor') leaf.frustumCulled = false;
     if (id === 'crown_oak') {
       // alphaTest 叶卡必须配自定义深度材质，否则地面只会投出树干细线或方形黑块。
       leaf.castShadow = true;
@@ -1165,6 +1167,7 @@ function load(id, variant) {
       leaf.userData.ownedMaterial = depth;
     }
     treeGroup.add(leaf);
+
   }
 
   if (!SKELETON && out.willow) {

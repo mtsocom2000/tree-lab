@@ -59,7 +59,7 @@
 <script src="./lib/tree-skeleton.js"></script>
 <script src="./lib/tree-crown.js"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
-<script src="./lib/tree-textures.js?v=126"></script>
+<script src="./lib/tree-textures.js?v=217"></script>
 <script src="./lib/grove-layout.js"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -127,6 +127,7 @@ const mats = {
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
+  camphorleaf: new THREE.MeshLambertMaterial({ vertexColors: false, side: THREE.DoubleSide, alphaTest: 0.005, map: tex.camphorSingleLeafTex }),
   oakleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.oakLeafTex }),
   oaksprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }),
   birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }),
@@ -140,7 +141,7 @@ const oakLeafDepthMat = new THREE.MeshDepthMaterial({
 });
 const leafMatFor = (id, lod = 0) =>
   id === 'crown_oak' ? mats.oaksprig
-  : id === 'crown_camphor' ? mats.crownleaf
+  : id === 'crown_camphor' ? mats.camphorleaf
   : id === 'bamboo' ? mats.bamboo
   : id === 'spruce' ? mats.spruce
   : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
