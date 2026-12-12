@@ -1,19 +1,20 @@
 import { loadArchetypes } from './coverage-util.mjs';
 await import('../lib/tree-skeleton.js');
+await import('../lib/tree-camphor-skeleton.js');
 
 // 诊断：branchPart 的叶基 / 叶柄 / 小枝着生关系（纯 Node）。
 const A = await loadArchetypes();
+const species = process.argv.includes('--species')
+  ? process.argv[process.argv.indexOf('--species') + 1]
+  : 'crown_oak';
 const seeds = [1, 7, 13, 99];
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 const rows = seeds.map((seed) => {
-  const out = A.build('crown_oak', 0, seed, 0, {
-    oakSkeleton: true,
-    oakForm: 'open',
-    oakLeaf: true,
-    branchPart: true,
-  });
+  const out = species === 'crown_camphor'
+    ? A.build(species, 0, seed, 0, { camphorSkeleton: true, camphorLeaf: true, branchPart: true })
+    : A.build(species, 0, seed, 0, { oakSkeleton: true, oakForm: 'open', oakLeaf: true, branchPart: true });
   const part = out.branchPart;
   const att = part && Array.isArray(part.attachments) ? part.attachments : [];
   const axisIds = new Set(part && Array.isArray(part.axisIds) ? part.axisIds : []);
@@ -47,6 +48,7 @@ const rows = seeds.map((seed) => {
   }
 
   return {
+    species,
     seed,
     attachments: att.length,
     leafTri,

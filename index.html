@@ -132,7 +132,7 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=225"></script>
+<script src="./lib/tree-crown.js?v=227"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=216"></script>
 <script src="./vendor/materials.js"></script>
@@ -428,6 +428,42 @@ function updateBranchInset(id, variant) {
       branchCam.lookAt(target);
       branchCam.updateProjectionMatrix();
       branchCap.textContent = `橡树 · 真实分枝 ${part.axisId}${focus ? ' · 叶柄局部' : ''} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`;
+      return;
+    }
+  }
+
+  if (CAMPHOR_SKELETON && id === 'crown_camphor') {
+    const actual = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0, {
+      camphorSkeleton: true, camphorLeaf: true, branchPart: true,
+    });
+    if (actual.branchPart && actual.branchPart.bark) {
+      const part = actual.branchPart;
+      const barkMesh = new THREE.Mesh(part.bark, barkMat);
+      barkMesh.frustumCulled = false;
+      barkMesh.userData.sharedMat = true;
+      const leafMesh = new THREE.Mesh(part.leaf, mats.camphorleaf);
+      leafMesh.frustumCulled = false;
+      leafMesh.userData.sharedMat = true;
+      branchGroup.add(barkMesh, leafMesh);
+      const box = new THREE.Box3();
+      for (const g of [part.bark, part.leaf]) {
+        g.computeBoundingBox();
+        if (g.boundingBox) box.union(g.boundingBox);
+      }
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const radius = Math.max(size.x, size.y, size.z, 1);
+      const focus = part.focus ? new THREE.Vector3(part.focus.x, part.focus.y, part.focus.z) : null;
+      const target = focus || center;
+      const dist = focus ? Math.max(0.55, actual.height * 0.03) : radius * 0.62;
+      branchCam.near = 0.006;
+      branchCam.far = Math.max(16, dist * 5);
+      branchCam.position.set(target.x + dist * 0.75, target.y + dist * 0.30, target.z + dist);
+      branchControls.target.copy(target);
+      branchControls.update();
+      branchCam.lookAt(target);
+      branchCam.updateProjectionMatrix();
+      branchCap.textContent = `香樟 · 真实分枝 ${part.axisId}${focus ? ' · 叶柄局部' : ''} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`;
       return;
     }
   }

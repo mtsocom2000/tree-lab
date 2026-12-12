@@ -217,7 +217,7 @@
 
 - 香樟新骨架 `camphorLeaf` 开始沿真实枝轴挂单片叶；
 - seed 7：H 16.0 m、冠径 9.9 m、总 tri 28,470（bark 21,906 + leaf 6,564）；
-- 当前树冠仍偏稀、偏暗，`branchPart` 近景尚未接。
+- 当前树冠仍偏稀、偏暗；`branchPart` 已接到 `camphor-1-1` 子树（seed 7 约 288 attachments），但近景视觉仍偏碎，需要继续修。
 
 只有 Task 1–4 通过后开始：
 

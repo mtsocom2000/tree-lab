@@ -35,4 +35,17 @@ describe('香樟 L0 单片叶原型', () => {
     expect(a.leaf.getAttribute('position').array).toEqual(b.leaf.getAttribute('position').array);
     expect(a.height).toBeCloseTo(b.height, 6);
   });
+
+  it('branchPart 输出真实子树、叶序着生和 attachment', () => {
+    const out = A.build('crown_camphor', 0, 7, 0, {
+      camphorSkeleton: true, camphorLeaf: true, branchPart: true,
+    });
+    expect(out.branchPart).toBeTruthy();
+    expect(out.branchPart.bark.attributes.position.count).toBeGreaterThan(0);
+    expect(out.branchPart.leaf.attributes.position.count).toBeGreaterThan(0);
+    expect(out.branchPart.attachments.length).toBeGreaterThan(0);
+    expect(out.branchPart.leaf.attributes.position.count / 3)
+      .toBe(out.branchPart.attachments.length * 2);
+    expect(out.branchPart.focus).toBeTruthy();
+  });
 });
