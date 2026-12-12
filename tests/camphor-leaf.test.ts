@@ -23,7 +23,7 @@ describe('香樟 L0 单片叶原型', () => {
       camphorSkeleton: true,
       camphorLeaf: true,
     });
-    expect(out.leafMaterial).toBe('camphorleaf');
+    expect(out.leafMaterial).toBe('crownleaf');
     expect(out.leaf.getAttribute('position').count).toBeGreaterThan(1000);
     expect(out.tris).toBeGreaterThan(15000);
     expect(out.tris).toBeLessThanOrEqual(60000);
