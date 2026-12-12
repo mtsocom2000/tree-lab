@@ -61,7 +61,7 @@
       "rootDepthRatio": 0.001,
       "maxTiltDeg": 4,
       "triByLod": {
-        "0": 20000,
+        "0": 50000,
         "1": 1200,
         "2": 200
       },
