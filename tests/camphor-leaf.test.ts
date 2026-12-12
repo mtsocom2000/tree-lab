@@ -36,6 +36,15 @@ describe('香樟 L0 单片叶原型', () => {
     expect(a.height).toBeCloseTo(b.height, 6);
   });
 
+  it('L1 代理在预算内，L2 仍是远景代理', () => {
+    const l1 = A.build('crown_camphor', 0, 7, 1, { camphorSkeleton: true, camphorLeaf: true });
+    expect(l1.tris).toBeGreaterThan(500);
+    expect(l1.tris).toBeLessThanOrEqual(2600);
+    expect(l1.leaf.getAttribute('position').count).toBeGreaterThan(0);
+    const l2 = A.build('crown_camphor', 0, 7, 2, { camphorSkeleton: true, camphorLeaf: true });
+    expect(l2.tris).toBeLessThanOrEqual(200);
+  });
+
   it('branchPart 输出真实子树、叶序着生和 attachment', () => {
     const out = A.build('crown_camphor', 0, 7, 0, {
       camphorSkeleton: true, camphorLeaf: true, branchPart: true,
