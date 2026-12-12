@@ -132,7 +132,7 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=229"></script>
+<script src="./lib/tree-crown.js?v=230"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=218"></script>
 <script src="./vendor/materials.js"></script>
@@ -456,7 +456,7 @@ function updateBranchInset(id, variant) {
       const radius = Math.max(size.x, size.y, size.z, 1);
       const focus = part.focus ? new THREE.Vector3(part.focus.x, part.focus.y, part.focus.z) : null;
       const target = focus || center;
-      const dist = focus ? Math.max(0.55, actual.height * 0.03) : radius * 0.62;
+      const dist = focus ? Math.max(0.55, actual.height * 0.04) : radius * 0.62;
       branchCam.near = 0.006;
       branchCam.far = Math.max(16, dist * 5);
       branchCam.position.set(target.x + dist * 0.75, target.y + dist * 0.30, target.z + dist);
