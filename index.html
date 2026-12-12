@@ -133,9 +133,9 @@
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
 <script src="./lib/tree-crown.js?v=222"></script>
-<script src="./lib/tree-archetypes.js?v=191"></script>
+<script src="./lib/tree-archetypes.js?v=206"></script>
 <script src="./lib/tree-branch-focus.js?v=1"></script>
-<script src="./lib/tree-textures.js?v=216"></script>
+<script src="./lib/tree-textures.js?v=218"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script type="module">
@@ -218,7 +218,7 @@ const mats = {
   banyan: treeMat({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }, 0.82),
   willowLeaf: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   pine: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }, 0.86),
-  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.spruceSprigTex }, 0.86),
+  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, map: tex.spruceSprigTex }, 0.86),
   // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
   sprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }, 0.82),
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
