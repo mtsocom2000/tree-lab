@@ -12,6 +12,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "audit:coverage": "node scripts/audit-coverage.mjs",
+    "audit:branch": "node scripts/audit-branch-connection.mjs",
+    "audit:scene": "node scripts/audit-scene.mjs",
     "gate:oak": "node scripts/oak-gate.mjs",
     "budget:oak": "node scripts/oak-budget.mjs"
   },

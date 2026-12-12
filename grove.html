@@ -56,6 +56,7 @@
 </script>
 <script src="./lib/tree-prng.js"></script>
 <script src="./lib/tree-primitives.js"></script>
+<script src="./lib/tree-skeleton.js"></script>
 <script src="./lib/tree-crown.js"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
 <script src="./lib/tree-textures.js?v=126"></script>
@@ -68,7 +69,13 @@ const params = new URLSearchParams(location.search);
 const Arche = window.DioramaArchetypes.create(THREE);
 
 // ---------------------------------------------------------------- 种子
-const LOD_ON = params.get('lod') !== '0';
+const OAK_SKELETON = params.get('oakskeleton') === '1';
+const OAK_FORM = params.get('oakform') === 'open' ? 'open' : params.get('oakform') === 'forked' ? 'forked' : 'monopodial';
+const LOD_MODE = params.get('lod');
+const FIXED_LOD = LOD_MODE === '0' || LOD_MODE === '1' || LOD_MODE === '2'
+  ? Number(LOD_MODE)
+  : null;
+const LOD_ON = FIXED_LOD === null && params.get('lod') !== '0';
 const rawSeed = params.get('seed');
 const SEED = rawSeed === 'random' ? (Math.random() * 0x100000000) >>> 0
   : rawSeed ? (Number(rawSeed) >>> 0) : 20261105;
@@ -235,7 +242,7 @@ const seedInput = document.getElementById('seed');
 const species = SPECIES_ORDER.includes(params.get('species')) ? params.get('species') : 'spruce';
 const isBamboo = species === 'bamboo';
 // 毛竹是散生竹，默认按“竹林”给：多丛、小地块
-const COUNT = Math.max(4, Math.min(64, Number(params.get('count')) || (isBamboo ? 48 : 24)));
+const COUNT = Math.max(1, Math.min(64, Number(params.get('count')) || (isBamboo ? 48 : 24)));
 const cfg0 = Arche.config[species];
 const crownDia0 = (cfg0.dimensions.crownDiameterRange[0] + cfg0.dimensions.crownDiameterRange[1]) / 2;
 const factor0 = SPACING[species] ?? 0.8;
@@ -278,7 +285,9 @@ function placeTrees(cfg, count, patch, rnd) {
 }
 
 function makeTree(t, i, variant, lod) {
-  const out = Arche.build(species, variant, hash32(`${SEED}:${species}:${variant}:${i}`), lod);
+  const out = Arche.build(species, variant, hash32(`${SEED}:${species}:${variant}:${i}`), lod, {
+    oakSkeleton: OAK_SKELETON, oakForm: OAK_FORM, oakLeaf: true,
+  });
   const g = new THREE.Group();
   const bark = new THREE.Mesh(out.bark, species === 'crown_oak' ? oakBarkMat : species === 'bamboo' ? barkBambooMat : species === 'crown_birch' ? barkBirchMat : species === 'areca_palm' ? barkArecaMat : species === 'palm' ? barkPalmMat : barkMat);
   bark.castShadow = true; bark.receiveShadow = true;
@@ -307,13 +316,17 @@ function makeTree(t, i, variant, lod) {
   g.position.set(t.x, 0, t.z);
   g.rotation.y = t.rot;
   g.scale.setScalar(t.scale);
-  g.userData = { t, i, variant, lod, tris: out.tris || 0 };
+  const leafTri = out.leaf && out.leaf.getAttribute('position')
+    ? out.leaf.getAttribute('position').count / 3 : 0;
+  const barkTri = out.bark && out.bark.getAttribute('position')
+    ? out.bark.getAttribute('position').count / 3 : 0;
+  g.userData = { t, i, variant, lod, tris: out.tris || 0, leafTri, barkTri };
   return { g, tris: out.tris || 0 };
 }
 
 /** 初始取景后，把远处一半换成 L1 代理；竹子 L1 减节数/枝层，其他树种走 legacy proxy。 */
 function refreshLod() {
-  if (!LOD_ON) return;
+  if (!LOD_ON || FIXED_LOD !== null) return;
   const camDist = camera.position.distanceTo(controls.target);
   const threshold = camDist * 0.60;
   let changed = false;
@@ -342,6 +355,53 @@ function refreshLod() {
   }
 }
 
+let fps = 0;
+let frameCount = 0;
+let fpsWindowStart = performance.now();
+function tickFps() {
+  frameCount++;
+  const now = performance.now();
+  if (now - fpsWindowStart >= 1000) {
+    fps = Math.round((frameCount * 1000) / (now - fpsWindowStart));
+    frameCount = 0;
+    fpsWindowStart = now;
+  }
+}
+
+function groveStats() {
+  const by = { 0: 0, 1: 0, 2: 0 };
+  let leafTri = 0;
+  let barkTri = 0;
+  let total = 0;
+  for (const g of grove.children) {
+    const u = g.userData || {};
+    by[u.lod || 0] = (by[u.lod || 0] || 0) + 1;
+    leafTri += u.leafTri || 0;
+    barkTri += u.barkTri || 0;
+    total += u.tris || 0;
+  }
+  const px = Math.max(1, innerWidth * innerHeight);
+  return {
+    species,
+    seed: SEED,
+    requestedLod: FIXED_LOD,
+    autoLod: LOD_ON,
+    trees: grove.children.length,
+    lodCounts: by,
+    barkTri,
+    leafTri,
+    totalTri: total,
+    drawCalls: renderer.info.render.calls,
+    renderTriangles: renderer.info.render.triangles,
+    textures: renderer.info.memory.textures,
+    fps,
+    viewport: [innerWidth, innerHeight],
+    // 代理指标：叶片三角数 / 屏幕像素；不是 GPU overdraw，只用于同机位比较。
+    leafTriPerPixel: +(leafTri / px).toFixed(6),
+  };
+}
+window.__groveStats = groveStats;
+
 function buildGrove() {
   clearGrove();
   const cfg = Arche.config[species];
@@ -351,7 +411,7 @@ function buildGrove() {
 
   trees.forEach((t, i) => {
     const variant = i % variants;
-    const item = makeTree(t, i, variant, 0);
+    const item = makeTree(t, i, variant, FIXED_LOD === null ? 0 : FIXED_LOD);
     grove.add(item.g);
     totalTris += item.tris;
   });
@@ -425,10 +485,11 @@ function frameGrove() {
 }
 frameGrove();
 renderer.setAnimationLoop(() => {
+  tickFps();
   controls.update();
   renderer.render(scene, camera);
 });
-window.__grove = { scene, grove, camera, controls, build: buildGrove, frame: frameGrove, seed: SEED, species };
+window.__grove = { scene, grove, camera, controls, build: buildGrove, frame: frameGrove, stats: groveStats, seed: SEED, species };
 frameGrove();
 refreshLod();
 window.__grove.box = lastFrame;

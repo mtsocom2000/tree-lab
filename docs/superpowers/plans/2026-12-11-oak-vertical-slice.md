@@ -152,7 +152,7 @@
 - 失败时给出 axis id 和坐标，不只给一个布尔值；
 - 不依赖浏览器或截图。
 
-### Task 3：场景级验收
+### Task 3：场景级验收（原型已跑通）
 
 - 扩展 `grove.html`，暴露 `window.__groveStats`：
   - `renderer.info.render.calls`
@@ -170,6 +170,16 @@
   - 叶片屏幕覆盖像素 / 视口像素；
   - 叶片 tri / 像素；
   - 记录基线，不把代理指标冒充真实 GPU overdraw。
+
+当前实测（`npm run audit:scene`，1600×1000，seed 7，`crown_oak` + `oakskeleton=1&oakform=open`）：
+
+| 株数 | L0 tri | L1 tri | L2 tri | draw calls |
+|---:|---:|---:|---:|---:|
+| 1 | 50,290 | 1,628 | 14 | 14 |
+| 8 | 364,788 | 13,746 | 112 | 48 |
+| 24 | 1,135,886 | 41,046 | 336 | 111 |
+
+结论：24 株 L0 已经超过 1.1M tri，橡树不能按 L0 铺量；必须依赖 L1/L2 或减少实例。FPS 在 headless SwiftShader 下为 0–2，不能当真实 GPU 帧率。
 
 验收：
 
