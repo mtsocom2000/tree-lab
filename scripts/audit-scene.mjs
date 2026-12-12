@@ -17,6 +17,7 @@ const species = arg('species', 'crown_oak');
 const seed = arg('seed', '7');
 const counts = arg('counts', '1,8,24').split(',').map(Number);
 const lods = arg('lods', '0,1,2').split(',').map(Number);
+const merge = arg('merge', '0') === '1';
 
 const puppeteer = loadPuppeteer();
 const browser = await puppeteer.launch({
@@ -37,6 +38,7 @@ for (const count of counts) {
       patch: count <= 1 ? '32' : count <= 8 ? '80' : '110',
       oakskeleton: '1',
       oakform: 'open',
+      merge: merge ? '1' : '0',
     });
     const errors = [];
     p.removeAllListeners('pageerror');

@@ -64,6 +64,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const params = new URLSearchParams(location.search);
 const Arche = window.DioramaArchetypes.create(THREE);
@@ -71,10 +72,11 @@ const Arche = window.DioramaArchetypes.create(THREE);
 // ---------------------------------------------------------------- 种子
 const OAK_SKELETON = params.get('oakskeleton') === '1';
 const OAK_FORM = params.get('oakform') === 'open' ? 'open' : params.get('oakform') === 'forked' ? 'forked' : 'monopodial';
+const MERGE_ON = params.get('merge') === '1';
 const LOD_MODE = params.get('lod');
 const FIXED_LOD = LOD_MODE === '0' || LOD_MODE === '1' || LOD_MODE === '2'
   ? Number(LOD_MODE)
-  : null;
+  : MERGE_ON ? 0 : null;
 const LOD_ON = FIXED_LOD === null && params.get('lod') !== '0';
 const rawSeed = params.get('seed');
 const SEED = rawSeed === 'random' ? (Math.random() * 0x100000000) >>> 0
@@ -132,6 +134,10 @@ const mats = {
   areca_palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }),
   palmblade: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
 };
+const oakLeafDepthMat = new THREE.MeshDepthMaterial({
+  depthPacking: THREE.RGBADepthPacking, map: mats.oaksprig.map,
+  alphaTest: mats.oaksprig.alphaTest, side: THREE.DoubleSide,
+});
 const leafMatFor = (id, lod = 0) =>
   id === 'crown_oak' ? mats.oaksprig
   : id === 'crown_camphor' ? mats.crownleaf
@@ -264,6 +270,9 @@ controls.update();
 const grove = new THREE.Group();
 scene.add(grove);
 let totalTris = 0;
+let treeCount = 0;
+let treeRecords = [];
+let mergedGroups = 0;
 
 function clearGrove() {
   for (const c of [...grove.children]) {
@@ -271,6 +280,9 @@ function clearGrove() {
     grove.remove(c);
   }
   totalTris = 0;
+  treeCount = 0;
+  treeRecords = [];
+  mergedGroups = 0;
 }
 
 /**
@@ -298,10 +310,7 @@ function makeTree(t, i, variant, lod) {
     leaf.receiveShadow = true;
     if (species === 'crown_oak') {
       leaf.castShadow = true;
-      leaf.customDepthMaterial = new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking, map: leafMat.map,
-        alphaTest: leafMat.alphaTest, side: THREE.DoubleSide,
-      });
+      leaf.customDepthMaterial = oakLeafDepthMat;
     }
     g.add(leaf);
   }
@@ -326,7 +335,7 @@ function makeTree(t, i, variant, lod) {
 
 /** 初始取景后，把远处一半换成 L1 代理；竹子 L1 减节数/枝层，其他树种走 legacy proxy。 */
 function refreshLod() {
-  if (!LOD_ON || FIXED_LOD !== null) return;
+  if (!LOD_ON || FIXED_LOD !== null || MERGE_ON) return;
   const camDist = camera.position.distanceTo(controls.target);
   const threshold = camDist * 0.60;
   let changed = false;
@@ -373,8 +382,7 @@ function groveStats() {
   let leafTri = 0;
   let barkTri = 0;
   let total = 0;
-  for (const g of grove.children) {
-    const u = g.userData || {};
+  for (const u of treeRecords) {
     by[u.lod || 0] = (by[u.lod || 0] || 0) + 1;
     leafTri += u.leafTri || 0;
     barkTri += u.barkTri || 0;
@@ -386,7 +394,9 @@ function groveStats() {
     seed: SEED,
     requestedLod: FIXED_LOD,
     autoLod: LOD_ON,
-    trees: grove.children.length,
+    merged: MERGE_ON,
+    mergeGroups: mergedGroups,
+    trees: treeCount,
     lodCounts: by,
     barkTri,
     leafTri,
@@ -402,6 +412,53 @@ function groveStats() {
 }
 window.__groveStats = groveStats;
 
+function mergeGrove() {
+  grove.updateMatrixWorld(true);
+  const buckets = new Map();
+  for (const g of grove.children) {
+    g.traverse((o) => {
+      if (!o.isMesh || !o.geometry || !o.material) return;
+      const key = `${o.material.uuid}|${o.customDepthMaterial ? o.customDepthMaterial.uuid : ''}`;
+      let b = buckets.get(key);
+      if (!b) {
+        b = {
+          material: o.material,
+          customDepthMaterial: o.customDepthMaterial || null,
+          castShadow: !!o.castShadow,
+          receiveShadow: !!o.receiveShadow,
+          geoms: [],
+        };
+        buckets.set(key, b);
+      }
+      let geom = o.geometry.clone();
+      if (geom.index) geom = geom.toNonIndexed();
+      geom.applyMatrix4(o.matrixWorld);
+      b.geoms.push(geom);
+      b.castShadow = b.castShadow || !!o.castShadow;
+      b.receiveShadow = b.receiveShadow || !!o.receiveShadow;
+    });
+  }
+
+  for (const c of [...grove.children]) {
+    c.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    grove.remove(c);
+  }
+
+  mergedGroups = 0;
+  for (const b of buckets.values()) {
+    if (!b.geoms.length) continue;
+    const merged = mergeGeometries(b.geoms, false);
+    for (const g of b.geoms) g.dispose();
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, b.material);
+    mesh.castShadow = b.castShadow;
+    mesh.receiveShadow = b.receiveShadow;
+    if (b.customDepthMaterial) mesh.customDepthMaterial = b.customDepthMaterial;
+    grove.add(mesh);
+    mergedGroups++;
+  }
+}
+
 function buildGrove() {
   clearGrove();
   const cfg = Arche.config[species];
@@ -409,18 +466,27 @@ function buildGrove() {
   const { trees, spacing } = placeTrees(cfg, COUNT, PATCH, rnd);
   const variants = Math.max(1, cfg.variants || 3);
 
+  treeCount = trees.length;
   trees.forEach((t, i) => {
     const variant = i % variants;
-    const item = makeTree(t, i, variant, FIXED_LOD === null ? 0 : FIXED_LOD);
+    const lod = FIXED_LOD === null ? 0 : FIXED_LOD;
+    const item = makeTree(t, i, variant, lod);
+    treeRecords.push({
+      lod,
+      tris: item.tris,
+      leafTri: item.g.userData.leafTri,
+      barkTri: item.g.userData.barkTri,
+    });
     grove.add(item.g);
     totalTris += item.tris;
   });
+  if (MERGE_ON) mergeGrove();
 
   document.getElementById('stats').textContent = [
     `${cfg.label} · seed ${SEED}`,
     `树 ${trees.length} / ${COUNT} 棵 · 地块 ${PATCH} × ${PATCH} m`,
     `冠径均值 ${((cfg.dimensions.crownDiameterRange[0] + cfg.dimensions.crownDiameterRange[1]) / 2).toFixed(1)} m · 基准间距 ${spacing.toFixed(1)} m`,
-    `tris ${Math.round(totalTris).toLocaleString()}`,
+    `tris ${Math.round(totalTris).toLocaleString()}${MERGE_ON ? ` · merge ${mergedGroups} groups` : ''}`,
   ].join('\n');
 }
 
