@@ -131,12 +131,20 @@
 - `branchPart` 仍为单叶 + 叶柄；
 - 测试和 `tsc` 通过。
 
-### Task 2：branchPart 连接元数据与审计
+### Task 2：branchPart 连接元数据与审计（已完成原型）
 
 - 在 `lib/tree-crown.js` 生成 `branchPart.attachments`；
 - 新建 `scripts/audit-branch-connection.mjs`，纯 Node 输出 JSON；
 - 新增 `tests/oak-branch-connection.test.ts`，检查上述 6 条；
 - 在页面特写图注中显示 `attachment` 数量与失败数（或只在 HUD 显示 PASS）。
+
+当前实测（`node scripts/audit-branch-connection.mjs`）：
+
+- seed 1：1,736 片叶，1,736 个 attachment，PASS
+- seed 7：1,544 片叶，1,544 个 attachment，PASS
+- seed 13：2,045 片叶，PASS
+- seed 99：2,162 片叶，PASS
+- `maxBaseGap = 0`，`maxStartGap = 0`
 
 验收：
 

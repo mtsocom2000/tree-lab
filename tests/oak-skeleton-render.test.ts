@@ -49,6 +49,20 @@ describe('橡树 TreeIR 渲染接入', () => {
     expect(out.branchPart.leaf.attributes.uv.count).toBe(out.branchPart.leaf.attributes.position.count);
     expect(out.branchPart.focus).toBeTruthy();
     expect(out.leafMaterial).toBe('oaksprig');
+
+    const att = out.branchPart.attachments;
+    expect(Array.isArray(att)).toBe(true);
+    expect(att.length).toBeGreaterThan(100);
+    expect(out.branchPart.axisIds).toContain(att[0].axisId);
+    expect(att.length * 2).toBe(out.branchPart.leaf.attributes.position.count / 3);
+    for (const a of att.slice(0, 80)) {
+      expect(a.petioleEnd.x).toBeCloseTo(a.leafBase.x, 8);
+      expect(a.petioleEnd.y).toBeCloseTo(a.leafBase.y, 8);
+      expect(a.petioleEnd.z).toBeCloseTo(a.leafBase.z, 8);
+      expect(a.petioleStart.x).toBeCloseTo(a.surface.x, 8);
+      expect(a.petioleStart.y).toBeCloseTo(a.surface.y, 8);
+      expect(a.petioleStart.z).toBeCloseTo(a.surface.z, 8);
+    }
   });
 
   it('同一 seed 的骨架渲染稳定，且不依赖 Math.random', () => {
