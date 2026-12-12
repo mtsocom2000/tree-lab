@@ -132,9 +132,9 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=227"></script>
+<script src="./lib/tree-crown.js?v=229"></script>
 <script src="./lib/tree-archetypes.js?v=190"></script>
-<script src="./lib/tree-textures.js?v=216"></script>
+<script src="./lib/tree-textures.js?v=218"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script type="module">
@@ -223,7 +223,7 @@ const mats = {
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
   bamboo: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   crownleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }, 0.80),
-  camphorleaf: treeMat({ vertexColors: false, side: THREE.DoubleSide, alphaTest: 0.005, map: tex.camphorSingleLeafTex }, 0.78),
+  camphorleaf: treeMat({ vertexColors: false, side: THREE.DoubleSide, alphaTest: 0.005, map: tex.camphorSingleLeafTex, color: new THREE.Color(0x9fcf72) }, 0.78),
   oakleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.oakLeafTex }, 0.80),
   oaksprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }, 0.80),
   palm: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }, 0.78),
@@ -232,6 +232,7 @@ const mats = {
 };
 // 橡树叶卡在阴天/背光下容易读成黑块，提高一点自发光只作用于叶片。
 mats.oaksprig.emissiveIntensity = 0.90;
+mats.camphorleaf.emissiveIntensity = 0.45;
 // 单片叶 oakLeafTex 本身比 sprig 贴图更深；树体材质需要同档提亮，
 // 否则 L0 会从绿色直接掉成墨绿/黑团。
 mats.oakleaf.emissive.set(0x1a3512);
