@@ -45,6 +45,21 @@ describe('枝叶特写焦点', () => {
     }
   });
 
+  it('橡树 branchPart 存在时从语义子树裁特写，而不是整树 patch', () => {
+    const out = A.build('crown_oak', 0, 7, 0, {
+      oakSkeleton: true, oakForm: 'open', oakLeaf: true, branchPart: true,
+    });
+    const focus = BranchFocus.find(out);
+    expect(focus.source).toBe('branch-part');
+    const patch = BranchFocus.extract(THREE, out, focus, 0.9);
+    expect(patch.bark.getAttribute('position').count).toBeGreaterThan(0);
+    expect(patch.leaf.getAttribute('position').count).toBeGreaterThan(0);
+    expect(patch.bark.getAttribute('position').count)
+      .toBeLessThanOrEqual(out.branchPart.bark.getAttribute('position').count);
+    expect(patch.leaf.getAttribute('position').count)
+      .toBeLessThanOrEqual(out.branchPart.leaf.getAttribute('position').count);
+  });
+
   it('云杉优先选择靠近枝干的真实叶片位置', () => {
     const spruce = A.build('spruce', 0, 20261105, 0);
     const focus = BranchFocus.find(spruce);
