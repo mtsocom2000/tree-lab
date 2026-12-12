@@ -22,17 +22,22 @@ const rows = seeds.map((seed) => {
   let maxBaseGap = 0;
   let maxStartGap = 0;
   let maxPetiole = 0;
+  let maxSurfaceRadiusGap = 0;
 
   for (let i = 0; i < att.length; i++) {
     const a = att[i];
     const baseGap = dist(a.petioleEnd, a.leafBase);
     const startGap = dist(a.petioleStart, a.surface);
     const petiole = dist(a.petioleStart, a.petioleEnd);
+    const surfR = dist(a.surface, a.axisPoint);
+    const radiusGap = Math.abs(surfR - a.surfaceRadius);
+    maxSurfaceRadiusGap = Math.max(maxSurfaceRadiusGap, radiusGap);
     maxBaseGap = Math.max(maxBaseGap, baseGap);
     maxStartGap = Math.max(maxStartGap, startGap);
     maxPetiole = Math.max(maxPetiole, petiole);
     if (!axisIds.has(a.axisId)) failures.push({ i, type: 'axis-not-in-part', axisId: a.axisId });
     if (baseGap > 1e-6) failures.push({ i, type: 'petiole-end-gap', gap: baseGap });
+    if (radiusGap > 1e-6) failures.push({ i, type: 'surface-radius-gap', gap: radiusGap });
     if (startGap > 1e-6) failures.push({ i, type: 'petiole-start-gap', gap: startGap });
     if (!(petiole > 0) || petiole > 1.0) failures.push({ i, type: 'petiole-length', value: petiole });
   }
@@ -48,6 +53,7 @@ const rows = seeds.map((seed) => {
     barkTri: part ? part.bark.attributes.position.count / 3 : 0,
     maxBaseGap: +maxBaseGap.toFixed(9),
     maxStartGap: +maxStartGap.toFixed(9),
+    maxSurfaceRadiusGap: +maxSurfaceRadiusGap.toFixed(9),
     maxPetiole: +maxPetiole.toFixed(4),
     failures,
     pass: failures.length === 0,
