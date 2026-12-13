@@ -36,12 +36,9 @@
     #main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     #rail { display: none; }
   }
-  /* 矮屏：细节卡缩宽而不压扁比例，保证三块特写 + 读数都能放下 */
+  /* 矮屏：三块细节卡保持同一尺寸，不各自缩宽 */
   @media (max-height: 840px) {
     #rail { padding: 8px; gap: 8px; }
-    #rail #branchInset { width: 82%; align-self: center; }
-    #rail #leafInset { width: 67%; align-self: center; }
-    #rail #trunkInset { width: 74%; align-self: center; }
     #rail #panel { font-size: 12px; line-height: 1.5; padding: 10px 12px; }
   }
   #orbit canvas, #quad canvas { display: block; }
@@ -49,19 +46,44 @@
   /* 叶片特写 inset：只展示一片 0.4 m sprig 卡，近距离看 alphaTest 叶片 */
   /* 细节卡：不再是浮在主视口上的 overlay，而是右侧细节栏里的三块固定画布 */
   #leafInset, #branchInset, #trunkInset {
-    position: relative; width: 100%; flex: 0 0 auto;
+    position: relative; width: 100%; flex: 0 0 auto; aspect-ratio: 460 / 330;
     background: #202823; border: 1px solid #4a554b; border-radius: 4px;
     box-shadow: 0 1px 4px rgba(20,30,20,.10); overflow: hidden;
+    cursor: zoom-in;
   }
-  #branchInset { aspect-ratio: 460 / 330; }
-  #branchInset.big {
-    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: min(92vw, 1100px); height: min(78vh, 760px); aspect-ratio: auto;
-    z-index: 9999; box-shadow: 0 18px 60px rgba(0,0,0,.35);
+  #leafInset canvas, #branchInset canvas, #trunkInset canvas {
+    display: block; width: 100%; height: 100%; opacity: 0; pointer-events: none;
   }
-  #branchInset.big canvas { width: 100%; height: 100%; }
-  #leafInset, #trunkInset { aspect-ratio: 300 / 240; }
-  #leafInset canvas, #branchInset canvas, #trunkInset canvas { display: block; width: 100%; height: 100%; }
+  #leafInset .thumb, #branchInset .thumb, #trunkInset .thumb {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; pointer-events: none; display: none;
+  }
+  #detailOverlay {
+    position: fixed; inset: 0; z-index: 9998; display: flex;
+    align-items: center; justify-content: center; padding: 24px;
+    background: rgba(12, 18, 15, .62); backdrop-filter: blur(3px);
+  }
+  #detailOverlay[hidden] { display: none; }
+  #detailStage {
+    width: min(92vw, 1100px); height: min(78vh, 760px);
+    display: flex; align-items: stretch; justify-content: stretch;
+  }
+  #detailStage > #leafInset, #detailStage > #branchInset, #detailStage > #trunkInset {
+    width: 100%; height: 100%; aspect-ratio: auto; cursor: default;
+    box-shadow: 0 18px 60px rgba(0,0,0,.35);
+  }
+  #detailStage > #leafInset canvas, #detailStage > #branchInset canvas, #detailStage > #trunkInset canvas {
+    opacity: 1; pointer-events: auto;
+  }
+  #detailStage > #leafInset .thumb, #detailStage > #branchInset .thumb, #detailStage > #trunkInset .thumb {
+    display: none;
+  }
+  #detailClose {
+    position: fixed; top: 16px; right: 20px; z-index: 9999;
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(20, 28, 23, .82); color: #eef3ea; font-size: 24px; line-height: 1;
+    cursor: pointer;
+  }
   #leafInset .cap, #branchInset .cap, #trunkInset .cap {
     position: absolute; left: 8px; bottom: 6px; max-width: calc(100% - 16px);
     font-size: 11px; line-height: 1.35; color: #e6ece3;
@@ -119,11 +141,27 @@
     <div id="hint">左键拖拽旋转 · 滚轮缩放 · 中键拖拽平移</div>
   </div>
   <aside id="rail">
-    <div id="branchInset"><canvas id="branchC" width="460" height="330"></canvas><div class="cap">枝叶特写 · 单枝 · LOD0</div></div>
-    <div id="leafInset"><canvas id="leafC" width="300" height="240"></canvas><div class="cap">叶片特写 · 0.4 m sprig 卡 · LOD0</div></div>
-    <div id="trunkInset"><canvas id="trunkC" width="300" height="240"></canvas><div class="cap">枝干细节 · 树皮/叶痕 · LOD0</div></div>
+    <div id="branchInset" role="button" tabindex="0" aria-label="放大枝叶特写">
+      <canvas id="branchC" width="460" height="330"></canvas>
+      <img class="thumb" alt="">
+      <div class="cap">枝叶特写 · 单枝 · LOD0</div>
+    </div>
+    <div id="leafInset" role="button" tabindex="0" aria-label="放大叶片特写">
+      <canvas id="leafC" width="300" height="240"></canvas>
+      <img class="thumb" alt="">
+      <div class="cap">叶片特写 · 0.4 m sprig 卡 · LOD0</div>
+    </div>
+    <div id="trunkInset" role="button" tabindex="0" aria-label="放大枝干细节">
+      <canvas id="trunkC" width="300" height="240"></canvas>
+      <img class="thumb" alt="">
+      <div class="cap">枝干细节 · 树皮/叶痕 · LOD0</div>
+    </div>
     <div id="panel"></div>
   </aside>
+</div>
+<div id="detailOverlay" hidden>
+  <div id="detailStage"></div>
+  <button id="detailClose" type="button" aria-label="关闭大图">×</button>
 </div>
 
 <script type="importmap">
@@ -310,17 +348,6 @@ branchControls.enableRotate = true;
 branchControls.rotateSpeed = 0.75;
 branchControls.zoomSpeed = 0.9;
 branchControls.panSpeed = 0.75;
-const BRANCH_BIG = params.get('branchbig') === '1';
-if (BRANCH_BIG) document.getElementById('branchInset').classList.add('big');
-function sizeBranchRenderer() {
-  const el = document.getElementById('branchInset');
-  const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
-  branchRenderer.setSize(w, h, false);
-  branchCam.aspect = w / h;
-  branchCam.updateProjectionMatrix();
-}
-sizeBranchRenderer();
-addEventListener('resize', sizeBranchRenderer);
 branchControls.minDistance = 0.015;
 branchControls.maxDistance = 160;
 branchControls.target.set(0, 0, 0);
@@ -344,6 +371,22 @@ const trunkSun = new THREE.DirectionalLight('#fff4d8', 1.5);
 trunkSun.position.set(1.2, 2.2, 1.6);
 trunkScene.add(trunkSun);
 const trunkCap = document.querySelector('#trunkInset .cap');
+// 三块细节卡统一支持 orbit / zoom / pan；缩略图状态下 canvas 不接收指针。
+const leafControls = new OrbitControls(leafCam, leafCanvas);
+leafControls.enableDamping = true;
+leafControls.dampingFactor = 0.08;
+leafControls.screenSpacePanning = true;
+leafControls.enablePan = true;
+leafControls.enableZoom = true;
+leafControls.enableRotate = true;
+leafControls.target.set(0, 0, 0);
+const trunkControls = new OrbitControls(trunkCam, trunkCanvas);
+trunkControls.enableDamping = true;
+trunkControls.dampingFactor = 0.08;
+trunkControls.screenSpacePanning = true;
+trunkControls.enablePan = true;
+trunkControls.enableZoom = true;
+trunkControls.enableRotate = true;
 
 function updateTrunkInset(id, variant) {
   for (const c of [...trunkGroup.children]) {
@@ -359,6 +402,8 @@ function updateTrunkInset(id, variant) {
   // 橡树特写避开 0.38H 的低位分叉接缝，对准正常圆柱主干段，避免把 UV 接缝拍成“拉丝”。
   trunkCam.position.set(id === 'crown_oak' ? 0.72 : 0.55, midY + 0.18, id === 'crown_oak' ? 1.25 : 1.05);
   trunkCam.lookAt(0, midY, 0);
+  trunkControls.target.set(0, midY, 0);
+  trunkControls.update();
   trunkCap.textContent = `${Arche.config[id]?.label || id} · 树皮/叶痕特写 · LOD0`;
 }
 
@@ -1281,11 +1326,15 @@ function render() {
     quadRenderer.clear();
     quadRenderer.render(scene, quadCams[i]);
   });
-  if (LEAF_ON) leafRenderer.render(leafScene, leafCam);
+  if (LEAF_ON) {
+    leafControls.update();
+    leafRenderer.render(leafScene, leafCam);
+  }
   if (BRANCH_ON) {
     branchControls.update();
     branchRenderer.render(branchScene, branchCam);
   }
+  trunkControls.update();
   trunkRenderer.render(trunkScene, trunkCam);
 }
 
@@ -1375,8 +1424,98 @@ const ro = new ResizeObserver(() => layout());
 ro.observe(orbitHost);
 ro.observe(quadHost);
 requestAnimationFrame(layout);
+// ---------------------------------------------------------------- 细节卡：缩略图 → 大图 modal
+const detailOverlay = document.getElementById('detailOverlay');
+const detailStage = document.getElementById('detailStage');
+const detailClose = document.getElementById('detailClose');
+const DETAIL_INSETS = ['branchInset', 'leafInset', 'trunkInset'];
+let detailEl = null;
+let detailHome = null;
+let detailNext = null;
+
+function resizeInset(el) {
+  if (!el) return;
+  const w = Math.max(1, el.clientWidth || 1);
+  const h = Math.max(1, el.clientHeight || 1);
+  if (el.id === 'branchInset') {
+    branchRenderer.setSize(w, h, false);
+    branchCam.aspect = w / h;
+    branchCam.updateProjectionMatrix();
+  } else if (el.id === 'leafInset') {
+    leafRenderer.setSize(w, h, false);
+    leafCam.aspect = w / h;
+    leafCam.updateProjectionMatrix();
+  } else if (el.id === 'trunkInset') {
+    trunkRenderer.setSize(w, h, false);
+    trunkCam.aspect = w / h;
+    trunkCam.updateProjectionMatrix();
+  }
+}
+
+function openDetail(el) {
+  if (!el || detailEl) return;
+  detailEl = el;
+  detailHome = el.parentNode;
+  detailNext = el.nextSibling;
+  const thumb = el.querySelector('.thumb');
+  if (thumb && thumb.getAttribute('src')) thumb.style.display = 'none';
+  detailStage.appendChild(el);
+  el.classList.add('detail-active');
+  detailOverlay.hidden = false;
+  requestAnimationFrame(() => resizeInset(el));
+}
+
+function closeDetail() {
+  if (!detailEl) return;
+  const el = detailEl;
+  el.classList.remove('detail-active');
+  const thumb = el.querySelector('.thumb');
+  if (thumb && thumb.getAttribute('src')) thumb.style.display = 'block';
+  if (detailNext && detailNext.parentNode === detailHome) detailHome.insertBefore(el, detailNext);
+  else detailHome.appendChild(el);
+  detailOverlay.hidden = true;
+  detailEl = null;
+  detailHome = null;
+  detailNext = null;
+  requestAnimationFrame(() => resizeInset(el));
+}
+
+for (const id of DETAIL_INSETS) {
+  const el = document.getElementById(id);
+  if (!el) continue;
+  el.addEventListener('click', () => openDetail(el));
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(el); }
+  });
+}
+detailClose.addEventListener('click', closeDetail);
+detailOverlay.addEventListener('click', (e) => { if (e.target === detailOverlay) closeDetail(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDetail(); });
+addEventListener('resize', () => resizeInset(detailEl));
+
+// 首次渲染后把三个 WebGL 画布抓成静态缩略图；点击才切回实时画布。
+function captureDetailThumbs() {
+  const pairs = [
+    ['leafInset', leafCanvas], ['branchInset', branchCanvas], ['trunkInset', trunkCanvas],
+  ];
+  for (const [id, canvas] of pairs) {
+    const el = document.getElementById(id);
+    const thumb = el?.querySelector('.thumb');
+    if (!el || !thumb || el.style.display === 'none') continue;
+    try {
+      const url = canvas.toDataURL('image/png');
+      if (!url || url === 'data:,') continue;
+      thumb.src = url;
+      thumb.style.display = 'block';
+    } catch (err) {
+      console.warn('detail thumb capture failed', id, err);
+    }
+  }
+}
+
 load(initial, VARIANT);
 render();
+setTimeout(captureDetailThumbs, 800);
 window.__ready = true;
 </script>
 </body>
