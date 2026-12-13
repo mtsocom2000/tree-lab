@@ -60,29 +60,34 @@
 | H | bbox | 缩放后 18.0；同时记录缩放前实际 bbox H | 记录 |
 | 冠径/H | bbox | 叶/枝水平最大跨度 / 实际 H | 0.90–1.10 |
 | 冠底/H | 叶几何 | 最低叶片 y / 实际 H | 0.30–0.40 |
-| 冠层宽高比 | mask | 正视/侧视/俯视轮廓 bbox 宽/高 | 0.85–1.15 |
-| 一级主枝数 | TreeIR | order=1 轴数 | 4–7（open） |
-| 起枝高度层数 | TreeIR | order=1 的 `originNodeT` 分层数 | ≥3 层，0.30–0.60H 为主 |
-| 主枝方位间隔 | TreeIR | 相邻方位角差 | 不等距；最大间隔 ≤120° |
-| 主枝仰角 | TreeIR | 相对水平线 | 15–50° |
-| 主枝长度 max/min | TreeIR | 一级枝长度比 | ≥1.20 |
+| 冠层宽高比（冠层轮廓） | card mask | 叶片/叶卡 bbox 宽 / 高（front/side/top） | 1.10–1.60（阔叶宽冠，provisional） |
+| 整树宽高比 | bbox | 整树 bbox 宽 / 实际 H | 0.90–1.10（与冠径/H 同口径，保留对照） |
+| 一级主枝数 | TreeIR | order=1 轴数 | **3–4（open，复用 gate）** |
+| 起枝高度层数 | TreeIR | order=1 的 `originNodeT` 分层数 | **复用 gate/contract 的 open 窗口；trunk 终止 0.30–0.45H** |
+| 主枝方位间隔 | TreeIR | 相邻方位角差 | **报告值；除非 contract 有判定，否则 report-only** |
+| 主枝仰角 | TreeIR | 相对水平线，按枝级分层 | **低位约 5–30°、中位 25–50°、高位 40–60°（复用 contract）** |
+| 主枝长度 max/min | TreeIR | 一级枝长度比 | **复用 gate/contract；无判定则 report-only** |
 | 枝级计数 | TreeIR | order 0–4 的轴数 | 0–4 级均 >0 |
 
 球冠版没有 TreeIR，主枝分布相关项记 `N/A`；其形态只报 H/冠径/冠底/轮廓/投影指标。
+
+**口径来源**：open 的形态判定直接复用 `scripts/oak-gate.mjs` 与 `docs/oak-morphology-contract.md` 的 open 阈值，不在评分脚本里另造一套。设计早期写的“4–7 根、15–50° 单带”作废；按 contract 的 3–4 根和分层仰角执行。
 
 ### 5.2 枝叶（F）
 
 | 指标 | 来源 | 定义 | 初值 |
 |---|---|---|---|
 | 叶片高度分层 | 叶几何 | 每三角形质心 y，按冠底→冠顶五等分，按面积占比 | 五段都 >0；顶段 ≥10%；任一段 ≤50% |
-| 正视叶片覆盖 | card mask | leaf 像素 / 叶片 bbox 面积 | ≥0.50 |
-| 俯视叶片覆盖 | card mask | 同上，top 视图 | ≥0.55 |
-| 最大内部空洞 | card mask | 从 bbox 边界 flood fill 后，未连通的背景最大连通块 / bbox 面积 | ≤0.10 |
-| 左右不对称度 | card mask | 水平镜像后 `1 - IoU` | 0.05–0.30 |
-| 外缘裸枝比例 | bark/leaf mask | 冠半径 >0.75R 的 bark 像素中，距 leaf 像素 >4 px 的比例 | ≤0.25 |
-| 暗叶比例 | color + leaf mask | leaf mask 内亮度 <25/255 的像素占比 | ≤0.05 |
+| 正视叶片覆盖 | card mask | card 像素 / 叶片 bbox 面积，front | ≥0.50 |
+| 俯视叶片覆盖 | card mask | 同上，top | ≥0.55 |
+| 最大内部空洞 | card mask | 从 bbox 边界 flood fill 后，未连通的背景最大连通块 / bbox 面积；**四视图都算，判定取 worst** | ≤0.10 |
+| 左右不对称度 | card mask | 水平镜像后 `1 - IoU`；**front 判定，side/top 只报告** | 0.05–0.30 |
+| 外缘裸枝比例 | bark/leaf mask | 该视图 card bbox 中心为圆心、半径 `R = max(bbox 宽, 高)/2`；`r > 0.75R` 的 bark 像素中，距 leaf 像素 >4 px 的比例；**四视图都算，判定取 worst** | ≤0.25 |
+| 暗叶比例 | color + leaf mask | color pass 内 leaf mask 区域亮度 <25/255 的像素占比；**四视图都算，判定取 worst** | ≤0.05 |
 
 叶片高度分层用 3D 几何，不用某一视图猜；mask 只负责投影覆盖、空洞、外缘裸枝。
+
+**逐视图聚合规则**：`最大内部空洞`、`外缘裸枝比例`、`暗叶比例` 在 `metrics.json` 里存 `{front, side, top, quarter, worst}`；`左右不对称度` 存 `{front, side, top, quarter}`，判定只读 `front`。这样不会用一个视图的结果掩盖另一个视图的失败。
 
 ### 5.3 渲染（R）
 
@@ -94,13 +99,18 @@
 | 预算占比 | total / budgetMax | ≤1.0 |
 | 暗叶比例 | 见 5.2 | ≤0.05 |
 
+**暗叶比例的测量基准**：color pass 必须和 `index.html` 的 `quadRenderer` 同口径——`outputColorSpace = SRGBColorSpace`、`ACESFilmicToneMapping`、`exposure 1.25`、阴影开启（`shadowMap.enabled = true`，`PCFSoftShadowMap`，灯光的 2048 shadow map 保持原样）。读回的是 tone mapping 之后的 8-bit sRGB 像素，再按 `<25/255` 统计。不匹配这些设置，亮度和暗叶比例会整体漂移。
+
+**draw calls**：v1 用 `treeGroup` 内可见 Mesh 数（oak 预期 2）；不用 `renderer.info`，因为离屏 renderer 还包含被隐藏的地面/人形，且以后实例化会改变语义。若以后加实例化，再补 `renderer.info.render.calls` 并改口径。
+
 ## 6. 判定与报告
 
 - 每个指标输出 `pass | warn | fail | n/a`，阈值来自 `scoring.config.json`。
+- `warn` 是**可选**的：config 的每个指标写 `{pass:[min,max], warn?:[min,max]}`；没有 `warn` 就只出 `pass/fail/n/a`，不临时发明 ±10% 容差。v1 只给有把握的指标配 `warn`，其余留空，报告里 `warn` 计数可以是 0。
 - 类别只汇总“通过/警告/失败/不适用”计数，不合成加权分。
 - 需要排序时用字典序：先“渲染阻断项”，再“形态”，再“枝叶”；或输出 Pareto 前沿。
 - 多 seed：逐 seed 一行 + 中位数/min/max；不挑最好看的 seed。
-- 阈值标 `provisional`，直到用参考图/实拍校准；报告中明确写出。
+- 阈值标 `provisional`，直到用参考图/实拍校准；报告中明确写出。open 的形态阈值不是 provisional，直接复用现有 gate/contract。
 
 ## 7. 输出
 
@@ -121,8 +131,14 @@ report.md
   "variant": "crown_oak",
   "seed": 1,
   "fixed": { "lod": 0, "targetHeight": 18, "maskRes": 1024 },
+  "build": { "urlSeed": 1, "buildSeed": 1234567890, "form": "open", "nominalHeight": 21.7 },
   "morphology": {},
-  "foliage": {},
+  "foliage": {
+    "maxInteriorGap": { "front": 0.04, "side": 0.05, "top": 0.12, "quarter": 0.06, "worst": 0.12 },
+    "asymmetry": { "front": 0.18, "side": 0.22, "top": 0.31, "quarter": 0.20 },
+    "exposedBarkOuter": { "front": 0.11, "side": 0.14, "top": 0.09, "quarter": 0.12, "worst": 0.14 },
+    "darkLeaf": { "front": 0.03, "side": 0.04, "top": 0.02, "quarter": 0.05, "worst": 0.05 }
+  },
   "render": {},
   "verdict": { "morphology": {"pass":0,"warn":0,"fail":0,"na":0}, "foliage": {}, "render": {} },
   "provisional": true
@@ -146,12 +162,13 @@ report.md
 
 ### 8.2 对现有代码的最小改动
 
-`index.html` 两处小改：
+`index.html` 三处小改：
 
 1. `window.__treeLab` 增加 `THREE`。
-2. `load()` 末尾记录 `window.__treeLab.lastBuild = out`（供读取 nominal H、stats、三角面）。
+2. `load()` 里把已经算好的构建种子存下来：`const buildSeed = hash32(...)` 只算一次，传给 `Arche.build`，并写到 `out.buildSeed`；同时写 `out.oakForm = oakForm`。
+3. `load()` 末尾记录 `window.__treeLab.lastBuild = out`（供读取 nominal H、stats、三角面、buildSeed、form）。
 
-不改生成器、材质、相机、LOD。`lib/tree-skeleton.js` 的 TreeIR 由 runner 用同一 `height/seed/form` 在 Node 重建，不把 IR 塞进 `oakTopology`。
+不改生成器、材质、相机、LOD。**TreeIR 重建必须用 `lastBuild.buildSeed`（派生种子），不是 URL 里的 `seed`**；高度用 `lastBuild.height`（seed 决定的 nominal H，18–25 m），不是测量用的 18 m。否则 runner 量到的是一棵不同的树。IR 在 Node 侧重建，不把整棵 IR 塞进 `oakTopology`。
 
 ### 8.3 页内评分流程
 
@@ -159,8 +176,8 @@ report.md
 2. 取 `treeGroup`，按 bbox 等比缩放到 18 m（记原始 H，结束后恢复）。
 3. 设黑底、隐藏地面/网格/人形/标尺，只留树。
 4. 建 1024×1024 离屏 renderer；建四视图相机。
-5. 每个视图渲染：color、card、leaf-alpha、bark。
-6. 读回像素；调用纯函数算指标；取 bbox、tris、mesh 数。
+5. 每个视图渲染：color（原材质 + 灯光 + 阴影，sRGB/ACES/exposure 1.25）、card（白、无贴图）、leaf-alpha（白 + 原 alpha 贴图 + alphaTest）、bark（白、双面）。
+6. 读回像素；调用纯函数算逐视图指标和 `worst`；取 bbox、tris、mesh 数。
 7. 返回 JSON + 四视图 PNG data URL；恢复场景。
 8. 页面原始 `#quad` 另存一张，供 UI 上下文复核。
 
@@ -180,10 +197,10 @@ report.md
 
 ## 10. 风险与未决
 
-1. **阈值未校准**：当前初值来自参考图和 `docs/oak-morphology-contract.md`，不是统计标定；正式当门禁前需要 10+ 参考样本校准。
+1. **图像类阈值未校准**：冠层宽高比、覆盖率、空洞、暗叶的初值来自参考图，不是统计标定；正式当门禁前需要 10+ 参考样本校准。open 的形态阈值不在此列，直接复用现有 gate/contract。
 2. **alpha mask 低分辨率低估**：1024 的 alpha leaf mask 会把亚像素叶片切掉；覆盖类指标以 card mask 为准，alpha mask 只做轮廓/暗叶。可 `--maskRes 2048`。
 3. **球冠版无 TreeIR**：主枝分布无法与 open 同口径比较，报告明确 `N/A`。
-4. **headless 渲染差异**：mask 是几何/无光照，稳定；color 暗叶比例受 GPU/浏览器影响，使用 swiftshader 并记录环境。
+4. **headless 渲染差异**：mask 是几何/无光照，稳定；color 暗叶比例受 GPU/浏览器影响，即使固定 sRGB/ACES/阴影也仍有 swiftshader 偏差。报告必须记录环境，且暗叶比例只做“同环境跨 seed 比较”，不跨机器比较。
 5. **unpkg 依赖**：页面从 unpkg 加载 three；离线时 runner 超时。v1 记录为已知前置条件，不改 import map。
 6. **测量缩放**：只用于评分，不改变资产；彩色产品图仍以页面原始取景为准。
 
@@ -201,3 +218,14 @@ report.md
 2. M2：runner + 配置 + JSON/PNG；单 seed smoke 通过。
 3. M3：5 seeds × 2 变体 report；中文报告和人工复核区。
 4. M4（后续）：用参考图/实拍校准阈值，去掉 `provisional`。
+
+## 13. Builder check 处理（2026-12-13）
+
+独立 reviewer 提了 6 个问题，全部按“项目现有契约优先”处理，无需用户再拍板：
+
+1. **TreeIR 种子**：页面用的是 `hash32(URL seed:species:variant)` 派生种子。新增 `out.buildSeed` / `out.oakForm`，runner 用它重建 IR；高度用 `lastBuild.height`，不用 18 m 测量高度。不复刻哈希格式。
+2. **warn**：v1 的 `warn` 是可选项；config 没写 `warn` 范围就只出 pass/fail/n/a，不发明容差。
+3. **无视图归属的指标**：空洞、外缘裸枝、暗叶四视图全算，判定取 `worst`；不对称度 front 判定，其余报告。JSON 存逐视图对象。
+4. **冠层宽高比**：拆成两个指标——叶片/叶卡 bbox 宽高比（宽冠，1.10–1.60，provisional）和整树 bbox 宽/实际 H（0.90–1.10，与冠径/H 同口径）。不再用 0.85–1.15 卡叶片 bbox。
+5. **暗叶基准**：color pass 与页面 `quadRenderer` 同口径（sRGB + ACES + exposure 1.25 + PCFSoft 阴影 + 2048 shadow map），读回 tone mapping 后的 8-bit；只做同环境跨 seed 比较。
+6. **阈值冲突**：open 形态直接复用 `scripts/oak-gate.mjs` / `docs/oak-morphology-contract.md`：3–4 根一级主枝、分层仰角（低位 5–30°、中位 25–50°、高位 40–60°）、trunk 终止 0.30–0.45H。设计早期的 4–7 根、15–50° 单带作废；contract 未定义的项 report-only。
