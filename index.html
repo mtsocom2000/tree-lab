@@ -45,12 +45,18 @@
 
   /* 叶片特写 inset：只展示一片 0.4 m sprig 卡，近距离看 alphaTest 叶片 */
   /* 细节卡：不再是浮在主视口上的 overlay，而是右侧细节栏里的三块固定画布 */
-  #leafInset, #branchInset, #trunkInset {
-    position: relative; width: 100%; flex: 0 0 auto; aspect-ratio: 460 / 330;
+  /* 三张预览图放进独立组：组可收缩/滚动，读数面板固定在底部可见。 */
+  #detailGroup {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    gap: 10px; overflow: auto;
+  }
+  #detailGroup > #leafInset, #detailGroup > #branchInset, #detailGroup > #trunkInset {
+    position: relative; width: 100%; flex: 1 1 0; min-height: 92px; aspect-ratio: auto;
     background: #202823; border: 1px solid #4a554b; border-radius: 4px;
     box-shadow: 0 1px 4px rgba(20,30,20,.10); overflow: hidden;
     cursor: zoom-in;
   }
+  #panel { flex: 0 0 auto; }
   #leafInset canvas, #branchInset canvas, #trunkInset canvas {
     display: block; width: 100%; height: 100%; opacity: 0; pointer-events: none;
   }
@@ -141,6 +147,7 @@
     <div id="hint">左键拖拽旋转 · 滚轮缩放 · 中键拖拽平移</div>
   </div>
   <aside id="rail">
+    <div id="detailGroup">
     <div id="branchInset" role="button" tabindex="0" aria-label="放大枝叶特写">
       <canvas id="branchC" width="460" height="330"></canvas>
       <img class="thumb" alt="">
@@ -155,6 +162,7 @@
       <canvas id="trunkC" width="300" height="240"></canvas>
       <img class="thumb" alt="">
       <div class="cap">枝干细节 · 树皮/叶痕 · LOD0</div>
+    </div>
     </div>
     <div id="panel"></div>
   </aside>
