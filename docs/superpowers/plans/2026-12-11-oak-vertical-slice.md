@@ -205,7 +205,8 @@
 - 近相机命中 L0，远相机命中 L1/L2；
 - 实例矩阵全部有限；
 - 页面 `updateBranchInset()` 对 oak `branchPart` 直接渲染完整语义子树，不走 generic patch；
-- `DioramaTreeBranchFocus.extract()` 在 `branchPart` 存在时优先从子树几何裁切。
+- `DioramaTreeBranchFocus.extract()` 在 `branchPart` 存在时优先从子树几何裁切；
+- `tree-crown` 增加叶片独立 `leafRnd`，改叶序/叶量不再推进枝干随机流。
 
 验收：
 
