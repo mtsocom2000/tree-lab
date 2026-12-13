@@ -35,6 +35,7 @@ LOD：`?lod=0|1|2` 预览三档；预算和已知问题见 [`docs/lod-status.md`
 当前实现 12 个物种：云杉、垂柳、黄山松、马尾松、油松、夏栎、香樟、垂枝白桦、榕树、毛竹、棕榈和槟榔。棕榈为掌状深裂叶，槟榔为羽状复叶。
 
 - [树形分类基线](docs/tree-topology-coverage.md)：结构角色与拆分依据。
+- [橡树评分脚本](docs/oak-scoring.md)：固定条件四视图、叶片/枝干 mask 与多 seed 报告。
 - [树种目录](docs/asset-species.md)：物种名称、形态特征与实现 profile。
 - [树资产建模与验收](docs/asset-tree.md)：几何、连接、姿态与多视图检查。
 - [阔叶球冠验收卡](docs/crown-acceptance.md)：橡树/香樟参考图口径、硬验收项与升级顺序。
