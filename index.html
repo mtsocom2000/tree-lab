@@ -132,7 +132,7 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=236"></script>
+<script src="./lib/tree-crown.js?v=237"></script>
 <script src="./lib/tree-archetypes.js?v=213"></script>
 <script src="./lib/tree-branch-focus.js?v=1"></script>
 <script src="./lib/tree-textures.js?v=219"></script>
@@ -225,6 +225,8 @@ const mats = {
   bamboo: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   crownleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }, 0.80),
   camphorleaf: treeMat({ vertexColors: false, side: THREE.DoubleSide, alphaTest: 0.005, map: tex.camphorSingleLeafTex, color: new THREE.Color(0x9fcf72) }, 0.78),
+  // 香樟叶柄独立材质：近景时与树皮拉开明度，叶基连接才可读。
+  camphorpetiole: treeMat({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(0xc8b07a) }, 0.68),
   oakleaf: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.oakLeafTex }, 0.80),
   oaksprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }, 0.80),
   palm: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }, 0.78),
@@ -379,6 +381,7 @@ function updateBranchInset(id, out, barkMaterial, leafMaterial) {
       branchGroup.add(mesh);
     };
     addPart(out.branchPart.bark, barkMaterial, 'bark');
+    addPart(out.branchPart.petiole, mats.camphorpetiole, 'petiole');
     addPart(out.branchPart.leaf, leafMaterial, 'leaf');
     const box = new THREE.Box3();
     for (const g of [out.branchPart.bark, out.branchPart.leaf]) {
