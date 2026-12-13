@@ -925,6 +925,10 @@ const ELEMENTS = {
           id: 'crown_oak_open',
           label: '橡树 · 新骨架（open）',
           group: '球冠（实验）',
+        }, {
+          id: 'crown_oak_hybrid',
+          label: '橡树 · 混合冠（骨架+球冠）',
+          group: '球冠（实验）',
         });
       }
       return items;
@@ -1125,12 +1129,24 @@ function load(id, variant) {
   clearRoot();
   // 下拉框里的“橡树 · 新骨架（open）”是 UI 别名；实际仍用 crown_oak
   // 的物种配置，只强制 skeleton/open 两个开关。
-  const OAK_OPEN = id === 'crown_oak_open';
+  const OAK_HYBRID = id === 'crown_oak_hybrid';
+  const OAK_OPEN = id === 'crown_oak_open' || OAK_HYBRID;
   const speciesId = OAK_OPEN ? 'crown_oak' : id;
   const oakSkeleton = OAK_OPEN || OAK_SKELETON;
   const oakForm = OAK_OPEN ? 'open' : OAK_FORM;
   const buildSeed = hash32(`${SEED}:${speciesId}:${variant || 0}`);
-  const out = Arche.build(speciesId, variant || 0, buildSeed, LOD_VIEW, { oakSkeleton, oakForm, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON });
+  const out = Arche.build(speciesId, variant || 0, buildSeed, LOD_VIEW, { oakSkeleton, oakForm, oakHybrid: OAK_HYBRID, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON });
+  // 混合方案的第一阶段：新骨架负责枝干，旧球冠的叶冠负责覆盖。
+  // 先保留完整旧叶冠几何，后续再补顶段和叶柄连接。
+  if (OAK_HYBRID && !SKELETON && out.leaf) {
+    const legacy = Arche.build(speciesId, variant || 0, buildSeed, 0, { oakSkeleton: false, oakLeaf: true });
+    if (legacy.leaf) {
+      out.leaf = legacy.leaf;
+      out.leafMaterial = legacy.leafMaterial;
+      out.hybridLeaf = 'old-crown-leaf';
+      out.tris = (out.bark.attributes.position.count + out.leaf.attributes.position.count) / 3;
+    }
+  }
   out.buildSeed = buildSeed;
   out.oakForm = oakForm;
   const cfg = Arche.config[speciesId];
@@ -1162,7 +1178,7 @@ function load(id, variant) {
   let branchLeafMat = leafMat;
   if (BRANCH_ON && oakSkeleton && speciesId === 'crown_oak') {
     const actual = Arche.build(speciesId, variant || 0, hash32(`${SEED}:${speciesId}:${variant || 0}`), 0, {
-      oakSkeleton: true, oakForm, oakLeaf: true, branchPart: true,
+      oakSkeleton: true, oakForm, oakHybrid: OAK_HYBRID, oakLeaf: true, branchPart: true,
     });
     if (actual.branchPart && actual.branchPart.bark) {
       branchOut = {
@@ -1273,7 +1289,7 @@ function load(id, variant) {
     st.leafAttachments ? `近景叶 ${st.leafAttachments.toLocaleString()}` : '',
   ].filter(Boolean).join(' · ');
   panel.textContent = [
-    `${OAK_OPEN ? '橡树 · 新骨架（open）' : cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))} · L${LOD_VIEW}`,
+    `${OAK_HYBRID ? '橡树 · 混合冠（骨架+球冠）' : OAK_OPEN ? '橡树 · 新骨架（open）' : cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))} · L${LOD_VIEW}`,
     cfg.budgetPreview ? `tris ${out.tris.toLocaleString()} · 预览不设上限` : `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
     `H ${H.toFixed(1)} m   冠径 ${(R * 2).toFixed(1)} m   冠半径 ${R.toFixed(1)} m`,
     `树皮 ${barkTris.toLocaleString()} · 叶 ${leafTris.toLocaleString()}${willowTris ? ' · 柳帘 ' + willowTris.toLocaleString() : ''}`,

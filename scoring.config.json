@@ -2,7 +2,8 @@
   "seeds": [1, 7, 42, 20261105, 99],
   "variants": [
     { "id": "crown_oak", "label": "球冠版" },
-    { "id": "crown_oak_open", "label": "open 骨架版" }
+    { "id": "crown_oak_open", "label": "open 骨架版" },
+    { "id": "crown_oak_hybrid", "label": "混合冠版（骨架+球冠）" }
   ],
   "targetHeight": 18,
   "measureRes": 2048,
