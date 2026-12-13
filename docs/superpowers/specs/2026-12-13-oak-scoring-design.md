@@ -34,7 +34,7 @@
 | 视图 | front（方位 0°，仰角 0°）、side（90°/0°）、top（0°/89.9°）、45°（45°/28°，透视 FOV 32°） |
 | 相机 | front/side/top 正交，45° 透视；四视图都按整树 bbox 居中取景 |
 | 灯光 | 沿用 `index.html` 场景灯光，不额外加灯 |
-| 视口 | 页面截图 1600×1000；color pass 1024×1024；mask pass 2048×2048（alpha 需要） |
+| 视口 | 页面截图 1600×1000；所有测量 pass 统一 2048×2048（color/mask/class 同分辨率，暗叶才能逐像素对齐） |
 | 色调 | 测量彩色 pass：sRGB + ACES，exposure 1.25 + PCFSoft 阴影；mask pass 不受色调影响 |
 
 测量缩放只作用于评分场景，结束后恢复。彩色人工复核图同时保留页面原始取景截图，避免把测量缩放误当产品效果。
@@ -46,7 +46,7 @@
    - `card`：叶片卡整卡轮廓，白、无贴图、无光照；**只代表“叶卡包络”，不代表可见叶片**。用于包络覆盖/放置密度诊断。
    - `leaf`：叶片真实 alpha 轮廓，白 + 原贴图 + alphaTest；**用于可见叶片覆盖、冠层空隙、暗叶对齐**。mask pass 克隆贴图并关闭 mipmap（`generateMipmaps=false`, `minFilter=LinearFilter`），避免 alpha 被 mip 平均后侵蚀；默认 2048 分辨率。
    - `bark`：枝干轮廓，白、无光照。
-   - `class`：同一帧里 bark 染红、叶染绿，保留深度测试；用于“可见枝干/可见叶片”分类。这解决分离 mask 没有深度对应的问题，不是绿色像素猜测。
+   - `class`：同一帧里 bark 染红、叶染绿，保留深度测试；用于“可见枝干/可见叶片”分类。**叶片的覆写材质必须保留原 `map`、`alphaTest`、`DoubleSide` 和 depth test/write**（从 live `leaf.material` 读取，不硬编码 0.38/0.28），否则每张叶卡会变成实心矩形，枝/叶分类和裸枝比例都会失真。这解决分离 mask 没有深度对应的问题，不是绿色像素猜测。
    - `color`：原材质 + 场景灯光 + 阴影；用于暗叶比例和人工复核。
 3. **渲染统计**：`treeGroup` 三角面数、可见 mesh 数、预算占比、页面异常。
 
@@ -66,18 +66,19 @@
 | 冠层宽高比（正/侧） | alpha mask | front/side 可见叶片 bbox 宽 / 高 | 1.10–1.60（阔叶宽冠，provisional） |
 | 俯视圆度 | alpha mask | top 可见叶片 bbox 宽 / 深 | 0.85–1.15（近圆，provisional） |
 | 整树宽高比 | 几何 bbox | 整树 bbox 宽 / 实际 H | 0.90–1.10（与几何冠径/H 同口径，保留对照） |
-| 一级主枝数 | TreeIR | order=1 轴数 | **3–4（open，复用 gate）** |
-| 起枝高度层数 | TreeIR | order=1 的 `originNodeT` 分层数 | **复用 gate/contract 的 open 窗口；trunk 终止 0.30–0.45H** |
-| 主枝方位间隔 | TreeIR | 相邻方位角差 | **报告值；除非 contract 有判定，否则 report-only** |
-| 主枝仰角 | TreeIR | 相对水平线，按枝级分层 | **低位约 5–30°、中位 25–50°、高位 40–60°（复用 contract）** |
-| 主枝长度 max/min | TreeIR | 一级枝长度比 | **复用 gate/contract；无判定则 report-only** |
-| 枝级计数 | TreeIR | order 0–4 的轴数 | 0–4 级均 >0 |
+| 一级主枝数 | TreeIR | order=1 轴数 | **3–4（open，gate 有此项，判定）** |
+| trunk 终止高度 | TreeIR | trunk 末节点 t | **0.30–0.45H（gate 有此项，判定）** |
+| 起枝高度分层 | TreeIR | 按 `originNodeT` 分 `<0.45 / 0.45–0.64 / ≥0.64` 三层，报每层根数 | **v1 只报告**（gate 没有“层数”检查，不硬判） |
+| 主枝方位间隔 | TreeIR | 相邻方位角差 | **v1 只报告** |
+| 主枝仰角（分层） | TreeIR | `axis.angleDeg` 已是相对水平线（`atan2(dir.y, hypot(dir.x,dir.z))`）；按上面三层分别报 min/mean/max | **v1 只报告**；contract 目标低 5–30°、中 25–50°、高 40–60°，但 gate 无角度检查，且生成器低位实际 12–34°，不能拿来硬判 |
+| 主枝长度 max/min | TreeIR | 一级枝长度比 | **v1 只报告**（gate 无此项） |
+| 枝级计数 | TreeIR | order 0–4 的轴数 | 0–4 级均 >0（gate 有此项，判定） |
 
 球冠版没有 TreeIR，主枝分布相关项记 `N/A`；其形态只报 H/冠径/冠底/轮廓/投影指标。
 
 **几何 vs 可见**：`Box3.setFromObject(treeGroup)` 会把叶卡四角算进 bbox，透明区域也占宽度；所以几何冠径/冠底保留为“与现有 gate 可比”的口径，另用 alpha mask 报“可见冠径/冠底”。两者都写进 JSON，不互相替代。可见冠径在 v1 只报告不判定，等参考样本校准后再决定是否当门禁。
 
-**口径来源**：open 的形态判定直接复用 `scripts/oak-gate.mjs` 与 `docs/oak-morphology-contract.md` 的 open 阈值，不在评分脚本里另造一套。设计早期写的“4–7 根、15–50° 单带”作废；按 contract 的 3–4 根和分层仰角执行。
+**口径来源**：open 的形态判定只复用 `scripts/oak-gate.mjs` 里**实际存在**的检查：一级主枝 3–4、leader 3–5、trunk 终止 0.30–0.45H、DBH/H、冠径/H、主枝直径比/锥度、最大间距、枝级计数。`oak-gate.mjs` 没有角度、层数、长度比、方位间隔检查；这些项按上面的定义计算，v1 只报告，不冒充 gate。设计早先的“4–7 根、15–50° 单带”作废。
 
 ### 5.2 枝叶（F）
 
@@ -93,7 +94,7 @@
 
 叶片高度分层用 3D 几何，不用某一视图猜。`card` 只做包络/放置诊断；**可见覆盖、空洞、不对称都读 alpha mask**；枝干可见性读 `class` pass，因为分离 mask 没有深度对应，前后叶片会互相误判。
 
-`外缘可见枝干占比` 是**二维投影可见性**，不是三维裸枝长度。它用世界尺度的 0.15 m 邻近半径，所以 1024/2048 分辨率下含义一致；但 45° 透视视图的 `worldPerPixel` 随深度变化，只按树心距离换算，报告时标明。
+`外缘可见枝干占比` 是**二维投影可见性**，不是三维裸枝长度。它用世界尺度的 0.15 m 邻近半径，按该视图 `worldPerPixel` 换算成像素，所以分辨率变化不改变含义；但 45° 透视视图的 `worldPerPixel` 随深度变化，只按树心距离换算，报告时标明。
 
 **逐视图聚合规则**：`最大内部空洞`、`外缘可见枝干占比`、`暗叶比例` 在 `metrics.json` 里存 `{front, side, top, quarter, worst}`；`左右不对称度` 存 `{front, side, top, quarter}`，v1 不判定。这样不会用一个视图的结果掩盖另一个视图的失败。
 
@@ -103,20 +104,23 @@
 |---|---|---|
 | 页面异常 | pageerror / console.error | 0（favicon 404 除外） |
 | bark/leaf/total tris | 几何 | 记录；total ≤ 500,000 |
-| 可见 mesh / draw calls | `treeGroup` | 记录；oak 预期 2 |
+| 可见 Mesh 数 | `treeGroup` | 记录；oak 预期 2；**字段名不是 draw calls** |
+| draw calls | 离屏 renderer 的 `renderer.info.render.calls` | 记录每个测量 pass 的实际值；oak 预期 2 |
 | 预算占比 | total / budgetMax | ≤1.0 |
 | 暗叶比例 | 见 5.2 | ≤0.05 |
 
 **暗叶比例的测量基准**：color pass 必须和 `index.html` 的 `quadRenderer` 同口径——`outputColorSpace = SRGBColorSpace`、`ACESFilmicToneMapping`、`exposure 1.25`、阴影开启（`shadowMap.enabled = true`，`PCFSoftShadowMap`，灯光的 2048 shadow map 保持原样）。读回的是 tone mapping 之后的 8-bit sRGB 像素，再按 `<25/255` 统计。不匹配这些设置，亮度和暗叶比例会整体漂移。
 
+**同分辨率对齐**：暗叶比例要求 color 和 leaf alpha mask 使用**同一相机、同一 2048×2048 分辨率**渲染，不用缩放 mask。这样掩码和颜色逐像素对齐，边缘不会因为重采样多算/少算。所有测量 pass 统一 2048；报告可以另存 1024 缩略图，但缩略图不参与计算。
+
 **场景/灯光访问**：评分模块用 `__treeLab.scene` 取现有场景及其灯光，用 `__treeLab.quadRenderer` **只读取** `outputColorSpace/toneMapping/toneMappingExposure/shadowMap` 设置；自己新建离屏 renderer，不复用页面 renderer（避免破坏实时四视图的 scissor/viewport）。这就是 §8.2 需要暴露 `scene` 和 `quadRenderer` 的原因。
 
-**draw calls**：v1 用 `treeGroup` 内可见 Mesh 数（oak 预期 2）；不用 `renderer.info`，因为离屏 renderer 还包含被隐藏的地面/人形，且以后实例化会改变语义。若以后加实例化，再补 `renderer.info.render.calls` 并改口径。
+**Mesh 与 draw calls 分开**：`可见 Mesh 数` 只说明场景里有几个 Mesh；`draw calls` 取离屏 renderer 的 `renderer.info.render.calls`，在只显示树的 pass 里读。两者都记，不互相代替。若以后加实例化，draw calls 会比 Mesh 数更有意义。
 
 ## 6. 判定与报告
 
 - 每个指标输出 `report | pass | warn | fail | n/a`，阈值来自 `scoring.config.json`。
-- `report` 表示“只记录、不判定”：可见冠径/冠底、叶卡包络覆盖、左右不对称度、外缘可见枝干占比在 v1 都是 `report`。没有校准时不用 PASS/FAIL 假装客观。
+- `report` 表示“只记录、不判定”：可见冠径/冠底、叶卡包络覆盖、左右不对称度、外缘可见枝干占比，以及 open 的起枝分层/主枝仰角/方位间隔/长度比在 v1 都是 `report`。没有校准或 gate 没有对应检查时，不用 PASS/FAIL 假装客观。
 - `warn` 是**可选**的：config 的每个指标写 `{pass:[min,max], warn?:[min,max]}`；没有 `warn` 就只出 `pass/fail/n/a`，不临时发明 ±10% 容差。
 - 类别只汇总“报告/通过/警告/失败/不适用”计数，不合成加权分。
 - 需要排序时用字典序：先“渲染阻断项”，再“形态”，再“枝叶”；或输出 Pareto 前沿。
@@ -141,7 +145,7 @@ report.md
 {
   "variant": "crown_oak",
   "seed": 1,
-  "fixed": { "lod": 0, "targetHeight": 18, "colorRes": 1024, "maskRes": 2048 },
+  "fixed": { "lod": 0, "targetHeight": 18, "measureRes": 2048 },
   "build": { "urlSeed": 1, "buildSeed": 1234567890, "form": "open", "nominalHeight": 21.7 },
   "morphology": {},
   "foliage": {
@@ -188,8 +192,8 @@ report.md
 1. 等待 `window.__ready && window.__treeLab.lastBuild`。
 2. 取 `treeGroup`，按 bbox 等比缩放到 18 m（记原始 H，结束后恢复）。
 3. 设黑底、隐藏地面/网格/人形/标尺，只留树。
-4. 建 color 1024×1024 / mask 2048×2048 离屏 renderer；建四视图相机。
-5. 每个视图渲染：color（原材质 + `__treeLab.scene` 灯光 + 阴影，设置复制自 `quadRenderer`）、card（白、无贴图）、leaf-alpha（白 + 克隆贴图 + alphaTest，关闭 mipmap）、bark（白、双面）、class（bark 红 / 叶绿，深度测试开启）。
+4. 建 2048×2048 离屏 renderer；建四视图相机。
+5. 每个视图渲染：color（原材质 + `__treeLab.scene` 灯光 + 阴影，设置复制自 `quadRenderer`）、card（白、无贴图）、leaf-alpha（白 + 克隆贴图 + alphaTest，关闭 mipmap）、bark（白、双面）、class（bark 红 / 叶绿；叶保留原 map + alphaTest + DoubleSide + depth write，bark 双面）。
 6. 读回像素；调用纯函数算逐视图指标和 `worst`；取几何 bbox、可见 alpha bbox、tris、mesh 数。
 7. 返回 JSON + 四视图 PNG data URL；恢复场景。
 8. 页面原始 `#quad` 另存一张，供 UI 上下文复核。
@@ -219,6 +223,9 @@ report.md
 7. **headless 渲染差异**：mask 是几何/无光照，稳定；color 暗叶比例受 GPU/浏览器影响，即使固定 sRGB/ACES/阴影也仍有 swiftshader 偏差。报告必须记录环境，且暗叶比例只做“同环境跨 seed 比较”，不跨机器比较。
 8. **unpkg 依赖**：页面从 unpkg 加载 three；离线时 runner 超时。v1 记录为已知前置条件，不改 import map。
 9. **测量缩放**：只用于评分，不改变资产；彩色产品图仍以页面原始取景为准。
+10. **class pass 的叶片必须保留 alpha**：覆写材质只用颜色会把整张叶卡染绿；实现时必须从 live `leaf.material` 取 `map/alphaTest/side`，否则枝/叶分类失真。
+11. **暗叶必须同分辨率对齐**：color 和 alpha mask 都 2048，同相机；不缩放 mask。缩略图只给人看，不参与暗叶计算。
+12. **角度/层数/长度比不是 gate 检查**：`oak-gate.mjs` 没有这些项，v1 只报告；不能因为生成器的低位角度 12–34° 超出 contract 的 5–30° 就把一棵合规树判失败。
 
 ## 11. 方案取舍
 
@@ -254,3 +261,10 @@ report.md
 4. **裸枝尺度/深度**：4 px 改为 0.15 m 世界距离；外缘裸枝改用 `class` 合成 pass（bark 红 / 叶绿 + 深度），并明确它是二维投影可见性。v1 只报告。
 5. **对称度惩罚完全对称**：去掉 0.05 下限，v1 只报告；校准前不设 PASS/FAIL。
 6. **场景/灯光访问**：`window.__treeLab` 增加 `scene` 和 `quadRenderer`；评分模块只读 `quadRenderer` 设置，自建离屏 renderer，复用 `scene` 灯光。§8.2 已相应改成四处小改。
+
+### 13.2 第三轮审查处理（class alpha / 分辨率 / 角度 / draw calls）
+
+1. **class pass 保留叶片透明裁切**：叶片覆写材质从 live `leaf.material` 取 `map`、`alphaTest`、`DoubleSide`，并保留 depth test/write；bark 双面。否则每张卡变实心矩形，枝/叶分类和裸枝比例失真。
+2. **暗叶同分辨率**：所有测量 pass 统一 2048×2048；color 和 alpha mask 同相机、同分辨率，逐像素对齐，不缩放 mask。1024 只作为报告缩略图，不参与计算。
+3. **主枝角度可计算但不硬判**：`axis.angleDeg` 本来就是相对水平线；按 `originNodeT` 分 `<0.45 / 0.45–0.64 / ≥0.64` 三层，报每层 min/mean/max。`oak-gate.mjs` 没有角度/层数/长度比检查，v1 全部 `report`；contract 的 5–30/25–50/40–60° 作为报告目标，不当作 PASS/FAIL。
+4. **Mesh 数不是 draw calls**：字段拆成 `visibleMeshCount` 和 `drawCalls`；后者取离屏 renderer 的 `renderer.info.render.calls`，在只显示树的 pass 里读。
