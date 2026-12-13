@@ -15,13 +15,15 @@
     "audit:branch": "node scripts/audit-branch-connection.mjs",
     "audit:scene": "node scripts/audit-scene.mjs",
     "gate:oak": "node scripts/oak-gate.mjs",
-    "budget:oak": "node scripts/oak-budget.mjs"
+    "budget:oak": "node scripts/oak-budget.mjs",
+    "score:oak": "node scripts/oak-score.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
+    "puppeteer-core": "^26.1.0",
     "typescript": "^5.6.0",
     "vitest": "^5.1.2"
   }

@@ -3,3 +3,4 @@ shot.png
 *.local
 .DS_Store
 .playwright-mcp/
+scoring/

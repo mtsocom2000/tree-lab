@@ -1129,7 +1129,10 @@ function load(id, variant) {
   const speciesId = OAK_OPEN ? 'crown_oak' : id;
   const oakSkeleton = OAK_OPEN || OAK_SKELETON;
   const oakForm = OAK_OPEN ? 'open' : OAK_FORM;
-  const out = Arche.build(speciesId, variant || 0, hash32(`${SEED}:${speciesId}:${variant || 0}`), LOD_VIEW, { oakSkeleton, oakForm, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON });
+  const buildSeed = hash32(`${SEED}:${speciesId}:${variant || 0}`);
+  const out = Arche.build(speciesId, variant || 0, buildSeed, LOD_VIEW, { oakSkeleton, oakForm, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON });
+  out.buildSeed = buildSeed;
+  out.oakForm = oakForm;
   const cfg = Arche.config[speciesId];
   if (!SKELETON) updateLeafInset(speciesId, variant);
   updateTrunkInset(speciesId, variant);
@@ -1282,6 +1285,7 @@ function load(id, variant) {
     `${speciesId}（${cfg.label}） · H ${H.toFixed(1)} m · 冠径 ${(R * 2).toFixed(1)} m`;
   // 切换树种后三块 WebGL 画布会重绘；缩略图必须跟着重新抓取。
   setTimeout(captureDetailThumbs, 120);
+  window.__treeLab.lastBuild = out;
 }
 
 /** 树以外的元素：地面材质 / 叶片卡。共用四视图、取景与人形参照。 */
@@ -1332,7 +1336,7 @@ function layout() {
   quadRenderer.setScissor(0, 0, qw, qh);
 }
 
-window.__treeLab = { build: (id, variant, seed, lod) => Arche.build(id, variant, seed, lod), Arche, tex, treeGroup, camera: orbitCam, controls };
+window.__treeLab = { build: (id, variant, seed, lod) => Arche.build(id, variant, seed, lod), Arche, tex, treeGroup, camera: orbitCam, controls, THREE, scene, quadRenderer, lastBuild: null };
 
 function render() {
   requestAnimationFrame(render);

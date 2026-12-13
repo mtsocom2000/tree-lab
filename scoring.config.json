@@ -1,0 +1,29 @@
+{
+  "seeds": [1, 7, 42, 20261105, 99],
+  "variants": [
+    { "id": "crown_oak", "label": "球冠版" },
+    { "id": "crown_oak_open", "label": "open 骨架版" }
+  ],
+  "targetHeight": 18,
+  "measureRes": 2048,
+  "previewRes": 512,
+  "lod": 0,
+  "outDir": "scoring",
+  "thresholds": {
+    "crownOverHGeom": { "pass": [0.9, 1.1] },
+    "crownBaseGeom": { "pass": [0.3, 0.4] },
+    "treeAspect": { "pass": [0.9, 1.1] },
+    "crownAspectFrontSide": { "pass": [1.1, 1.6], "provisional": true },
+    "topRoundness": { "pass": [0.85, 1.15], "provisional": true },
+    "visibleLeafCoverageFront": { "report": true },
+    "visibleLeafCoverageTop": { "report": true },
+    "cardEnvelopeCoverageFront": { "report": true },
+    "cardEnvelopeCoverageTop": { "report": true },
+    "maxInteriorGap": { "report": true },
+    "asymmetry": { "report": true },
+    "visibleBarkOuter": { "report": true },
+    "darkLeaf": { "pass": [0, 0.2], "provisional": true },
+    "totalTris": { "pass": [0, 500000] },
+    "pageErrors": { "pass": [0, 0] }
+  }
+}
