@@ -54,6 +54,12 @@
     box-shadow: 0 1px 4px rgba(20,30,20,.10); overflow: hidden;
   }
   #branchInset { aspect-ratio: 460 / 330; }
+  #branchInset.big {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(92vw, 1100px); height: min(78vh, 760px); aspect-ratio: auto;
+    z-index: 9999; box-shadow: 0 18px 60px rgba(0,0,0,.35);
+  }
+  #branchInset.big canvas { width: 100%; height: 100%; }
   #leafInset, #trunkInset { aspect-ratio: 300 / 240; }
   #leafInset canvas, #branchInset canvas, #trunkInset canvas { display: block; width: 100%; height: 100%; }
   #leafInset .cap, #branchInset .cap, #trunkInset .cap {
@@ -304,6 +310,17 @@ branchControls.enableRotate = true;
 branchControls.rotateSpeed = 0.75;
 branchControls.zoomSpeed = 0.9;
 branchControls.panSpeed = 0.75;
+const BRANCH_BIG = params.get('branchbig') === '1';
+if (BRANCH_BIG) document.getElementById('branchInset').classList.add('big');
+function sizeBranchRenderer() {
+  const el = document.getElementById('branchInset');
+  const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
+  branchRenderer.setSize(w, h, false);
+  branchCam.aspect = w / h;
+  branchCam.updateProjectionMatrix();
+}
+sizeBranchRenderer();
+addEventListener('resize', sizeBranchRenderer);
 branchControls.minDistance = 0.015;
 branchControls.maxDistance = 160;
 branchControls.target.set(0, 0, 0);
