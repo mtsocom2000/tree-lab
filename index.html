@@ -403,8 +403,8 @@ function updateTrunkInset(id, variant) {
   }
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0);
   const mat = id === 'crown_oak' ? oakBarkMat
-    : speciesId === 'bamboo' ? barkBambooMat : speciesId === 'crown_birch' ? barkBirchMat
-    : speciesId === 'areca_palm' ? barkArecaMat : speciesId === 'palm' ? barkPalmMat : barkMat;
+    : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat
+    : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat;
   trunkGroup.add(new THREE.Mesh(out.bark, mat));   // 材质共享，不能在这里 dispose
   const midY = out.height * (id === 'crown_oak' ? 0.62 : 0.45);
   // 橡树特写避开 0.38H 的低位分叉接缝，对准正常圆柱主干段，避免把 UV 接缝拍成“拉丝”。
