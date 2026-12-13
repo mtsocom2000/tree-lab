@@ -81,6 +81,30 @@ scoring/
 3. 改 `scoring.config.json` 的 `thresholds`；`report: true` 改为 `pass: [min,max]`。
 4. 在 `docs` 里记录校准日期和样本；在报告里去掉 `provisional`。
 
+## 首轮基线（2026-12-13）
+
+命令：`npm run score:oak`，seeds `1,7,42,20261105,99`，LOD 0，18 m 归一。完整报告在本地 `scoring/report.md`（git-ignore）；下面是可提交的摘要。
+
+| 指标（中位数 / worst） | 球冠版 `crown_oak` | open 骨架版 `crown_oak_open` |
+|---|---:|---:|
+| 冠径/H（几何） | 0.946（seed 99 0.873 fail） | 0.981 pass |
+| 冠底/H（几何） | 0.327 pass | 0.260 fail（seed 7/42/20261105/99） |
+| 可见覆盖 front / top | 44.9% / 55.3% | 33.9% / 16.2% |
+| 叶卡包络 top | 63.6% | 32.4% |
+| 不对称度 front（包络） | 0.216 | 0.476 |
+| 暗叶 worst | 9.2% pass | 45.8% fail |
+| 叶片高度分层 | fail（顶段 1.8–2.1%） | fail（顶段 2.3–6.9%） |
+| 一级枝分层 low/mid/high | N/A | 4/0/0 |
+| total tris | 50,536 | 44,392–50,100 |
+| draw calls（含阴影 pass） | 4 | 4 |
+
+判读：
+
+- **球冠版**：体量和轮廓更接近成熟阔叶橡树；但没有可见主枝结构，叶卡在球面上均匀铺开，顶段叶量只有约 2%，未达到 spec 的 ≥10%。
+- **open 版**：低位分叉和主枝结构更像橡树；但俯视可见覆盖只有约 16%，冠底偏低（中位数 0.260），暗叶约 46%，所有 seed 的一级枝都在低位层（4/0/0）。
+- 两者都没有通过完整的植物学门禁。若继续迭代，保留 open 的骨架，优先补冠层密度、冠底高度和暗叶。
+- 以上图像类阈值仍是 `provisional`；这是可复核的分项基线，不是最终验收结论。
+
 ## 已知限制
 
 - 页面本身从 unpkg 加载 three；runner/lifecycle 会拦截 `unpkg.com/three@0.187.0/*` 并改由本地 `node_modules/three` 响应，所以评分可以离线跑。前提是 `node_modules/three` 已安装；页面预览仍需要 unpkg。
