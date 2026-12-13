@@ -176,7 +176,7 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=238"></script>
+<script src="./lib/tree-crown.js?v=239"></script>
 <script src="./lib/tree-archetypes.js?v=213"></script>
 <script src="./lib/tree-branch-focus.js?v=1"></script>
 <script src="./lib/tree-textures.js?v=219"></script>
@@ -1237,11 +1237,19 @@ function load(id, variant) {
   const leafTris = Math.round(out.leaf.attributes.position.count / 3);
   const willowTris = out.willow ? Math.round(out.willow.attributes.position.count / 3) : 0;
   const panel = document.getElementById('panel');
+  const st = out.stats || {};
+  const countLine = [
+    st.axes != null ? `枝轴 ${st.axes.toLocaleString()}` : '',
+    st.primaryAxes != null ? `一级枝 ${st.primaryAxes.toLocaleString()}` : '',
+    st.leafCards != null ? `叶团卡 ${st.leafCards.toLocaleString()}` : '',
+    st.leafAttachments ? `近景叶 ${st.leafAttachments.toLocaleString()}` : '',
+  ].filter(Boolean).join(' · ');
   panel.textContent = [
     `${cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))} · L${LOD_VIEW}`,
     cfg.budgetPreview ? `tris ${out.tris.toLocaleString()} · 预览不设上限` : `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
     `H ${H.toFixed(1)} m   冠径 ${(R * 2).toFixed(1)} m   冠半径 ${R.toFixed(1)} m`,
     `树皮 ${barkTris.toLocaleString()} · 叶 ${leafTris.toLocaleString()}${willowTris ? ' · 柳帘 ' + willowTris.toLocaleString() : ''}`,
+    countLine || '枝轴/叶片计数：该物种暂未提供',
     `seed ${SEED} · 网格 1 m · 人形 1.7 m · 标尺 1 m`,
   ].join('\n');
 
