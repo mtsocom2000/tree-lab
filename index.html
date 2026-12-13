@@ -309,7 +309,7 @@ mats.oakleaftree = oakleaftree;
 
 // ---------------------------------------------------------------- 叶片特写 inset
 const leafCanvas = document.getElementById('leafC');
-const leafRenderer = new THREE.WebGLRenderer({ canvas: leafCanvas, alpha: true, antialias: true });
+const leafRenderer = new THREE.WebGLRenderer({ canvas: leafCanvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
 leafRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 leafRenderer.setSize(300, 240, false);
 leafRenderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -331,7 +331,7 @@ document.getElementById('leafInset').style.display = LEAF_ON ? '' : 'none';
 // ---------------------------------------------------------------- 枝叶特写 inset
 // 一根真实小枝 + 少量叶片，检查「叶片如何长在枝上」，而不是只看单叶贴图。
 const branchCanvas = document.getElementById('branchC');
-const branchRenderer = new THREE.WebGLRenderer({ canvas: branchCanvas, alpha: true, antialias: true });
+const branchRenderer = new THREE.WebGLRenderer({ canvas: branchCanvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
 branchRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 branchRenderer.setSize(460, 330, false);
 branchRenderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -364,7 +364,7 @@ document.getElementById('branchInset').style.display = BRANCH_ON ? '' : 'none';
 
 // ---------------------------------------------------------------- 枝干细节 inset
 const trunkCanvas = document.getElementById('trunkC');
-const trunkRenderer = new THREE.WebGLRenderer({ canvas: trunkCanvas, alpha: true, antialias: true });
+const trunkRenderer = new THREE.WebGLRenderer({ canvas: trunkCanvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
 trunkRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 trunkRenderer.setSize(300, 240, false);
 trunkRenderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1280,6 +1280,8 @@ function load(id, variant) {
 
   document.getElementById('stats').textContent =
     `${speciesId}（${cfg.label}） · H ${H.toFixed(1)} m · 冠径 ${(R * 2).toFixed(1)} m`;
+  // 切换树种后三块 WebGL 画布会重绘；缩略图必须跟着重新抓取。
+  setTimeout(captureDetailThumbs, 120);
 }
 
 /** 树以外的元素：地面材质 / 叶片卡。共用四视图、取景与人形参照。 */
@@ -1536,8 +1538,16 @@ function captureDetailThumbs() {
     const thumb = el?.querySelector('.thumb');
     if (!el || !thumb || el.style.display === 'none') continue;
     try {
+      // 切换树种后显式重绘一次，确保 toDataURL 抓的是当前场景而不是上一帧。
+      if (id === 'leafInset' && LEAF_ON) leafRenderer.render(leafScene, leafCam);
+      if (id === 'branchInset' && BRANCH_ON) {
+        branchControls.update();
+        branchRenderer.render(branchScene, branchCam);
+      }
+      if (id === 'trunkInset') trunkRenderer.render(trunkScene, trunkCam);
       const url = canvas.toDataURL('image/png');
       if (!url || url === 'data:,') continue;
+      thumb.removeAttribute('src');
       thumb.src = url;
       thumb.style.display = 'block';
     } catch (err) {
