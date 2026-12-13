@@ -403,8 +403,8 @@ function updateTrunkInset(id, variant) {
   }
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0);
   const mat = id === 'crown_oak' ? oakBarkMat
-    : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat
-    : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat;
+    : speciesId === 'bamboo' ? barkBambooMat : speciesId === 'crown_birch' ? barkBirchMat
+    : speciesId === 'areca_palm' ? barkArecaMat : speciesId === 'palm' ? barkPalmMat : barkMat;
   trunkGroup.add(new THREE.Mesh(out.bark, mat));   // 材质共享，不能在这里 dispose
   const midY = out.height * (id === 'crown_oak' ? 0.62 : 0.45);
   // 橡树特写避开 0.38H 的低位分叉接缝，对准正常圆柱主干段，避免把 UV 接缝拍成“拉丝”。
@@ -911,13 +911,24 @@ let GRID_VIS = params.has('grid') ? params.get('grid') !== '0' : KIND === 'tree'
 const ELEMENTS = {
   tree: {
     label: '树',
-    items: () => Arche.SPECIES.map((id) => ({
-      id,
-      label: Arche.config[id].label,
-      // 合轴球冠引擎仍是试验形态：统一收进一个 optgroup，避免和成熟树种混在一起
-      group: ['crown_oak', 'crown_camphor'].includes(id)
-        ? '球冠（实验）' : null,
-    })),
+    items: () => {
+      const items = Arche.SPECIES.map((id) => ({
+        id,
+        label: Arche.config[id].label,
+        // 合轴球冠引擎仍是试验形态：统一收进一个 optgroup，避免和成熟树种混在一起
+        group: ['crown_oak', 'crown_camphor'].includes(id)
+          ? '球冠（实验）' : null,
+      }));
+      const oakAt = items.findIndex((x) => x.id === 'crown_oak');
+      if (oakAt >= 0) {
+        items.splice(oakAt + 1, 0, {
+          id: 'crown_oak_open',
+          label: '橡树 · 新骨架（open）',
+          group: '球冠（实验）',
+        });
+      }
+      return items;
+    },
   },
   ground: {
     label: '地面材质',
@@ -1112,37 +1123,43 @@ function clearRoot() {
 function load(id, variant) {
   if (KIND !== 'tree') return loadElement(id);
   clearRoot();
-  const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), LOD_VIEW, { oakSkeleton: OAK_SKELETON, oakForm: OAK_FORM, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON });
-  const cfg = Arche.config[id];
-  if (!SKELETON) updateLeafInset(id, variant);
-  updateTrunkInset(id, variant);
+  // 下拉框里的“橡树 · 新骨架（open）”是 UI 别名；实际仍用 crown_oak
+  // 的物种配置，只强制 skeleton/open 两个开关。
+  const OAK_OPEN = id === 'crown_oak_open';
+  const speciesId = OAK_OPEN ? 'crown_oak' : id;
+  const oakSkeleton = OAK_OPEN || OAK_SKELETON;
+  const oakForm = OAK_OPEN ? 'open' : OAK_FORM;
+  const out = Arche.build(speciesId, variant || 0, hash32(`${SEED}:${speciesId}:${variant || 0}`), LOD_VIEW, { oakSkeleton, oakForm, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON });
+  const cfg = Arche.config[speciesId];
+  if (!SKELETON) updateLeafInset(speciesId, variant);
+  updateTrunkInset(speciesId, variant);
   H = out.height;
   R = out.crownRadius;
 
-  const barkMaterial = id === 'crown_oak' ? oakBarkMat : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat;
+  const barkMaterial = speciesId === 'crown_oak' ? oakBarkMat : speciesId === 'bamboo' ? barkBambooMat : speciesId === 'crown_birch' ? barkBirchMat : speciesId === 'areca_palm' ? barkArecaMat : speciesId === 'palm' ? barkPalmMat : barkMat;
   const bark = new THREE.Mesh(out.bark, barkMaterial);
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
-  const leafMat = id === 'crown_oak'
+  const leafMat = speciesId === 'crown_oak'
     ? (out.leafMaterial === 'oakleaf' ? mats.oakleaftree : mats.oaksprig)
-    : id === 'crown_camphor' ? (out.leafMaterial === 'camphorleaf' ? mats.camphorleaf : mats.crownleaf)
-    : id === 'bamboo' ? mats.bamboo
-    : id === 'spruce' ? mats.spruce
-    : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
-    : id === 'palm' || id === 'areca_palm' ? mats.palmblade
-    : id === 'crown_birch' ? mats.birchleaf
-    : id === 'banyan' ? mats.banyan
-  : id === 'weeping' ? mats.blob : mats.leaf;
+    : speciesId === 'crown_camphor' ? (out.leafMaterial === 'camphorleaf' ? mats.camphorleaf : mats.crownleaf)
+    : speciesId === 'bamboo' ? mats.bamboo
+    : speciesId === 'spruce' ? mats.spruce
+    : speciesId === 'twisted_pine' || speciesId === 'masson_pine' || speciesId === 'oil_pine' ? mats.pine
+    : speciesId === 'palm' || speciesId === 'areca_palm' ? mats.palmblade
+    : speciesId === 'crown_birch' ? mats.birchleaf
+    : speciesId === 'banyan' ? mats.banyan
+  : speciesId === 'weeping' ? mats.blob : mats.leaf;
 
   // 橡树新骨架的 branchPart 是语义子树；特写必须继续从它取几何，
   // 不能退回“整树空间裁一块”的 generic patch。
   let branchOut = out;
   let branchBarkMat = barkMaterial;
   let branchLeafMat = leafMat;
-  if (BRANCH_ON && OAK_SKELETON && id === 'crown_oak') {
-    const actual = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0, {
-      oakSkeleton: true, oakForm: OAK_FORM, oakLeaf: true, branchPart: true,
+  if (BRANCH_ON && oakSkeleton && speciesId === 'crown_oak') {
+    const actual = Arche.build(speciesId, variant || 0, hash32(`${SEED}:${speciesId}:${variant || 0}`), 0, {
+      oakSkeleton: true, oakForm, oakLeaf: true, branchPart: true,
     });
     if (actual.branchPart && actual.branchPart.bark) {
       branchOut = {
@@ -1156,8 +1173,8 @@ function load(id, variant) {
       branchLeafMat = mats.oakleaftree;
     }
   }
-  if (BRANCH_ON && CAMPHOR_SKELETON && id === 'crown_camphor') {
-    const actual = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0, {
+  if (BRANCH_ON && CAMPHOR_SKELETON && speciesId === 'crown_camphor') {
+    const actual = Arche.build(speciesId, variant || 0, hash32(`${SEED}:${speciesId}:${variant || 0}`), 0, {
       camphorSkeleton: true, camphorLeaf: true, branchPart: true,
     });
     if (actual.branchPart && actual.branchPart.bark) {
@@ -1172,13 +1189,13 @@ function load(id, variant) {
       branchLeafMat = mats.camphorleaf;
     }
   }
-  if (BRANCH_ON) updateBranchInset(id, branchOut, branchBarkMat, branchLeafMat);
+  if (BRANCH_ON) updateBranchInset(speciesId, branchOut, branchBarkMat, branchLeafMat);
   if (!SKELETON && out.leaf && out.leaf.getAttribute('position').count > 0) {
     const leaf = new THREE.Mesh(out.leaf, leafMat);
     leaf.castShadow = false;   // 叶卡自阴影 = 噪点；阴影由树干/内部代理承担
     leaf.receiveShadow = true;
-    if (id === 'crown_camphor') leaf.frustumCulled = false;
-    if (id === 'crown_oak') {
+    if (speciesId === 'crown_camphor') leaf.frustumCulled = false;
+    if (speciesId === 'crown_oak') {
       // alphaTest 叶卡必须配自定义深度材质，否则地面只会投出树干细线或方形黑块。
       leaf.castShadow = true;
       const depth = new THREE.MeshDepthMaterial({
@@ -1253,7 +1270,7 @@ function load(id, variant) {
     st.leafAttachments ? `近景叶 ${st.leafAttachments.toLocaleString()}` : '',
   ].filter(Boolean).join(' · ');
   panel.textContent = [
-    `${cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))} · L${LOD_VIEW}`,
+    `${OAK_OPEN ? '橡树 · 新骨架（open）' : cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))} · L${LOD_VIEW}`,
     cfg.budgetPreview ? `tris ${out.tris.toLocaleString()} · 预览不设上限` : `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
     `H ${H.toFixed(1)} m   冠径 ${(R * 2).toFixed(1)} m   冠半径 ${R.toFixed(1)} m`,
     `树皮 ${barkTris.toLocaleString()} · 叶 ${leafTris.toLocaleString()}${willowTris ? ' · 柳帘 ' + willowTris.toLocaleString() : ''}`,
@@ -1262,7 +1279,7 @@ function load(id, variant) {
   ].join('\n');
 
   document.getElementById('stats').textContent =
-    `${id}（${cfg.label}） · H ${H.toFixed(1)} m · 冠径 ${(R * 2).toFixed(1)} m`;
+    `${speciesId}（${cfg.label}） · H ${H.toFixed(1)} m · 冠径 ${(R * 2).toFixed(1)} m`;
 }
 
 /** 树以外的元素：地面材质 / 叶片卡。共用四视图、取景与人形参照。 */
