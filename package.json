@@ -16,7 +16,8 @@
     "audit:scene": "node scripts/audit-scene.mjs",
     "gate:oak": "node scripts/oak-gate.mjs",
     "budget:oak": "node scripts/oak-budget.mjs",
-    "score:oak": "node scripts/oak-score.mjs"
+    "score:oak": "node scripts/oak-score.mjs",
+    "score:oak:lifecycle": "node scripts/oak-score-lifecycle.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

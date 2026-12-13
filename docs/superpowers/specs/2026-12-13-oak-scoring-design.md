@@ -88,11 +88,11 @@
 | 可见叶片覆盖（正/俯） | leaf alpha mask | alpha 像素 / **该视图 card 包络 bbox 面积**，front/top | provisional，首轮校准后定 |
 | 叶卡包络覆盖（正/俯） | card mask | card 像素 / card bbox 面积 | **只报告**；它是放置密度，不是可见叶面积 |
 | 最大内部空洞 | leaf alpha mask | 从 card bbox 边界 flood fill 后，未连通的背景最大连通块 / card bbox 面积；**四视图都算，判定取 worst** | provisional，首轮校准后定 |
-| 左右不对称度 | leaf alpha mask | 水平镜像后 `1 - IoU`；**v1 只报告** | 无判定；校准后再定 |
+| 左右不对称度 | card mask（包络） | 水平镜像后 `1 - IoU`；**v1 只报告**。用包络而非 alpha 点彩：alpha 的镜像 IoU 主要反映纹理噪声，对称树也会到 0.6+ | 无判定；校准后再定 |
 | 外缘可见枝干占比 | class pass | `class` 合成图中，以 bbox 中心为圆心、`R=max(宽,深)/2`；`r>0.75R` 的红色枝干像素中，距绿色叶片像素超过 **0.15 m 世界距离**（按该视图 `worldPerPixel` 换算）的比例；**四视图都算，判定取 worst** | **v1 只报告**；阈值校准后再定 |
-| 暗叶比例 | color + leaf mask | color pass 内 alpha leaf mask 区域亮度 <25/255 的像素占比；**四视图都算，判定取 worst** | ≤0.05（provisional） |
+| 暗叶比例 | color + leaf mask | color pass 内 alpha leaf mask 区域亮度 <25/255 的像素占比；**四视图都算，判定取 worst** | ≤0.20（provisional；首轮 0.05 会误杀球冠版 0.09，已按首轮分布上调） |
 
-叶片高度分层用 3D 几何，不用某一视图猜。`card` 只做包络/放置诊断；**可见覆盖、空洞、不对称都读 alpha mask**；枝干可见性读 `class` pass，因为分离 mask 没有深度对应，前后叶片会互相误判。
+叶片高度分层用 3D 几何，不用某一视图猜。`card` 做包络/放置诊断，也做不对称度；**可见覆盖、空洞读 alpha mask**；枝干可见性读 `class` pass，因为分离 mask 没有深度对应，前后叶片会互相误判。叶片高度分层按 spec 的五段规则判定（都 >0、顶段 ≥10%、任一段 ≤50%）。
 
 `外缘可见枝干占比` 是**二维投影可见性**，不是三维裸枝长度。它用世界尺度的 0.15 m 邻近半径，按该视图 `worldPerPixel` 换算成像素，所以分辨率变化不改变含义；但 45° 透视视图的 `worldPerPixel` 随深度变化，只按树心距离换算，报告时标明。
 
@@ -107,7 +107,7 @@
 | 可见 Mesh 数 | `treeGroup` | 记录；oak 预期 2；**字段名不是 draw calls** |
 | draw calls | 离屏 renderer 的 `renderer.info.render.calls` | 记录每个测量 pass 的实际值；oak 预期 2 |
 | 预算占比 | total / budgetMax | ≤1.0 |
-| 暗叶比例 | 见 5.2 | ≤0.05 |
+| 暗叶比例 | 见 5.2 | ≤0.20（provisional） |
 
 **暗叶比例的测量基准**：color pass 必须和 `index.html` 的 `quadRenderer` 同口径——`outputColorSpace = SRGBColorSpace`、`ACESFilmicToneMapping`、`exposure 1.25`、阴影开启（`shadowMap.enabled = true`，`PCFSoftShadowMap`，灯光的 2048 shadow map 保持原样）。读回的是 tone mapping 之后的 8-bit sRGB 像素，再按 `<25/255` 统计。不匹配这些设置，亮度和暗叶比例会整体漂移。
 
@@ -125,7 +125,9 @@
 - 类别只汇总“报告/通过/警告/失败/不适用”计数，不合成加权分。
 - 需要排序时用字典序：先“渲染阻断项”，再“形态”，再“枝叶”；或输出 Pareto 前沿。
 - 多 seed：逐 seed 一行 + 中位数/min/max；不挑最好看的 seed。
-- 阈值标 `provisional`，直到用参考图/实拍校准；报告中明确写出。open 的形态阈值不是 provisional，直接复用现有 gate/contract。
+- **汇总判定取 worst**：任一 seed fail 就 fail，并列出失败/警告 seed；不让中位数掩盖单 seed 失败。
+- `叶片高度分层` 按五段规则（都 >0、顶段 ≥10%、任一段 ≤50%）判定，逐 seed ✓/✗。
+- 阈值标 `provisional`，直到用参考图/实拍校准；报告中每个 provisional 判定后标 `(provisional)`，`metrics.json` 顶层写 `provisional: true`。open 的形态阈值不是 provisional，直接复用现有 gate/contract。
 
 ## 7. 输出
 
@@ -221,7 +223,7 @@ report.md
 5. **分离 mask 没有深度**：外缘裸枝必须用 `class` 合成 pass；它仍是二维投影可见性，不是三维裸枝长度。
 6. **球冠版无 TreeIR**：主枝分布无法与 open 同口径比较，报告明确 `N/A`。
 7. **headless 渲染差异**：mask 是几何/无光照，稳定；color 暗叶比例受 GPU/浏览器影响，即使固定 sRGB/ACES/阴影也仍有 swiftshader 偏差。报告必须记录环境，且暗叶比例只做“同环境跨 seed 比较”，不跨机器比较。
-8. **unpkg 依赖**：页面从 unpkg 加载 three；离线时 runner 超时。v1 记录为已知前置条件，不改 import map。
+8. **unpkg 依赖**：页面从 unpkg 加载 three；runner/lifecycle 拦截 `unpkg.com/three@0.187.0/*` 并用本地 `node_modules/three` 响应，评分可离线（前提是 `node_modules/three` 已安装）；页面预览本身仍需要 unpkg。
 9. **测量缩放**：只用于评分，不改变资产；彩色产品图仍以页面原始取景为准。
 10. **class pass 的叶片必须保留 alpha**：覆写材质只用颜色会把整张叶卡染绿；实现时必须从 live `leaf.material` 取 `map/alphaTest/side`，否则枝/叶分类失真。
 11. **暗叶必须同分辨率对齐**：color 和 alpha mask 都 2048，同相机；不缩放 mask。缩略图只给人看，不参与暗叶计算。
@@ -268,3 +270,11 @@ report.md
 2. **暗叶同分辨率**：所有测量 pass 统一 2048×2048；color 和 alpha mask 同相机、同分辨率，逐像素对齐，不缩放 mask。1024 只作为报告缩略图，不参与计算。
 3. **主枝角度可计算但不硬判**：`axis.angleDeg` 本来就是相对水平线；按 `originNodeT` 分 `<0.45 / 0.45–0.64 / ≥0.64` 三层，报每层 min/mean/max。`oak-gate.mjs` 没有角度/层数/长度比检查，v1 全部 `report`；contract 的 5–30/25–50/40–60° 作为报告目标，不当作 PASS/FAIL。
 4. **Mesh 数不是 draw calls**：字段拆成 `visibleMeshCount` 和 `drawCalls`；后者取离屏 renderer 的 `renderer.info.render.calls`，在只显示树的 pass 里读。
+
+### 13.3 最终 review 修正
+
+1. **汇总判定取 worst**：`lib/tree-score-report.js` 的 `summarise` 同时返回 median/min/max、worst、逐 seed verdict、failedSeeds/warnSeeds；报告汇总表用 worst，并列出失败/警告 seed。中位数不再掩盖单 seed 失败（如球冠 seed 99 冠径/H 0.873）。
+2. **叶片高度分层进门禁**：`leafBandStatus` 按 spec 的五段规则判定，逐 seed ✓/✗，并计入类别计数。
+3. **provisional 标注**：汇总表 verdict 后标 `(provisional)`；`metrics.json` 顶层 `provisional: true`，`build.urlSeed` 保留 URL seed。
+4. **生命周期 try/finally**：`lib/tree-score.js` 的所有场景改动（隐藏 sibling、缩放、renderer、材质、pass 循环）都在 try 内；finally null-safe 恢复 scale/可见性/材质/背景/override 并释放资源。`scripts/oak-score-lifecycle.mjs` 覆盖正常调用、二次调用确定性、强制 setup 抛错后的恢复。
+5. **离线 runner**：`scripts/local-three.mjs` 拦截 unpkg 的 three 请求，改由本地 `node_modules/three` 响应；页面 import map 不变。

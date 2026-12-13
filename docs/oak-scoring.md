@@ -9,6 +9,7 @@ npm run dev          # 终端 A，保持 4100 端口
 npm run score:oak    # 终端 B，默认 5 seeds × 2 变体
 npm run score:oak -- --seeds 1          # 单 seed smoke
 npm run score:oak -- --target-height 18 --res 2048
+npm run score:oak:lifecycle             # 页内评分生命周期 smoke
 ```
 
 输出到 `scoring/`（已 git-ignore）：
@@ -45,6 +46,7 @@ scoring/
 - `冠径/H（可见）`、`冠底/H（可见）`：alpha mask 的可见叶片 bbox；只在正交视图换算成米。v1 只 `report`。
 - `冠层宽高比（正/侧）`：可见叶片 bbox 宽/高，目标 1.10–1.60（阔叶宽冠，provisional）。
 - `俯视圆度`：top 可见叶片 bbox 宽/深，目标 0.85–1.15（provisional）。
+- `叶片高度分层`：五段都 >0、顶段 ≥10%、任一段 ≤50%；按 spec 判定，逐 seed ✓/✗。
 - open 主枝：只复用 `scripts/oak-gate.mjs` 实际存在的检查（一级枝 3–4、leader 3–5、trunk 终止 0.30–0.45H、DBH/H、冠径/H、直径比/锥度、最大间距、枝级）。仰角、分层、方位间隔、长度比只报告。
 - 分层：`originNodeT < 0.45 / 0.45–0.64 / ≥0.64`；仰角用 `axis.angleDeg`（相对水平线）。
 
@@ -66,8 +68,10 @@ scoring/
 
 ## 判定
 
-- `pass/fail` 只用于有把握的项：几何冠径/冠底/整树宽高比、正侧宽高比与俯视圆度（provisional）、暗叶（provisional）、tris、页面异常，以及 open 的 gate 检查。
+- 汇总判定取 **worst**：任一 seed fail 就 fail，并列出失败/警告 seed；不会用中位数掩盖单 seed 失败。
+- `pass/fail` 只用于有把握的项：几何冠径/冠底/整树宽高比、正侧宽高比与俯视圆度（provisional）、暗叶（provisional）、叶片高度分层、tris、页面异常，以及 open 的 gate 检查。
 - `report` 用于未校准项：可见冠径/冠底、可见覆盖、叶卡包络、最大空洞、不对称、外缘可见枝干、open 的仰角/分层/方位/长度比。
+- verdict 后会标 `(provisional)`；`metrics.json` 顶层有 `provisional: true`，`build` 里有 `urlSeed` 和 `buildSeed`。
 - 不输出加权总分。排序用字典序或 Pareto。
 
 ## 校准
@@ -79,7 +83,7 @@ scoring/
 
 ## 已知限制
 
-- 页面从 unpkg 加载 three；离线时 runner 会超时。
+- 页面本身从 unpkg 加载 three；runner/lifecycle 会拦截 `unpkg.com/three@0.187.0/*` 并改由本地 `node_modules/three` 响应，所以评分可以离线跑。前提是 `node_modules/three` 已安装；页面预览仍需要 unpkg。
 - headless 使用 swiftshader；mask 稳定，color 暗叶比例只做同环境跨 seed 比较，不跨机器。
 - 球冠版没有 TreeIR，主枝项 `N/A`。
 - `draw calls` 含阴影 pass，不等同于 Mesh 数。

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   maskStats, bandAreaFractions, largestInteriorGap, mirrorAsymmetry,
   darkFraction, distanceTransform, exposedBarkOuter, colorClassMasks,
+  leafBandStatus,
 } from '../lib/tree-score-metrics.js';
 
 const mask = (w: number, h: number, fn: (x: number, y: number) => boolean) => {
@@ -68,6 +69,13 @@ describe('tree-score-metrics', () => {
       red, green, 5, 5,
       { minX: 0, minY: 0, maxX: 4, maxY: 4, width: 5, height: 5 }, 1,
     )).toBeCloseTo(1);
+  });
+
+  it('leafBandStatus enforces all >0, top >=10%, max <=50%', () => {
+    expect(leafBandStatus([0.1, 0.2, 0.3, 0.3, 0.1]).ok).toBe(true);
+    expect(leafBandStatus([0.1, 0.2, 0.3, 0.35, 0.05]).ok).toBe(false);
+    expect(leafBandStatus([0.1, 0.2, 0.3, 0.4, 0]).ok).toBe(false);
+    expect(leafBandStatus([0.1, 0.2, 0.2, 0.2, 0.3]).ok).toBe(true);
   });
 
   it('colorClassMasks separates pure red and green', () => {

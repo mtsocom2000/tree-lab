@@ -12,6 +12,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { morphologyFromIR } from '../lib/tree-score-morphology.js';
+import { summarise, verdict } from '../lib/tree-score-report.js';
+import { leafBandStatus } from '../lib/tree-score-metrics.js';
+import { serveLocalThree } from './local-three.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -61,6 +64,7 @@ function writeDataUrl(path, dataUrl) {
 
 async function scoreOne(browser, variant, seed) {
   const page = await browser.newPage();
+  await serveLocalThree(page, ROOT);
   await page.setViewport({ width: 1600, height: 1000, deviceScaleFactor: 1 });
   const pageErrors = [];
   const consoleErrors = [];
@@ -117,10 +121,11 @@ async function scoreOne(browser, variant, seed) {
     variant: variant.id,
     label: variant.label,
     seed,
+    provisional: true,
     fixed: { lod: 0, targetHeight, measureRes: res },
-    build: data.build,
+    build: { ...data.build, urlSeed: seed },
     morphology,
-    geometry: data.geometry,
+    geometry: { ...data.geometry, leafBandCheck: leafBandStatus(data.geometry.leafBands) },
     views: Object.fromEntries(Object.entries(data.views).map(([name, v]) => [name, v.metrics])),
     render: {
       pageErrors,
@@ -133,20 +138,6 @@ async function scoreOne(browser, variant, seed) {
   return { metrics, dir };
 }
 
-const median = (values) => {
-  const s = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
-  if (!s.length) return null;
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
-const min = (values) => {
-  const s = values.filter(Number.isFinite);
-  return s.length ? Math.min(...s) : null;
-};
-const max = (values) => {
-  const s = values.filter(Number.isFinite);
-  return s.length ? Math.max(...s) : null;
-};
 const fmt = (v, digits = 3) => (Number.isFinite(v) ? v.toFixed(digits) : '—');
 const fmtInt = (v) => (Number.isFinite(v) ? String(Math.round(v)) : '—');
 const pct = (v) => (Number.isFinite(v) ? `${(v * 100).toFixed(1)}%` : '—');
@@ -183,21 +174,11 @@ function valuesOf(m) {
   };
 }
 
-function verdict(value, key) {
-  const rule = config.thresholds && config.thresholds[key];
-  if (!rule || rule.report || !rule.pass) return 'report';
-  if (!Number.isFinite(value)) return 'n/a';
-  return value >= rule.pass[0] && value <= rule.pass[1] ? 'pass' : 'fail';
-}
-
-function summary(rows, keyFn, verdictKey) {
-  const values = rows.map((r) => keyFn(valuesOf(r.metrics))).filter(Number.isFinite);
-  return {
-    median: median(values),
-    min: min(values),
-    max: max(values),
-    verdict: verdictKey ? verdict(median(values), verdictKey) : 'report',
-  };
+function sum(rows, keyFn, ruleKey) {
+  return summarise(
+    rows.map((r) => ({ seed: r.seed, value: keyFn(valuesOf(r.metrics)) })),
+    config.thresholds && config.thresholds[ruleKey],
+  );
 }
 
 function counts(verdicts) {
@@ -214,38 +195,45 @@ function renderVariant(rows, variant) {
   lines.push('');
   lines.push('### 汇总（中位数 / min–max）');
   lines.push('');
-  lines.push('| 指标 | 中位数 | min–max | 判定 |');
-  lines.push('|---|---:|---:|---|');
+  lines.push('| 指标 | 中位数 | min–max | 判定（worst） | 失败/警告 seed |');
+  lines.push('|---|---:|---:|---|---|');
+  const prov = (ruleKey, v) => {
+    const r = config.thresholds && config.thresholds[ruleKey];
+    return r && r.provisional ? `${v} (provisional)` : v;
+  };
+  const seedList = (s) => [...new Set([...s.failedSeeds, ...s.warnSeeds])].join(', ') || '—';
   const summaryRows = [
-    ['冠径/H（几何）', summary(rows, (v) => v.crownOverHGeom, 'crownOverHGeom')],
-    ['冠底/H（几何）', summary(rows, (v) => v.crownBaseGeom, 'crownBaseGeom')],
-    ['冠径/H（可见）', summary(rows, (v) => v.crownOverHVisible)],
-    ['冠底/H（可见）', summary(rows, (v) => v.crownBaseVisible)],
-    ['冠层宽高比（正/侧）', summary(rows, (v) => v.crownAspectFront, 'crownAspectFrontSide')],
-    ['俯视圆度', summary(rows, (v) => v.topRoundness, 'topRoundness')],
-    ['可见叶片覆盖 front', summary(rows, (v) => v.frontCoverage, 'visibleLeafCoverageFront')],
-    ['可见叶片覆盖 top', summary(rows, (v) => v.topCoverage, 'visibleLeafCoverageTop')],
-    ['叶卡包络覆盖 front', summary(rows, (v) => v.cardFront, 'cardEnvelopeCoverageFront')],
-    ['叶卡包络覆盖 top', summary(rows, (v) => v.cardTop, 'cardEnvelopeCoverageTop')],
-    ['最大内部空洞 worst', summary(rows, (v) => v.maxGapWorst, 'maxInteriorGap')],
-    ['不对称度 front', summary(rows, (v) => v.asymFront, 'asymmetry')],
-    ['外缘可见枝干 worst', summary(rows, (v) => v.barkWorst, 'visibleBarkOuter')],
-    ['暗叶比例 worst', summary(rows, (v) => v.darkWorst, 'darkLeaf')],
-    ['total tris', summary(rows, (v) => v.tris, 'totalTris')],
-    ['页面异常', summary(rows, (v) => v.pageErrors, 'pageErrors')],
+    ['冠径/H（几何）', sum(rows, (v) => v.crownOverHGeom, 'crownOverHGeom'), 'crownOverHGeom'],
+    ['冠底/H（几何）', sum(rows, (v) => v.crownBaseGeom, 'crownBaseGeom'), 'crownBaseGeom'],
+    ['冠径/H（可见）', sum(rows, (v) => v.crownOverHVisible), undefined],
+    ['冠底/H（可见）', sum(rows, (v) => v.crownBaseVisible), undefined],
+    ['冠层宽高比（正/侧）', sum(rows, (v) => v.crownAspectFront, 'crownAspectFrontSide'), 'crownAspectFrontSide'],
+    ['俯视圆度', sum(rows, (v) => v.topRoundness, 'topRoundness'), 'topRoundness'],
+    ['可见叶片覆盖 front', sum(rows, (v) => v.frontCoverage, 'visibleLeafCoverageFront'), 'visibleLeafCoverageFront'],
+    ['可见叶片覆盖 top', sum(rows, (v) => v.topCoverage, 'visibleLeafCoverageTop'), 'visibleLeafCoverageTop'],
+    ['叶卡包络覆盖 front', sum(rows, (v) => v.cardFront, 'cardEnvelopeCoverageFront'), 'cardEnvelopeCoverageFront'],
+    ['叶卡包络覆盖 top', sum(rows, (v) => v.cardTop, 'cardEnvelopeCoverageTop'), 'cardEnvelopeCoverageTop'],
+    ['最大内部空洞 worst', sum(rows, (v) => v.maxGapWorst, 'maxInteriorGap'), 'maxInteriorGap'],
+    ['不对称度 front', sum(rows, (v) => v.asymFront, 'asymmetry'), 'asymmetry'],
+    ['外缘可见枝干 worst', sum(rows, (v) => v.barkWorst, 'visibleBarkOuter'), 'visibleBarkOuter'],
+    ['暗叶比例 worst', sum(rows, (v) => v.darkWorst, 'darkLeaf'), 'darkLeaf'],
+    ['total tris', sum(rows, (v) => v.tris, 'totalTris'), 'totalTris'],
+    ['页面异常', sum(rows, (v) => v.pageErrors, 'pageErrors'), 'pageErrors'],
   ];
-  for (const [label, s] of summaryRows) {
+  for (const [label, s, ruleKey] of summaryRows) {
     const f = label === 'total tris' || label === '页面异常' ? fmtInt : fmt;
-    lines.push(`| ${label} | ${f(s.median)} | ${f(s.min)}–${f(s.max)} | ${s.verdict} |`);
+    lines.push(`| ${label} | ${f(s.median)} | ${f(s.min)}–${f(s.max)} | ${prov(ruleKey, s.worst)} | ${seedList(s)} |`);
   }
+  const bandFails = rows.filter((r) => !leafBandStatus(valuesOf(r.metrics).leafBands).ok).map((r) => r.seed);
+  lines.push(`| 叶片高度分层 | — | — | ${bandFails.length ? 'fail' : 'pass'} | ${bandFails.join(', ') || '—'} |`);
   lines.push('');
 
   lines.push('### 逐 seed · 形态');
   lines.push('');
-  lines.push('| seed | H | 冠径/H 几何 | 冠底/H 几何 | 冠径/H 可见 | 冠底/H 可见 | 正/侧宽高比 | 俯视圆度 | 叶片高度分层（底→顶） |');
-  lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---|');
+  lines.push('| seed | H | 冠径/H 几何 | 冠底/H 几何 | 冠径/H 可见 | 冠底/H 可见 | 正/侧宽高比 | 俯视圆度 | 叶片高度分层（底→顶） | 分层判定 |');
+  lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---|---|');
   for (const v of vs) {
-    lines.push(`| ${v.seed} | ${fmt(v.actualH, 1)} m | ${fmt(v.crownOverHGeom)} | ${fmt(v.crownBaseGeom)} | ${fmt(v.crownOverHVisible)} | ${fmt(v.crownBaseVisible)} | ${fmt(v.crownAspectFront)} | ${fmt(v.topRoundness)} | ${list(v.leafBands)} |`);
+    lines.push(`| ${v.seed} | ${fmt(v.actualH, 1)} m | ${fmt(v.crownOverHGeom)} | ${fmt(v.crownBaseGeom)} | ${fmt(v.crownOverHVisible)} | ${fmt(v.crownBaseVisible)} | ${fmt(v.crownAspectFront)} | ${fmt(v.topRoundness)} | ${list(v.leafBands)} | ${yes(leafBandStatus(v.leafBands).ok)} |`);
   }
   lines.push('');
 
@@ -327,6 +315,7 @@ function renderReport(rows, meta) {
   lines.push('- **本报告没有加权总分。** `report` = 只记录不判定；`provisional` = 阈值尚未校准。');
   lines.push('- `draw calls` 来自 color pass 的 `renderer.info.render.calls`，包含阴影 pass；`可见 Mesh` 另列。');
   lines.push('');
+  const vd = (value, key) => verdict(value, config.thresholds && config.thresholds[key]);
   for (const variant of config.variants) {
     const variantRows = rows.filter((r) => r.variant === variant.id);
     if (!variantRows.length) continue;
@@ -334,18 +323,19 @@ function renderReport(rows, meta) {
     const allVerdicts = [];
     for (const r of variantRows) {
       const v = valuesOf(r.metrics);
-      allVerdicts.push(verdict(v.crownOverHGeom, 'crownOverHGeom'));
-      allVerdicts.push(verdict(v.crownBaseGeom, 'crownBaseGeom'));
-      allVerdicts.push(verdict(v.crownAspectFront, 'crownAspectFrontSide'));
-      allVerdicts.push(verdict(v.topRoundness, 'topRoundness'));
-      allVerdicts.push(verdict(v.darkWorst, 'darkLeaf'));
-      allVerdicts.push(verdict(v.tris, 'totalTris'));
-      allVerdicts.push(verdict(v.pageErrors, 'pageErrors'));
-      allVerdicts.push(verdict(v.frontCoverage, 'visibleLeafCoverageFront'));
-      allVerdicts.push(verdict(v.topCoverage, 'visibleLeafCoverageTop'));
-      allVerdicts.push(verdict(v.maxGapWorst, 'maxInteriorGap'));
-      allVerdicts.push(verdict(v.asymFront, 'asymmetry'));
-      allVerdicts.push(verdict(v.barkWorst, 'visibleBarkOuter'));
+      allVerdicts.push(vd(v.crownOverHGeom, 'crownOverHGeom'));
+      allVerdicts.push(vd(v.crownBaseGeom, 'crownBaseGeom'));
+      allVerdicts.push(vd(v.crownAspectFront, 'crownAspectFrontSide'));
+      allVerdicts.push(vd(v.topRoundness, 'topRoundness'));
+      allVerdicts.push(vd(v.darkWorst, 'darkLeaf'));
+      allVerdicts.push(vd(v.tris, 'totalTris'));
+      allVerdicts.push(vd(v.pageErrors, 'pageErrors'));
+      allVerdicts.push(vd(v.frontCoverage, 'visibleLeafCoverageFront'));
+      allVerdicts.push(vd(v.topCoverage, 'visibleLeafCoverageTop'));
+      allVerdicts.push(vd(v.maxGapWorst, 'maxInteriorGap'));
+      allVerdicts.push(vd(v.asymFront, 'asymmetry'));
+      allVerdicts.push(vd(v.barkWorst, 'visibleBarkOuter'));
+      allVerdicts.push(leafBandStatus(v.leafBands).ok ? 'pass' : 'fail');
       if (r.metrics.morphology) {
         for (const c of r.metrics.morphology.checks) allVerdicts.push(c.ok ? 'pass' : 'fail');
       }
