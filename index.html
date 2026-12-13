@@ -132,9 +132,10 @@
 <script src="./lib/tree-primitives.js?v=146"></script>
 <script src="./lib/tree-skeleton.js?v=46"></script>
 <script src="./lib/tree-camphor-skeleton.js?v=2"></script>
-<script src="./lib/tree-crown.js?v=234"></script>
-<script src="./lib/tree-archetypes.js?v=190"></script>
-<script src="./lib/tree-textures.js?v=218"></script>
+<script src="./lib/tree-crown.js?v=235"></script>
+<script src="./lib/tree-archetypes.js?v=213"></script>
+<script src="./lib/tree-branch-focus.js?v=1"></script>
+<script src="./lib/tree-textures.js?v=219"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script type="module">
@@ -217,7 +218,7 @@ const mats = {
   banyan: treeMat({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }, 0.82),
   willowLeaf: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   pine: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }, 0.86),
-  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.spruceSprigTex }, 0.86),
+  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, map: tex.spruceSprigTex }, 0.86),
   // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
   sprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }, 0.82),
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
@@ -280,7 +281,6 @@ const branchRenderer = new THREE.WebGLRenderer({ canvas: branchCanvas, alpha: tr
 branchRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 branchRenderer.setSize(460, 330, false);
 branchRenderer.outputColorSpace = THREE.SRGBColorSpace;
-branchRenderer.localClippingEnabled = true;
 branchRenderer.toneMapping = LOOK === 'base' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
 branchRenderer.toneMappingExposure = 1.25;
 const branchScene = new THREE.Scene();
@@ -343,25 +343,6 @@ function updateTrunkInset(id, variant) {
   trunkCap.textContent = `${Arche.config[id]?.label || id} · 树皮/叶痕特写 · LOD0`;
 }
 
-const branchWillowMat = new THREE.MeshBasicMaterial({
-  map: tex.willowLeafTex, alphaTest: 0.30, side: THREE.DoubleSide, transparent: false,
-});
-const branchBambooMat = new THREE.MeshLambertMaterial({ color: '#5f8a3a', side: THREE.DoubleSide });
-const BRANCH_CFG = {
-  spruce:       { map: tex.spruceSprigTex, w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '云杉 · 单枝针叶' },
-  twisted_pine: { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '黄山松 · 单枝针叶' },
-  masson_pine:  { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '马尾松 · 单枝针叶' },
-  oil_pine:     { map: tex.pineTex,   w: 0.62, h: 0.62, n: 3, dist: 1.05, label: '油松 · 单枝针叶' },
-  weeping:      { map: tex.willowLeafTex, w: 0.34, h: 0.56, n: 2, dist: 1.05, label: '垂柳 · 单枝互生叶' },
-  crown_oak:    { map: tex.oakLeafTex, w: 0.16, h: 0.10, n: 12, dist: 0.90, label: '橡树 · 12 片互生裂叶', tinted: false },
-  crown_camphor:{ map: tex.crownLeafTex, w: 0.22, h: 0.30, n: 4, dist: 0.95, label: '香樟 · 单枝叶', tinted: true },
-  crown_birch:  { map: tex.birchLeafTex, w: 0.18, h: 0.40, n: 5, dist: 0.98, label: '垂枝白桦 · 垂梢叶', tinted: true },
-  banyan:       { map: tex.banyanLeafTex, w: 0.24, h: 0.30, n: 4, dist: 1.0, label: '榕树 · 单枝叶', tinted: false },
-  palm:         { map: tex.palmFanTex, w: 1.15, h: 1.15, n: 1, dist: 2.0, label: '棕榈 · 单叶柄 + 扇形叶', tinted: false },
-  areca_palm:   { map: tex.palmLeafTex, w: 1.0, h: 1.0, n: 1, dist: 1.8, label: '槟榔 · 单叶柄 + 羽状叶', tinted: false },
-  bamboo:       { map: null, w: 0.10, h: 0.48, n: 4, dist: 1.0, label: '毛竹 · 单枝竹叶' },
-};
-
 /** 棕榈特写：渲染真实几何（裂片形状 / 树干结节），不再用旧的手绘贴图卡。 */
 function palmInset(group, variant) {
   const out = Arche.build('palm', variant || 0, hash32(`${SEED}:palm:${variant || 0}`), 0);
@@ -376,7 +357,7 @@ function palmInset(group, variant) {
   return out;
 }
 
-function updateBranchInset(id, variant) {
+function updateBranchInset(id, out, barkMaterial, leafMaterial) {
   const seenMats = new Set();
   for (const c of [...branchGroup.children]) {
     if (c.geometry) c.geometry.dispose();
@@ -387,191 +368,81 @@ function updateBranchInset(id, variant) {
     }
     branchGroup.remove(c);
   }
-  if (id === 'palm') {
-    const out = palmInset(branchGroup, variant);
-    branchCam.position.set(1.7, out.height - 2.9, 3.7);
-    branchCam.lookAt(0, out.height - 2.8, 0);
-    branchCap.textContent = '棕榈 · 树干结节 + 冠基老叶裙 · 真实几何 · LOD0';
+  // branchPart 是完整语义子树：直接渲染子树，不再做空间 patch 裁切。
+  if (out.branchPart && out.branchPart.bark) {
+    const addPart = (geometry, material, label) => {
+      if (!geometry?.getAttribute?.('position')?.count) return;
+      const insetMaterial = material.clone();
+      const mesh = new THREE.Mesh(geometry, insetMaterial);
+      mesh.frustumCulled = false;
+      mesh.name = `branch-part-${label}`;
+      branchGroup.add(mesh);
+    };
+    addPart(out.branchPart.bark, barkMaterial, 'bark');
+    addPart(out.branchPart.leaf, leafMaterial, 'leaf');
+    const box = new THREE.Box3();
+    for (const g of [out.branchPart.bark, out.branchPart.leaf]) {
+      g.computeBoundingBox();
+      if (g.boundingBox) box.union(g.boundingBox);
+    }
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const partRadius = Math.max(size.x, size.y, size.z, 1);
+    const fp = out.branchPart.focus;
+    const target = fp ? new THREE.Vector3(fp.x, fp.y, fp.z) : center;
+    const dist = fp ? Math.max(0.55, out.height * 0.035) : partRadius * 0.85;
+    branchCam.near = 0.006;
+    branchCam.far = Math.max(16, dist * 5);
+    branchCam.position.set(target.x + dist * 0.75, target.y + dist * 0.30, target.z + dist);
+    branchControls.target.copy(target);
+    branchControls.update();
+    branchCam.lookAt(target);
+    branchCam.updateProjectionMatrix();
+    branchCap.textContent = `${Arche.config[id]?.label || id} · 真实分枝 ${out.branchPart.axisId} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`;
     return;
   }
-  // 橡树新骨架：从同一份 TreeIR 中抽出一整根主枝及其后代，
-  // 只渲染该子树的真实 bark/leaf，不再用整树裁剪或合成样板枝。
-  if (OAK_SKELETON && id === 'crown_oak') {
-    const actual = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0, {
-      oakSkeleton: true, oakForm: OAK_FORM, oakLeaf: true, branchPart: true,
-    });
-    if (actual.branchPart && actual.branchPart.bark) {
-      const part = actual.branchPart;
-      const barkMesh = new THREE.Mesh(part.bark, oakBarkMat);
-      barkMesh.frustumCulled = false;
-      barkMesh.userData.sharedMat = true;
-      const leafMesh = new THREE.Mesh(part.leaf, mats.oakleaftree);
-      leafMesh.frustumCulled = false;
-      leafMesh.userData.sharedMat = true;
-      branchGroup.add(barkMesh, leafMesh);
-      const box = new THREE.Box3();
-      for (const g of [part.bark, part.leaf]) {
-        g.computeBoundingBox();
-        if (g.boundingBox) box.union(g.boundingBox);
-      }
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3());
-      const radius = Math.max(size.x, size.y, size.z, 1);
-      const focus = part.focus ? new THREE.Vector3(part.focus.x, part.focus.y, part.focus.z) : null;
-      const target = focus || center;
-      // 有局部焦点时直接贴到一根带叶细枝；否则退回子树包围盒取景。
-      const dist = focus ? Math.max(0.32, actual.height * 0.014) : radius * 0.62;
-      branchCam.near = 0.006;
-      branchCam.far = Math.max(16, dist * 5);
-      branchCam.position.set(target.x + dist * 0.75, target.y + dist * 0.30, target.z + dist);
-      branchControls.target.copy(target);
-      branchControls.update();
-      branchCam.lookAt(target);
-      branchCam.updateProjectionMatrix();
-      branchCap.textContent = `橡树 · 真实分枝 ${part.axisId}${focus ? ' · 叶柄局部' : ''} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`;
-      return;
-    }
+
+  const focus = window.DioramaTreeBranchFocus?.find(out);
+  if (!focus) {
+    branchCap.textContent = `${Arche.config[id]?.label || id} · 当前构建没有可用叶片几何`;
+    return;
   }
 
-  if (CAMPHOR_SKELETON && id === 'crown_camphor') {
-    const actual = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0, {
-      camphorSkeleton: true, camphorLeaf: true, branchPart: true,
-    });
-    if (actual.branchPart && actual.branchPart.bark) {
-      const part = actual.branchPart;
-      const barkMesh = new THREE.Mesh(part.bark, barkMat);
-      barkMesh.frustumCulled = false;
-      barkMesh.userData.sharedMat = true;
-      const leafMesh = new THREE.Mesh(part.leaf, mats.camphorleaf);
-      leafMesh.frustumCulled = false;
-      leafMesh.userData.sharedMat = true;
-      branchGroup.add(barkMesh, leafMesh);
-      const box = new THREE.Box3();
-      for (const g of [part.bark, part.leaf]) {
-        g.computeBoundingBox();
-        if (g.boundingBox) box.union(g.boundingBox);
-      }
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3());
-      const radius = Math.max(size.x, size.y, size.z, 1);
-      const focus = part.focus ? new THREE.Vector3(part.focus.x, part.focus.y, part.focus.z) : null;
-      const target = focus || center;
-      const dist = focus ? Math.max(0.55, actual.height * 0.04) : radius * 0.62;
-      branchCam.near = 0.006;
-      branchCam.far = Math.max(16, dist * 5);
-      branchCam.position.set(target.x + dist * 0.75, target.y + dist * 0.30, target.z + dist);
-      branchControls.target.copy(target);
-      branchControls.update();
-      branchCam.lookAt(target);
-      branchCam.updateProjectionMatrix();
-      branchCap.textContent = `香樟 · 真实分枝 ${part.axisId}${focus ? ' · 叶柄局部' : ''} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`;
-      return;
-    }
+  const radius = id === 'palm' || id === 'areca_palm'
+    ? Math.max(1.15, out.height * 0.06)
+    : id === 'bamboo' ? 0.48
+    : id === 'weeping' ? 0.72
+    : Math.max(0.58, Math.min(0.90, out.height * 0.034));
+  const patch = window.DioramaTreeBranchFocus.extract(THREE, out, focus, Math.max(radius, (focus.distance || 0) + 0.18));
+  if (!patch || !Object.keys(patch).length) {
+    branchCap.textContent = `${Arche.config[id]?.label || id} · 未找到单枝局部几何`;
+    return;
   }
+  const addPatchGeometry = (geometry, material, label) => {
+    if (!geometry?.getAttribute?.('position')?.count) return;
+    const insetMaterial = material.clone();
+    const mesh = new THREE.Mesh(geometry, insetMaterial);
+    mesh.frustumCulled = false;
+    mesh.name = `branch-patch-${label}`;
+    branchGroup.add(mesh);
+  };
 
-  const cfg = BRANCH_CFG[id] || BRANCH_CFG.crown_oak;
+  addPatchGeometry(patch.bark, barkMaterial, 'bark');
+  addPatchGeometry(patch.leaf, leafMaterial, 'leaf');
+  if (patch.willow) addPatchGeometry(patch.willow, mats.willow, 'willow');
+  if (patch.willowLeaf) addPatchGeometry(patch.willowLeaf, mats.willowLeaf, 'willow-leaf');
+
+  const dist = radius * 3.2;
   branchCam.near = 0.01;
-  branchCam.far = 8;
-  branchCam.updateProjectionMatrix();
-  const isPalm = id === 'palm' || id === 'areca_palm';
-  const isBamboo = id === 'bamboo';
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.46, -0.04, 0.02),
-    new THREE.Vector3(-0.16, 0.03, 0.00),
-    new THREE.Vector3(0.16, 0.08, -0.02),
-    new THREE.Vector3(0.46, 0.14, 0.01),
-  ]);
-  const twigMat = new THREE.MeshLambertMaterial({
-    color: isPalm ? '#7a5e3e' : isBamboo ? '#6f9a4c' : '#6b5138', side: THREE.DoubleSide,
-  });
-  const isConifer = id === 'spruce' || id.includes('pine');
-  const tintColor = isConifer ? 0x6f8f45 : (cfg.tinted === undefined || cfg.tinted ? 0x8fbf5f : 0xffffff);
-  const leafMat = cfg.map
-    ? new THREE.MeshBasicMaterial({
-        map: cfg.map, alphaTest: isPalm ? 0.24 : id === 'crown_birch' ? 0.28 : 0.35, side: THREE.DoubleSide,
-        color: new THREE.Color(tintColor),
-      })
-    : branchBambooMat.clone();
-  const twig = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, 24, isPalm ? 0.038 : isBamboo ? 0.022 : 0.014, 7, false),
-    twigMat,
-  );
-  twig.castShadow = true;
-  branchGroup.add(twig);
-
-  for (let i = 0; i < cfg.n; i++) {
-    const t = cfg.n === 1 ? 1.0 : (id === 'crown_oak' ? 0.12 + 0.80 * (i / (cfg.n - 1)) : 0.22 + 0.62 * (i / (cfg.n - 1)));
-    const p = curve.getPointAt(Math.min(1, t));
-    const side = new THREE.Vector3(0, 1, 0).cross(curve.getTangentAt(Math.min(1, t))).normalize();
-    if (i % 2) side.multiplyScalar(-1);
-    const petioleLen = id === 'crown_oak' ? 0.11 : 0.14;
-    const attach = p.clone().add(side.clone().multiplyScalar(isPalm ? 0.02 : petioleLen));
-    if (!isPalm) {
-      const petiole = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, petioleLen, 5), twigMat);
-      petiole.position.copy(p).add(side.clone().multiplyScalar(petioleLen * 0.5));
-      petiole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), side);
-      branchGroup.add(petiole);
-    }
-    const leafGeo = id === 'crown_oak'
-      ? new THREE.PlaneGeometry(cfg.w, cfg.h, 2, 4)
-      : new THREE.PlaneGeometry(cfg.w, cfg.h);
-    if (id === 'crown_oak') {
-      // 单片叶也做轻微横向卷曲，避免一整片平板。
-      const pos = leafGeo.attributes.position;
-      for (let vi = 0; vi < pos.count; vi++) {
-        const x = pos.getX(vi), y = pos.getY(vi);
-        const u = x / (cfg.w * 0.5), v = y / cfg.h;
-        pos.setZ(vi, 0.012 * Math.sin(v * Math.PI) + 0.008 * u * u);
-      }
-      leafGeo.computeVertexNormals();
-    }
-    // birchLeafTex 顶端 v=1 对应挂枝端，叶面需向下挂垂；其余贴图底部 v=0 在叶柄端，向上伸出
-    leafGeo.translate(0, id === 'crown_birch' ? -cfg.h * 0.5 : cfg.h * 0.5, 0);
-    let oneMat = leafMat;
-    let clonedMap = false;
-    if (id === 'crown_birch') {
-      oneMat = leafMat.clone();
-      oneMat.map = leafMat.map.clone();
-      oneMat.map.wrapS = oneMat.map.wrapT = THREE.ClampToEdgeWrapping;
-      oneMat.map.repeat.set(0.25, 1);
-      oneMat.map.offset.set((i % 4) * 0.25, 0);
-      oneMat.map.needsUpdate = true;
-      clonedMap = true;
-    }
-    const leaf = new THREE.Mesh(leafGeo, oneMat);
-    leaf.userData.clonedMap = clonedMap;
-    leaf.position.copy(attach);
-    leaf.position.z += (i % 2 ? 0.02 : -0.02);
-    // 针叶/叶簇贴图底部留白，向下补偿到叶柄端；棕榈扇叶正对相机；白桦垂梢沿重力下垂
-    if (id === 'palm' || id === 'areca_palm') {
-      leaf.rotation.set(0, 0, 0);
-    } else if (id === 'crown_birch') {
-      leaf.rotation.set(0.10 + (i % 2) * 0.08, (i % 2 ? 1 : -1) * 0.45, (i % 2 ? -1 : 1) * 0.10);
-    } else if (id === 'crown_oak') {
-      // 近景单片叶：叶轴朝左右上方甩出，叶面法线朝向相机；叶柄负责把叶基推离枝条。
-      const sign = i % 2 ? -1 : 1;
-      const longAxis = new THREE.Vector3(sign * (0.82 + 0.08 * (i % 3)), 0.48, 0.18).normalize();
-      const camDir = branchCam.position.clone().sub(attach).normalize();
-      const zAxis = camDir.clone().sub(longAxis.clone().multiplyScalar(camDir.dot(longAxis))).normalize();
-      const xAxis = new THREE.Vector3().crossVectors(longAxis, zAxis).normalize();
-      leaf.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, longAxis, zAxis));
-      leaf.scale.setScalar(0.86 + 0.10 * (i % 3));
-    } else {
-      if (isConifer) leaf.position.y -= cfg.h * 0.22;
-      if (id === 'weeping' || id === 'banyan') leaf.position.y -= cfg.h * 0.16;
-      leaf.rotation.set(-0.12 + (i % 3) * 0.10, (i % 2 ? 1 : -1) * 0.55, (i % 2 ? 1 : -1) * 0.18);
-    }
-    leaf.castShadow = true;
-    leaf.receiveShadow = true;
-    branchGroup.add(leaf);
-  }
-
-  if (id === 'crown_oak') branchCam.position.set(0.36, 0.20, cfg.dist);
-  else branchCam.position.set(0, 0.16, cfg.dist);
-  branchControls.target.set(0, 0.04, 0);
+  branchCam.far = Math.max(4, dist * 1.6);
+  branchCam.position.set(focus.x + dist * 0.55, focus.y + dist * 0.30, focus.z + dist);
+  branchControls.target.set(focus.x, focus.y, focus.z);
   branchControls.update();
-  branchCam.lookAt(0, 0.04, 0);
-  branchCap.textContent = `${cfg.label} · ${cfg.n === 1 ? '单片叶' : cfg.n + ' 个叶簇'} · LOD0`;
+  branchCam.lookAt(focus.x, focus.y, focus.z);
+  branchCam.updateProjectionMatrix();
+  branchCap.textContent = out.branchPart
+    ? `${Arche.config[id]?.label || id} · 真实分枝 ${out.branchPart.axisId} · 拖拽旋转 / 滚轮缩放 / 右键平移 · LOD0`
+    : `${Arche.config[id]?.label || id} · 单枝局部 · 源自四视图几何 · LOD${LOD_VIEW}`;
 }
 
 
@@ -1170,11 +1041,11 @@ function load(id, variant) {
   const cfg = Arche.config[id];
   if (!SKELETON) updateLeafInset(id, variant);
   updateTrunkInset(id, variant);
-  if (BRANCH_ON) updateBranchInset(id, variant);
   H = out.height;
   R = out.crownRadius;
 
-  const bark = new THREE.Mesh(out.bark, id === 'crown_oak' ? oakBarkMat : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat);
+  const barkMaterial = id === 'crown_oak' ? oakBarkMat : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat;
+  const bark = new THREE.Mesh(out.bark, barkMaterial);
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
 
@@ -1188,6 +1059,45 @@ function load(id, variant) {
     : id === 'crown_birch' ? mats.birchleaf
     : id === 'banyan' ? mats.banyan
   : id === 'weeping' ? mats.blob : mats.leaf;
+
+  // 橡树新骨架的 branchPart 是语义子树；特写必须继续从它取几何，
+  // 不能退回“整树空间裁一块”的 generic patch。
+  let branchOut = out;
+  let branchBarkMat = barkMaterial;
+  let branchLeafMat = leafMat;
+  if (BRANCH_ON && OAK_SKELETON && id === 'crown_oak') {
+    const actual = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0, {
+      oakSkeleton: true, oakForm: OAK_FORM, oakLeaf: true, branchPart: true,
+    });
+    if (actual.branchPart && actual.branchPart.bark) {
+      branchOut = {
+        ...actual,
+        bark: actual.branchPart.bark,
+        leaf: actual.branchPart.leaf,
+        branchFocus: actual.branchPart.focus,
+        branchPart: actual.branchPart,
+      };
+      branchBarkMat = oakBarkMat;
+      branchLeafMat = mats.oakleaftree;
+    }
+  }
+  if (BRANCH_ON && CAMPHOR_SKELETON && id === 'crown_camphor') {
+    const actual = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0, {
+      camphorSkeleton: true, camphorLeaf: true, branchPart: true,
+    });
+    if (actual.branchPart && actual.branchPart.bark) {
+      branchOut = {
+        ...actual,
+        bark: actual.branchPart.bark,
+        leaf: actual.branchPart.leaf,
+        branchFocus: actual.branchPart.focus,
+        branchPart: actual.branchPart,
+      };
+      branchBarkMat = barkMaterial;
+      branchLeafMat = mats.camphorleaf;
+    }
+  }
+  if (BRANCH_ON) updateBranchInset(id, branchOut, branchBarkMat, branchLeafMat);
   if (!SKELETON && out.leaf && out.leaf.getAttribute('position').count > 0) {
     const leaf = new THREE.Mesh(out.leaf, leafMat);
     leaf.castShadow = false;   // 叶卡自阴影 = 噪点；阴影由树干/内部代理承担

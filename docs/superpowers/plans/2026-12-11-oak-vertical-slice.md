@@ -191,7 +191,7 @@
 - 记录目标硬件和视口尺寸；
 - 把实测值写回本文件。
 
-### Task 4：导出 / 接入验收（adapter/bridge 已接通）
+### Task 4：导出 / 接入验收（adapter/bridge 已接通；branchPart 特写已恢复）
 
 - 用 `tree-adapter` / `tree-scene-bridge` 构建一个最小场景；
 - 检查 `parts`、材质槽、实例变换、LOD 选择；
@@ -203,7 +203,10 @@
 - `tree-adapter` 接受 `buildOptions` 并完成归一化；
 - `tree-scene-bridge` 接受同一份 `buildOptions`，按 variant/seed/lod 建 InstancedMesh；
 - 近相机命中 L0，远相机命中 L1/L2；
-- 实例矩阵全部有限。
+- 实例矩阵全部有限；
+- 页面 `updateBranchInset()` 对 oak `branchPart` 直接渲染完整语义子树，不走 generic patch；
+- `DioramaTreeBranchFocus.extract()` 在 `branchPart` 存在时优先从子树几何裁切；
+- `tree-crown` 增加叶片独立 `leafRnd`，改叶序/叶量不再推进枝干随机流。
 
 验收：
 
