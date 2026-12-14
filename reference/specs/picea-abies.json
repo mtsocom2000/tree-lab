@@ -1,0 +1,31 @@
+{
+  "species": "spruce",
+  "commonName": "云杉",
+  "scientificName": "Picea abies",
+  "reference": "reference/云杉三维建模参考信息图.png",
+  "height": [15, 35],
+  "heightCommon": [20, 30],
+  "crownDiameter": [4, 10],
+  "crownDiameterCommon": [6, 8],
+  "dbh": [0.3, 1.2],
+  "dbhCommon": [0.4, 0.8],
+  "branchTiers": [15, 30],
+  "branchesPerTier": [6, 12],
+  "tierSpacing": [0.5, 1.5],
+  "needleLength": [1.5, 3.0],
+  "coneLength": [4, 10],
+  "verticalBandRatios": {
+    "top": [0.15, 0.20],
+    "upperMid": [0.30, 0.30],
+    "lowerMid": [0.30, 0.30],
+    "base": [0.20, 0.25]
+  },
+  "qualityCriteria": [
+    "cone-shaped silhouette",
+    "branch tiers / whorl rhythm",
+    "main trunk taper",
+    "needle clusters not individual needles",
+    "bark texture and drooping cones",
+    "LOD and performance"
+  ]
+}

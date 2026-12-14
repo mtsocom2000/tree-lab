@@ -4,3 +4,7 @@ shot.png
 .DS_Store
 .playwright-mcp/
 scoring/
+
+# Screenshots are local-only; do not commit generated visual evidence.
+**/screenshots/
+scoring-spruce/

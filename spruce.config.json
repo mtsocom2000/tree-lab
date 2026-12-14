@@ -1,0 +1,28 @@
+{
+  "seeds": [1, 7, 42, 20261105, 99],
+  "variants": [
+    { "id": "spruce", "label": "云杉（Picea abies）" }
+  ],
+  "targetHeight": 24,
+  "measureRes": 1024,
+  "previewRes": 256,
+  "lod": 0,
+  "outDir": "scoring-spruce",
+  "thresholds": {
+    "crownOverHGeom": { "pass": [0.20, 0.50], "provisional": true },
+    "crownBaseGeom": { "pass": [0.08, 0.40], "provisional": true },
+    "treeAspect": { "pass": [0.20, 0.50], "provisional": true },
+    "crownAspectFrontSide": { "pass": [0.20, 0.65], "provisional": true },
+    "topRoundness": { "pass": [0.70, 1.30], "provisional": true },
+    "visibleLeafCoverageFront": { "report": true },
+    "visibleLeafCoverageTop": { "report": true },
+    "cardEnvelopeCoverageFront": { "report": true },
+    "cardEnvelopeCoverageTop": { "report": true },
+    "maxInteriorGap": { "report": true },
+    "asymmetry": { "report": true },
+    "visibleBarkOuter": { "report": true },
+    "darkLeaf": { "pass": [0, 0.20], "provisional": true },
+    "totalTris": { "pass": [0, 50000] },
+    "pageErrors": { "pass": [0, 0] }
+  }
+}

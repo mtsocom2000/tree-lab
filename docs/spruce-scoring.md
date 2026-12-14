@@ -1,0 +1,51 @@
+# 云杉评分脚本
+
+首版把 `spruce` 接入现有橡树评分框架；测量的是几何/四视图 mask 和渲染统计，暂未从 legacy builder 提取轮生枝层 IR。
+
+## 用法
+
+```bash
+npm run dev
+PUPPETEER_EXECUTABLE_PATH=/path/to/chrome npm run score:spruce -- --seeds 1
+```
+
+默认配置在 `spruce.config.json`；参考参数在 `reference/specs/picea-abies.json`。
+
+输出到 `scoring-spruce/`：
+
+```text
+scoring-spruce/
+  spruce/seed-1/
+    page.png
+    color/{front,side,top,quarter}.png
+    mask/{card,leaf,bark,class}-{front,side,top,quarter}.png
+    metrics.json
+  run.json
+  report.md
+```
+
+## 当前口径
+
+- 目标高度 24 m（参考图常见 20–30 m 的中点），LOD 0；
+- 冠径/H、冠底/H、冠层宽高比、俯视圆度；
+- 叶片覆盖、叶卡包络、内部空洞、不对称、暗叶；
+- tris、可见 Mesh、draw calls、页面异常；
+- 预算 50,000 tri（`spruce` manifest 的 `budgetMax`）。
+
+## 首轮 smoke（seed 1，512）
+
+```text
+H 24.0 m
+冠径/H 0.454
+冠底/H 0.036       fail（低于参考下限）
+暗叶 26.7%         fail
+叶片高度分层 17.9 / 30.2 / 27.8 / 17.4 / 6.8   fail（顶段 < 10%）
+tris 34,844        pass（< 50,000）
+```
+
+## 待补
+
+1. 在 `tree-archetypes` 的云杉 builder 中输出轮生层数、每层枝数、层间距；
+2. 把 `reference/specs/picea-abies.json` 的 `branchTiers` / `branchesPerTier` / `tierSpacing` 接入评分；
+3. 增加 DBH 与树干锥度测量；
+4. 用 5 seeds × 全量分辨率跑 baseline，再校准 provisional 阈值。
