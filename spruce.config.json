@@ -23,6 +23,10 @@
     "visibleBarkOuter": { "report": true },
     "darkLeaf": { "pass": [0, 0.20], "provisional": true },
     "totalTris": { "pass": [0, 50000] },
-    "pageErrors": { "pass": [0, 0] }
+    "pageErrors": { "pass": [0, 0] },
+    "spruceTierCount": { "pass": [15, 30], "provisional": true },
+    "spruceBranchesPerTier": { "pass": [6, 12], "provisional": true },
+    "spruceTierSpacing": { "pass": [0.5, 1.5], "provisional": true },
+    "spruceDbhOverH": { "pass": [0.01, 0.04], "provisional": true }
   }
 }

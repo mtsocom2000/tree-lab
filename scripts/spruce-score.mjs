@@ -111,6 +111,7 @@ async function scoreOne(browser, variant, seed) {
     fixed: { lod: 0, targetHeight, measureRes: res },
     build: { ...data.build, urlSeed: seed },
     morphology: null,
+    spruce: data.build.spruceTopology || null,
     geometry: { ...data.geometry, leafBandCheck: leafBandStatus(data.geometry.leafBands) },
     views: Object.fromEntries(Object.entries(data.views).map(([name, v]) => [name, v.metrics])),
     render: {
@@ -157,6 +158,7 @@ function valuesOf(m) {
     consoleErrors: m.render.consoleErrors.length,
     leafBands: m.geometry.leafBands,
     morphology: m.morphology,
+    spruce: m.spruce,
   };
 }
 
@@ -206,6 +208,18 @@ function renderVariant(rows, variant) {
     ['total tris', sum(rows, (v) => v.tris, 'totalTris'), 'totalTris'],
     ['页面异常', sum(rows, (v) => v.pageErrors, 'pageErrors'), 'pageErrors'],
   ];
+  const hasSpruce = vs.some((v) => v.spruce);
+  if (hasSpruce) {
+    summaryRows.push(
+      ['轮生层数', sum(rows, (v) => v.spruce?.tierCount, 'spruceTierCount'), 'spruceTierCount'],
+      ['每层主枝数（均值）', sum(rows, (v) => v.spruce ? v.spruce.branchesPerTier.reduce((a, b) => a + b, 0) / Math.max(1, v.spruce.branchesPerTier.length) : null, 'spruceBranchesPerTier'), 'spruceBranchesPerTier'],
+      ['层间距（均值 m）', sum(rows, (v) => {
+        const ys = v.spruce?.tierYs || [];
+        return ys.length > 1 ? (ys[ys.length - 1] - ys[0]) / (ys.length - 1) : null;
+      }, 'spruceTierSpacing'), 'spruceTierSpacing'],
+      ['DBH/H', sum(rows, (v) => v.spruce?.dbhOverH, 'spruceDbhOverH'), 'spruceDbhOverH'],
+    );
+  }
   for (const [label, s, ruleKey] of summaryRows) {
     const f = label === 'total tris' || label === '页面异常' ? fmtInt : fmt;
     lines.push(`| ${label} | ${f(s.median)} | ${f(s.min)}–${f(s.max)} | ${prov(ruleKey, s.worst)} | ${seedList(s)} |`);
@@ -231,6 +245,23 @@ function renderVariant(rows, variant) {
     lines.push(`| ${v.seed} | ${pct(v.frontCoverage)} | ${pct(v.topCoverage)} | ${pct(v.cardFront)} | ${pct(v.cardTop)} | ${pct(v.maxGapWorst)} | ${fmt(v.asymFront)} | ${pct(v.barkWorst)} | ${pct(v.darkWorst)} |`);
   }
   lines.push('');
+
+  if (hasSpruce) {
+    lines.push('### 逐 seed · 云杉枝层');
+    lines.push('');
+    lines.push('| seed | 轮生层数 | 每层主枝 min/mean/max | 层间距 min/max (m) | DBH/H |');
+    lines.push('|---|---:|---|---|---:|');
+    for (const v of vs) {
+      const sp = v.spruce;
+      if (!sp) continue;
+      const b = sp.branchesPerTier || [];
+      const ys = sp.tierYs || [];
+      const gaps = ys.slice(1).map((y, i) => y - ys[i]);
+      const mean = (arr) => arr.length ? arr.reduce((a, x) => a + x, 0) / arr.length : null;
+      lines.push(`| ${v.seed} | ${fmtInt(sp.tierCount)} | ${fmtInt(Math.min(...b))}/${fmt(mean(b))}/${fmtInt(Math.max(...b))} | ${fmt(Math.min(...gaps))}/${fmt(Math.max(...gaps))} | ${fmt(sp.dbhOverH, 4)} |`);
+    }
+    lines.push('');
+  }
 
   lines.push('### 逐 seed · 渲染');
   lines.push('');
@@ -267,7 +298,7 @@ function renderVariant(rows, variant) {
   } else {
     lines.push('### 主枝');
     lines.push('');
-    lines.push('云杉没有 TreeIR；主枝层数/轮生统计为 `N/A`，当前只报几何/投影形态。');
+    lines.push('云杉使用 builder 的轮生层统计（无 TreeIR）；几何/投影形态与枝层 gate 分列。');
     lines.push('');
   }
 
@@ -322,6 +353,12 @@ function renderReport(rows, meta) {
       allVerdicts.push(vd(v.asymFront, 'asymmetry'));
       allVerdicts.push(vd(v.barkWorst, 'visibleBarkOuter'));
       allVerdicts.push(leafBandStatus(v.leafBands).ok ? 'pass' : 'fail');
+      if (v.spruce) {
+        allVerdicts.push(vd(v.spruce.tierCount, 'spruceTierCount'));
+        allVerdicts.push(vd(v.spruce.branchesPerTier.reduce((a, b) => a + b, 0) / Math.max(1, v.spruce.branchesPerTier.length), 'spruceBranchesPerTier'));
+        allVerdicts.push(vd((v.spruce.tierYs[v.spruce.tierYs.length - 1] - v.spruce.tierYs[0]) / Math.max(1, v.spruce.tierYs.length - 1), 'spruceTierSpacing'));
+        allVerdicts.push(vd(v.spruce.dbhOverH, 'spruceDbhOverH'));
+      }
       if (r.metrics.morphology) {
         for (const c of r.metrics.morphology.checks) allVerdicts.push(c.ok ? 'pass' : 'fail');
       }

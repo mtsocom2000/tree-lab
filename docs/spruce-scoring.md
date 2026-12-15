@@ -32,7 +32,7 @@ scoring-spruce/
 - tris、可见 Mesh、draw calls、页面异常；
 - 预算 50,000 tri（`spruce` manifest 的 `budgetMax`）。
 
-## 首轮 smoke（seed 1，512）
+## 首轮 smoke（seed 1，512，含 builder 枝层统计）
 
 ```text
 H 24.0 m
@@ -40,12 +40,16 @@ H 24.0 m
 冠底/H 0.036       fail（低于参考下限）
 暗叶 26.7%         fail
 叶片高度分层 17.9 / 30.2 / 27.8 / 17.4 / 6.8   fail（顶段 < 10%）
+轮生层数 31         fail（参考 15–30）
+每层主枝均值 7.48   pass（参考 6–12）
+层间距均值 0.717 m  pass（参考 0.5–1.5）
+DBH/H 0.031        pass（参考 0.01–0.04）
 tris 34,844        pass（< 50,000）
 ```
 
 ## 待补
 
-1. 在 `tree-archetypes` 的云杉 builder 中输出轮生层数、每层枝数、层间距；
-2. 把 `reference/specs/picea-abies.json` 的 `branchTiers` / `branchesPerTier` / `tierSpacing` 接入评分；
-3. 增加 DBH 与树干锥度测量；
+1. 已从 `tree-archetypes` 的云杉 builder 输出轮生层数、每层枝数、层间距和 DBH；
+2. 已把 `reference/specs/picea-abies.json` 对应阈值接入 `spruce.config.json`；
+3. 增加树干锥度测量；
 4. 用 5 seeds × 全量分辨率跑 baseline，再校准 provisional 阈值。
