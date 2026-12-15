@@ -76,7 +76,7 @@ async function scoreOne(browser, variant, seed) {
   console.log('goto', url);
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
   try {
-    await page.waitForFunction('window.__ready === true && window.__treeLab && window.__treeLab.lastBuild', { timeout: 60000 });
+    await page.waitForFunction('window.__ready === true && window.__treeLab && window.__treeLab.lastBuild', { timeout: 180000 });
   } catch (err) {
     console.log('page errors', pageErrors, consoleErrors.filter((e) => !e.includes('favicon.ico')));
     throw err;
