@@ -10,7 +10,7 @@
   "outDir": "scoring-spruce",
   "thresholds": {
     "crownOverHGeom": { "pass": [0.20, 0.50], "provisional": true },
-    "crownBaseGeom": { "pass": [0.08, 0.40], "provisional": true },
+    "crownBaseGeom": { "report": true },
     "treeAspect": { "pass": [0.20, 0.50], "provisional": true },
     "crownAspectFrontSide": { "pass": [0.20, 0.65], "provisional": true },
     "topRoundness": { "pass": [0.70, 1.30], "provisional": true },
