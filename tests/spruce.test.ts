@@ -108,4 +108,38 @@ describe('云杉 spruce 几何与适配验收', () => {
       expect(bands[4], `top band s=${s}`).toBeGreaterThanOrEqual(0.10);
     }
   });
+
+  it('L1/L2 与 L0 同布局、保轮廓且预算内', () => {
+    for (const s of [1, 7, 111, 20261105]) {
+      const l0 = Arche.build('spruce', 0, s, 0);
+      const l1 = Arche.build('spruce', 0, s, 1);
+      const l2 = Arche.build('spruce', 0, s, 2);
+      for (const [lod, o] of [['L1', l1], ['L2', l2]] as const) {
+        expect(o.tris).toBeGreaterThan(30);
+        expect(o.tris).toBeLessThanOrEqual(lod === 'L1' ? 1200 : 200);
+        expect(o.spruceTopology.layoutSignature).toBe(l0.spruceTopology.layoutSignature);
+      }
+      const span = (o: any) => {
+        const a = o.leaf.getAttribute('position').array as Float32Array;
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (let i = 0; i < a.length; i += 3) {
+          minX = Math.min(minX, a[i]); maxX = Math.max(maxX, a[i]);
+          minY = Math.min(minY, a[i + 1]); maxY = Math.max(maxY, a[i + 1]);
+          minZ = Math.min(minZ, a[i + 2]); maxZ = Math.max(maxZ, a[i + 2]);
+        }
+        return { w: Math.max(maxX - minX, maxZ - minZ), h: maxY - minY, top: maxY, bottom: minY };
+      };
+      const s0 = span(l0), s1 = span(l1), s2 = span(l2);
+      expect(s1.w).toBeGreaterThanOrEqual(0.80 * s0.w);
+      expect(s2.w).toBeGreaterThanOrEqual(0.65 * s0.w);
+      expect(s1.h).toBeGreaterThanOrEqual(0.80 * s0.h);
+      expect(s2.h).toBeGreaterThanOrEqual(0.80 * s0.h);
+      expect(s2.top).toBeGreaterThanOrEqual(0.93 * l0.height);
+      expect(s2.bottom).toBeLessThanOrEqual(0.20 * l0.height);
+      const b2 = l2.bark.getAttribute('position').array as Float32Array;
+      let bMaxY = 0;
+      for (let i = 1; i < b2.length; i += 3) bMaxY = Math.max(bMaxY, b2[i]);
+      expect(bMaxY).toBeGreaterThanOrEqual(0.95 * l0.height);
+    }
+  });
 });
