@@ -275,8 +275,8 @@ const mats = {
   banyan: treeMat({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }, 0.82),
   willowLeaf: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   pine: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }, 0.86),
-  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.36, map: tex.spruceSprigTex }, 0.86),
-  spruceBough: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.spruceBoughTex }, 0.84),
+  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, map: tex.spruceSprigTex }, 0.86),
+  spruceBough: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.40, map: tex.spruceBoughTex }, 0.84),
   // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
   sprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }, 0.82),
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
@@ -295,10 +295,10 @@ const mats = {
 mats.oaksprig.emissiveIntensity = 0.90;
 mats.camphorleaf.emissiveIntensity = 0.45;
 // 云杉内层叶簇较暗，补一点自发光避免评分暗叶/近景黑块；作用域仅云杉叶材质。
-mats.spruce.emissive.set(0x1a3512);
-mats.spruce.emissiveIntensity = 0.70;
-mats.spruceBough.emissive.set(0x1a3512);
-mats.spruceBough.emissiveIntensity = 0.60;
+mats.spruce.emissive.set(0x102010);
+mats.spruce.emissiveIntensity = 0.25;
+mats.spruceBough.emissive.set(0x102010);
+mats.spruceBough.emissiveIntensity = 0.22;
 // 单片叶 oakLeafTex 本身比 sprig 贴图更深；树体材质需要同档提亮，
 // 否则 L0 会从绿色直接掉成墨绿/黑团。
 mats.oakleaf.emissive.set(0x1a3512);

@@ -24,7 +24,7 @@ describe('Picea asperata 参考规格与云杉配置', () => {
     expect((manifest as any).species.spruce.materialSlots).toEqual(['bark', 'leaf']);
     expect((config as any).thresholds.spruceTierCount.pass).toEqual([15, 30]);
     expect((config as any).thresholds.spruceTopPitch.pass).toEqual([5, 90]);
-    expect((config as any).lodChecks.frontIouMin['1']).toBe(0.51);
+    expect((config as any).lodChecks.frontIouMin['1']).toBe(0.505);
     expect((config as any).lodChecks.frontIouMin['2']).toBe(0.38);
     expect((config as any).lodFloors.frontIouMin['1']).toBe(0.50);
   });

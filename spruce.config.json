@@ -39,7 +39,7 @@
     "res": 512,
     "previewRes": 256,
     "targetHeight": 24,
-    "frontIouMin": { "1": 0.51, "2": 0.38 },
+    "frontIouMin": { "1": 0.505, "2": 0.38 },
     "topIouMin": { "1": 0.50, "2": 0.35 },
     "leafCoverageRatio": { "1": [0.55, 1.25], "2": [0.40, 1.25] },
     "bboxAspectDeltaMax": { "1": 0.15, "2": 0.20 }

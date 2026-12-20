@@ -5,11 +5,13 @@ import { bandAreaFractions } from '../lib/tree-score-metrics.js';
 
 let Arche: any;
 let Adapter: any;
+let Prng: any;
 
 beforeAll(async () => {
   (globalThis as any).THREE = THREE;
   const prng = '../lib/tree-prng.js';
   await import(/* @vite-ignore */ prng);
+  Prng = (globalThis as any).DioramaTreePrng;
   const primitives = '../lib/tree-primitives.js';
   await import(/* @vite-ignore */ primitives);
   const crown = '../lib/tree-crown.js';
@@ -140,6 +142,42 @@ describe('云杉 spruce 几何与适配验收', () => {
       let bMaxY = 0;
       for (let i = 1; i < b2.length; i += 3) bMaxY = Math.max(bMaxY, b2[i]);
       expect(bMaxY).toBeGreaterThanOrEqual(0.95 * l0.height);
+    }
+  });
+
+  it('3 变体 × 5 生产派生 seed × LOD0/1/2 满足预算、冠比、DBH 与叶量目标', () => {
+    for (let v = 0; v < 3; v++) {
+      for (const seed of [1, 7, 42, 20261105, 99]) {
+        const derived = Prng.hash32(`${seed}:spruce:${v}`);
+        const l0 = Arche.build('spruce', v, derived, 0);
+        const l1 = Arche.build('spruce', v, derived, 1);
+        const l2 = Arche.build('spruce', v, derived, 2);
+        const sig = l0.spruceTopology.layoutSignature;
+        expect(l1.spruceTopology.layoutSignature).toBe(sig);
+        expect(l2.spruceTopology.layoutSignature).toBe(sig);
+        for (const [lod, o] of [[0, l0], [1, l1], [2, l2]] as const) {
+          const inst = Adapter.buildTreeInstance({ speciesId: 'spruce', variant: v, seed, lod });
+          expect(inst.tri, `v${v} s=${seed} L${lod} tri`).toBeLessThanOrEqual((MANIFEST.species.spruce.triByLod as any)[lod]);
+          expect(inst.crownRatio, `v${v} s=${seed} L${lod} crown`).toBeGreaterThanOrEqual(0.30);
+          expect(inst.crownRatio, `v${v} s=${seed} L${lod} crown`).toBeLessThanOrEqual(0.50);
+          const bark = inst.parts.find((p: any) => p.materialSlot === 'bark');
+          const leaf = inst.parts.find((p: any) => p.materialSlot === 'leaf');
+          const barkTris = bark.geometry.getAttribute('position').count / 3;
+          const leafTris = leaf.geometry.getAttribute('position').count / 3;
+          if (lod === 0) {
+            expect(barkTris, `v${v} s=${seed} bark`).toBeLessThanOrEqual(15000);
+            expect(leafTris, `v${v} s=${seed} leaf`).toBeLessThanOrEqual(33500);
+            expect(barkTris + leafTris, `v${v} s=${seed} total`).toBeLessThanOrEqual(48500);
+          }
+        }
+        const topo = l0.spruceTopology;
+        expect(topo.dbhOverH, `v${v} s=${seed} dbh`).toBeGreaterThanOrEqual(0.01);
+        expect(topo.dbhOverH, `v${v} s=${seed} dbh`).toBeLessThanOrEqual(0.04);
+        const pos = l0.leaf.getAttribute('position').array as Float32Array;
+        let minY = Infinity, maxY = -Infinity;
+        for (let i = 1; i < pos.length; i += 3) { minY = Math.min(minY, pos[i]); maxY = Math.max(maxY, pos[i]); }
+        expect(bandAreaFractions(pos, minY, maxY, 5)[4], `v${v} s=${seed} top band`).toBeGreaterThanOrEqual(0.10);
+      }
     }
   });
 });
