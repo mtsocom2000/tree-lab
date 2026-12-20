@@ -1,0 +1,59 @@
+{
+  "species": "Picea asperata Mast.",
+  "image_version": 2,
+  "prompt_file": "picea-asperata-prompt.txt",
+  "output": {
+    "file": "picea-asperata-4view.png",
+    "width_px": 2048,
+    "height_px": 1152,
+    "aspect_ratio": "16:9",
+    "format": "PNG",
+    "color_mode": "RGB 24-bit",
+    "bytes": 3313089,
+    "sha256": "3C54984E0FE81548CB5CEFDB0BCD3AABFBB8E717A37D930D3E564ED1C4CF7F91"
+  },
+  "generation": {
+    "api": "OpenRouter Images API (POST https://openrouter.ai/api/v1/images)",
+    "model": "bytedance-seed/seedream-5-5",
+    "provider_endpoint": "seed",
+    "request_parameters": {
+      "aspect_ratio": "16:9",
+      "resolution": "2K",
+      "output_format": "png",
+      "background": "opaque",
+      "n": 1
+    },
+    "created_unix": 1797778170,
+    "created_utc": "2026-12-20T14:49:30+00:00",
+    "created_local": "2026-12-20T22:49:30+08:00",
+    "listed_endpoint_pricing_usd": [
+      { "billable": "output_image", "unit": "image", "cost_usd": 0.02 },
+      { "billable": "output_image", "unit": "image", "cost_usd": 0.035, "variant": "high_resolution" },
+      { "billable": "output_image", "unit": "image", "cost_usd": 0.079, "variant": "ultra_high_resolution" },
+      { "billable": "input_image", "unit": "image", "cost_usd": 0.008 }
+    ],
+    "usage": {
+      "prompt_tokens": 3228,
+      "completion_tokens": 9216,
+      "total_tokens": 12444,
+      "cost": 0.02,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.02,
+        "upstream_inference_prompt_cost": 0,
+        "upstream_inference_completions_cost": 0.02
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "image_tokens": 9216
+      }
+    },
+    "account_usage_before_usd": 48.667206978,
+    "account_usage_after_usd": 48.687206978,
+    "failed_requests_cost_usd": 0,
+    "invocation_note": "generate.ts 首次调用返回 402 且未扣费；随后使用同一 endpoint、同一请求体单次直接 POST 成功并保存图片，仅生成 1 张。"
+  }
+}

@@ -411,7 +411,8 @@ function updateTrunkInset(id, variant) {
   trunkGroup.add(new THREE.Mesh(out.bark, mat));   // 材质共享，不能在这里 dispose
   const midY = out.height * (id === 'crown_oak' ? 0.62 : 0.45);
   // 橡树特写避开 0.38H 的低位分叉接缝，对准正常圆柱主干段，避免把 UV 接缝拍成“拉丝”。
-  trunkCam.position.set(id === 'crown_oak' ? 0.72 : 0.55, midY + 0.18, id === 'crown_oak' ? 1.25 : 1.05);
+  const trunkDistance = id === 'spruce' ? 2.6 : id === 'crown_oak' ? 1.25 : 1.05;
+  trunkCam.position.set(id === 'crown_oak' ? 0.72 : 0.55, midY + 0.18, trunkDistance);
   trunkCam.lookAt(0, midY, 0);
   trunkControls.target.set(0, midY, 0);
   trunkControls.update();
@@ -448,7 +449,7 @@ function updateBranchInset(id, out, barkMaterial, leafMaterial) {
     const addPart = (geometry, material, label) => {
       if (!geometry?.getAttribute?.('position')?.count) return;
       const insetMaterial = material.clone();
-      const mesh = new THREE.Mesh(geometry, insetMaterial);
+      const mesh = new THREE.Mesh(geometry.clone(), insetMaterial);
       mesh.frustumCulled = false;
       mesh.name = `branch-part-${label}`;
       branchGroup.add(mesh);
@@ -465,13 +466,27 @@ function updateBranchInset(id, out, barkMaterial, leafMaterial) {
     const size = box.getSize(new THREE.Vector3());
     const partRadius = Math.max(size.x, size.y, size.z, 1);
     const fp = out.branchPart.focus;
-    const target = fp ? new THREE.Vector3(fp.x, fp.y, fp.z) : center;
-    const dist = fp
-      ? (id === 'crown_camphor' ? Math.max(0.34, out.height * 0.024) : Math.max(0.55, out.height * 0.035))
-      : partRadius * 0.85;
+    const root = id === 'spruce' ? out.branchPart.root : null;
+    const target = root ? new THREE.Vector3(root.x, root.y, root.z)
+      : fp ? new THREE.Vector3(fp.x, fp.y, fp.z) : center;
+    if (root && out.branchPart.axis) {
+      target.addScaledVector(new THREE.Vector3(out.branchPart.axis.x, out.branchPart.axis.y, out.branchPart.axis.z).normalize(), partRadius * 0.95);
+    }
+    const dist = Math.max(partRadius * 1.9,
+      fp ? (id === 'crown_camphor' ? Math.max(0.34, out.height * 0.024) : Math.max(0.55, out.height * 0.035)) : 0);
     branchCam.near = 0.006;
     branchCam.far = Math.max(16, dist * 5);
-    branchCam.position.set(target.x + dist * 0.75, target.y + dist * 0.30, target.z + dist);
+    const axis = out.branchPart.axis
+      ? new THREE.Vector3(out.branchPart.axis.x, out.branchPart.axis.y, out.branchPart.axis.z).normalize()
+      : new THREE.Vector3(1, 0, 0);
+    let side = new THREE.Vector3().crossVectors(axis, new THREE.Vector3(0, 1, 0));
+    if (side.lengthSq() < 1e-4) side = new THREE.Vector3().crossVectors(axis, new THREE.Vector3(0, 0, 1));
+    side.normalize();
+    branchCam.position.set(
+      target.x + side.x * dist,
+      target.y + side.y * dist + dist * 0.24,
+      target.z + side.z * dist,
+    );
     branchControls.target.copy(target);
     branchControls.update();
     branchCam.lookAt(target);
@@ -544,7 +559,7 @@ function bambooBladeGeometry(len = 0.34, w = 0.024) {
   return g;
 }
 
-function updateLeafInset(id, variant) {
+function updateLeafInset(id, variant, treeOut) {
   clearLeafInset();
   if (id === 'bamboo') {
     const mat = new THREE.MeshBasicMaterial({ color: '#7d9b3e', side: THREE.DoubleSide });
@@ -626,18 +641,31 @@ function updateLeafInset(id, variant) {
     leafCam.lookAt(0, 0, 0);
     leafCap.textContent = '槟榔叶 · 羽状复叶 1–1.5 m · LOD0';
   } else if (id === 'spruce') {
-    const geo = new THREE.PlaneGeometry(0.9, 0.9);
-    const n = geo.attributes.position.count;
-    const col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { col[i * 3] = 0.24; col[i * 3 + 1] = 0.42; col[i * 3 + 2] = 0.27; }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const mat = new THREE.MeshBasicMaterial({
-      map: tex.spruceSprigTex, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true,
-    });
-    leafGroup.add(new THREE.Mesh(geo, mat));
-    leafCam.position.set(0, 0.02, 1.0);
-    leafCam.lookAt(0, 0, 0);
-    leafCap.textContent = '云杉针叶 · 小枝两侧单生 · LOD0';
+    const part = treeOut?.branchPart;
+    if (part?.sampleLeaf) {
+      const sampleMaterial = mats.spruce.clone();
+      const sampleMesh = new THREE.Mesh(part.sampleLeaf.clone(), sampleMaterial);
+      sampleMesh.frustumCulled = false;
+      leafGroup.add(sampleMesh);
+      const box = new THREE.Box3().setFromBufferAttribute(part.sampleLeaf.getAttribute('position'));
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const normalAttr = part.sampleLeaf.getAttribute('normal');
+      const normal = normalAttr
+        ? new THREE.Vector3(normalAttr.getX(0), normalAttr.getY(0), normalAttr.getZ(0)).normalize()
+        : new THREE.Vector3(0, 0, 1);
+      const dist = Math.max(size.x, size.y, size.z, 0.25) * 2.1;
+      leafCam.near = 0.005;
+      leafCam.far = Math.max(8, dist * 4);
+      leafCam.position.copy(center).addScaledVector(normal, dist);
+      leafCam.lookAt(center);
+      leafControls.target.copy(center);
+      leafControls.update();
+      leafCam.updateProjectionMatrix();
+      leafCap.textContent = '云杉叶片特写 · 取自当前树实际使用的枝叶卡与材质 · LOD0';
+    } else {
+      leafCap.textContent = '当前树体没有可用的枝叶卡样本';
+    }
   } else if (id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine') {
     const geo = new THREE.PlaneGeometry(0.9, 0.9);
     const n = geo.attributes.position.count;
@@ -1138,7 +1166,7 @@ function load(id, variant) {
   const oakSkeleton = OAK_OPEN || OAK_SKELETON;
   const oakForm = OAK_OPEN ? 'open' : OAK_FORM;
   const buildSeed = hash32(`${SEED}:${speciesId}:${variant || 0}`);
-  const out = Arche.build(speciesId, variant || 0, buildSeed, LOD_VIEW, { oakSkeleton, oakForm, oakHybrid: OAK_HYBRID, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON });
+  const out = Arche.build(speciesId, variant || 0, buildSeed, LOD_VIEW, { oakSkeleton, oakForm, oakHybrid: OAK_HYBRID, oakLeaf: OAK_LEAF, camphorSkeleton: CAMPHOR_SKELETON, camphorLeaf: CAMPHOR_SKELETON && !SKELETON, branchPart: speciesId === 'spruce' });
   // 混合方案的第一阶段：新骨架负责枝干，旧球冠的叶冠负责覆盖。
   // 先保留完整旧叶冠几何，后续再补顶段和叶柄连接。
   if (OAK_HYBRID && !SKELETON && out.leaf) {
@@ -1154,7 +1182,7 @@ function load(id, variant) {
   out.speciesId = speciesId;
   out.oakForm = oakForm;
   const cfg = Arche.config[speciesId];
-  if (!SKELETON) updateLeafInset(speciesId, variant);
+  if (!SKELETON) updateLeafInset(speciesId, variant, out);
   updateTrunkInset(speciesId, variant);
   H = out.height;
   R = out.crownRadius;
@@ -1286,12 +1314,18 @@ function load(id, variant) {
   const willowTris = out.willow ? Math.round(out.willow.attributes.position.count / 3) : 0;
   const panel = document.getElementById('panel');
   const st = out.stats || {};
-  const countLine = [
+  let countLine = [
     st.axes != null ? `枝轴 ${st.axes.toLocaleString()}` : '',
     st.primaryAxes != null ? `一级枝 ${st.primaryAxes.toLocaleString()}` : '',
     st.leafCards != null ? `叶团卡 ${st.leafCards.toLocaleString()}` : '',
     st.leafAttachments ? `近景叶 ${st.leafAttachments.toLocaleString()}` : '',
   ].filter(Boolean).join(' · ');
+  if (!countLine && speciesId === 'spruce' && out.spruceTopology) {
+    const topology = out.spruceTopology;
+    const branchTotal = topology.branchesPerTier.reduce((sum, value) => sum + value, 0);
+    const meanBranches = branchTotal / Math.max(1, topology.tiers);
+    countLine = `轮生枝层 ${topology.tiers} · 平均主枝 ${meanBranches.toFixed(1)} · 单枝特写 ${out.branchPart ? '已连接' : '未生成'}`;
+  }
   panel.textContent = [
     `${OAK_HYBRID ? '橡树 · 混合冠（骨架+球冠）' : OAK_OPEN ? '橡树 · 新骨架（open）' : cfg.label} · ${(cfg.variantLabels && cfg.variantLabels[variant || 0]) || ('v' + (variant || 0))} · L${LOD_VIEW}`,
     cfg.budgetPreview ? `tris ${out.tris.toLocaleString()} · 预览不设上限` : `tris ${out.tris.toLocaleString()} / ${cfg.budgetMax.toLocaleString()}`,
