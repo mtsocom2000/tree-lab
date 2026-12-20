@@ -104,7 +104,7 @@ describe('tree-score-metrics', () => {
       { y: 6, u: 0.6, zone: 'upperMid', branches: 10, meanLength: 3, meanPitchDeg: 8 },
       { y: 8, u: 0.9, zone: 'top', branches: 7, meanLength: 1.5, meanPitchDeg: 20 },
     ];
-    const s = branchZoneStats(d as any);
+    const s: any = branchZoneStats(d as any);
     expect(s.countsByZone).toEqual({ base: 8, lowerMid: 9, upperMid: 10, top: 7 });
     expect(s.lengthByZone.top).toBeCloseTo(1.5);
     expect(s.lengthByZone.base).toBeCloseTo(4);

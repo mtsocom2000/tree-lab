@@ -7,7 +7,7 @@
 
 | ID | 中文名 / 学名 | 形态识别点 | 生成 profile | 状态 |
 |---|---|---|---|---|
-| `spruce` | 云杉 (*Picea* spp.) | 单主轴、轮生枝层、尖塔形针叶冠 | 针叶树专用 | experimental |
+| `spruce` | 云杉 · 中国云杉 (*Picea asperata*) | 单主轴、轮生枝层、狭圆锥针叶冠、灰褐鳞片树皮与下垂球果；参考 `assets/reference/trees/picea-asperata/`，评分见 `docs/spruce-scoring.md` | 针叶树专用 | experimental |
 | `weeping` | 垂柳 (*Salix* spp.) | 柔性枝条形成下垂帘状冠 | 垂枝 profile | experimental |
 | `twisted_pine` | 黄山松 (*Pinus hwangshanensis*) | 宽冠、长水平枝、偏平枝团 | pine / huangshan | experimental |
 | `masson_pine` | 马尾松 (*Pinus massoniana*) | 较高枝下、上段窄冠 | pine / masson | experimental |
