@@ -48,4 +48,26 @@ describe('云杉 spruce 几何与适配验收', () => {
     const l2 = Arche.build('spruce', 0, 20261105, 2);
     expect(l2.tris).toBeLessThanOrEqual(MANIFEST.species.spruce.triByLod['2']);
   });
+
+  it('轮生布局满足 Picea asperata 目标并确定', () => {
+    for (const s of [1, 7, 42, 20261105, 99]) {
+      const out = Arche.build('spruce', 0, s, 0);
+      const topo = out.spruceTopology;
+      expect(topo.tierCount).toBeGreaterThanOrEqual(15);
+      expect(topo.tierCount).toBeLessThanOrEqual(30);
+      expect(topo.branchesPerTier).toHaveLength(topo.tierCount);
+      for (const b of topo.branchesPerTier) {
+        expect(b).toBeGreaterThanOrEqual(6);
+        expect(b).toBeLessThanOrEqual(12);
+      }
+      expect(topo.tierSpacingMean).toBeGreaterThanOrEqual(0.5);
+      expect(topo.tierSpacingMean).toBeLessThanOrEqual(1.5);
+      expect(typeof topo.layoutSignature).toBe('string');
+      expect(topo.tierYs.every((y: number, i: number) => i === 0 || y > topo.tierYs[i - 1])).toBe(true);
+    }
+    const a = Arche.build('spruce', 0, 7, 0).spruceTopology;
+    const b = Arche.build('spruce', 0, 7, 0).spruceTopology;
+    expect(a.layoutSignature).toBe(b.layoutSignature);
+    expect(Arche.build('spruce', 0, 8, 0).spruceTopology.layoutSignature).not.toBe(a.layoutSignature);
+  });
 });
