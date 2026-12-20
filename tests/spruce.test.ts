@@ -72,6 +72,19 @@ describe('云杉 spruce 几何与适配验收', () => {
     expect(Arche.build('spruce', 0, 8, 0).spruceTopology.layoutSignature).not.toBe(a.layoutSignature);
   });
 
+  it('L0 叶卡使用多格图集与成对体积卡片，UV 不跨格', () => {
+    const o = Arche.build('spruce', 0, 20261105, 0);
+    expect(o.spruceTopology.sprigAtlasCellsUsed.length).toBeGreaterThanOrEqual(3);
+    const uv = o.leaf.getAttribute('uv');
+    const pos = o.leaf.getAttribute('position');
+    expect(uv.count).toBe(pos.count);
+    let minU = Infinity, maxU = -Infinity;
+    for (let i = 0; i < uv.count; i++) { minU = Math.min(minU, uv.getX(i)); maxU = Math.max(maxU, uv.getX(i)); }
+    expect(minU).toBeGreaterThanOrEqual(0);
+    expect(maxU).toBeLessThanOrEqual(1);
+    expect(o.spruceTopology.sprigCardCount).toBeGreaterThanOrEqual(1500);
+  });
+
   it('L0 达到预算分配、球果数量、实际枝形与顶部叶量', () => {
     for (const s of [1, 7, 42, 20261105, 99]) {
       const o = Arche.build('spruce', 0, s, 0);

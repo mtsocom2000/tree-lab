@@ -240,6 +240,11 @@ const barkMat = treeMat({
   vertexColors: true, side: THREE.DoubleSide,
   map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
 }, 0.92);
+// 云杉专用树皮/球果图集：灰褐鳞片 + 红褐/绿色球果种鳞区。
+const spruceBarkMat = treeMat({
+  vertexColors: true, side: THREE.DoubleSide,
+  map: tex.spruceBarkTex, bumpMap: tex.spruceBarkTex, bumpScale: 0.05,
+}, 0.90);
 // 夏栎树皮：纵向深裂纹更密，单物种克隆纹理避免影响其它树种。
 const oakBarkTex = tex.barkTex.clone();
 oakBarkTex.needsUpdate = true;
@@ -270,7 +275,8 @@ const mats = {
   banyan: treeMat({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }, 0.82),
   willowLeaf: treeMat({ vertexColors: true, side: THREE.DoubleSide }, 0.82),
   pine: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }, 0.86),
-  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, map: tex.spruceSprigTex }, 0.86),
+  spruce: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.36, map: tex.spruceSprigTex }, 0.86),
+  spruceBough: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.spruceBoughTex }, 0.84),
   // hero 档：0.4 m 五叶小枝，alphaTest + depthWrite（不开 transparent）
   sprig: treeMat({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }, 0.82),
   // 竹叶是实体细长叶片，不贴 alpha 卡（贴图会把叶片切成碎点）
@@ -290,7 +296,9 @@ mats.oaksprig.emissiveIntensity = 0.90;
 mats.camphorleaf.emissiveIntensity = 0.45;
 // 云杉内层叶簇较暗，补一点自发光避免评分暗叶/近景黑块；作用域仅云杉叶材质。
 mats.spruce.emissive.set(0x102010);
-mats.spruce.emissiveIntensity = 0.55;
+mats.spruce.emissiveIntensity = 0.25;
+mats.spruceBough.emissive.set(0x102010);
+mats.spruceBough.emissiveIntensity = 0.22;
 // 单片叶 oakLeafTex 本身比 sprig 贴图更深；树体材质需要同档提亮，
 // 否则 L0 会从绿色直接掉成墨绿/黑团。
 mats.oakleaf.emissive.set(0x1a3512);
@@ -405,18 +413,22 @@ function updateTrunkInset(id, variant) {
     trunkGroup.remove(c);
   }
   const out = Arche.build(id, variant || 0, hash32(`${SEED}:${id}:${variant || 0}`), 0);
-  const mat = id === 'crown_oak' ? oakBarkMat
+  const mat = id === 'crown_oak' ? oakBarkMat : id === 'spruce' ? spruceBarkMat
     : id === 'bamboo' ? barkBambooMat : id === 'crown_birch' ? barkBirchMat
     : id === 'areca_palm' ? barkArecaMat : id === 'palm' ? barkPalmMat : barkMat;
   trunkGroup.add(new THREE.Mesh(out.bark, mat));   // 材质共享，不能在这里 dispose
-  const midY = out.height * (id === 'crown_oak' ? 0.62 : 0.45);
+  const midY = id === 'spruce' ? Math.max(1.2, out.height * 0.11)
+    : out.height * (id === 'crown_oak' ? 0.62 : 0.45);
   // 橡树特写避开 0.38H 的低位分叉接缝，对准正常圆柱主干段，避免把 UV 接缝拍成“拉丝”。
-  const trunkDistance = id === 'spruce' ? 2.6 : id === 'crown_oak' ? 1.25 : 1.05;
-  trunkCam.position.set(id === 'crown_oak' ? 0.72 : 0.55, midY + 0.18, trunkDistance);
+  const trunkDistance = id === 'spruce' ? 2.2 : id === 'crown_oak' ? 1.25 : 1.05;
+  trunkCam.position.set(id === 'spruce' ? 0.45 : id === 'crown_oak' ? 0.72 : 0.55,
+    midY + (id === 'spruce' ? 0.45 : 0.18), trunkDistance);
   trunkCam.lookAt(0, midY, 0);
   trunkControls.target.set(0, midY, 0);
   trunkControls.update();
-  trunkCap.textContent = `${Arche.config[id]?.label || id} · 树皮/叶痕特写 · LOD0`;
+  trunkCap.textContent = id === 'spruce'
+    ? '云杉 · 灰褐鳞片树皮/根颈特写 · LOD0'
+    : `${Arche.config[id]?.label || id} · 树皮/叶痕特写 · LOD0`;
 }
 
 /** 棕榈特写：渲染真实几何（裂片形状 / 树干结节），不再用旧的手绘贴图卡。 */
@@ -467,12 +479,13 @@ function updateBranchInset(id, out, barkMaterial, leafMaterial) {
     const partRadius = Math.max(size.x, size.y, size.z, 1);
     const fp = out.branchPart.focus;
     const root = id === 'spruce' ? out.branchPart.root : null;
-    const target = root ? new THREE.Vector3(root.x, root.y, root.z)
+    const target = id === 'spruce' ? center
+      : root ? new THREE.Vector3(root.x, root.y, root.z)
       : fp ? new THREE.Vector3(fp.x, fp.y, fp.z) : center;
-    if (root && out.branchPart.axis) {
+    if (id !== 'spruce' && root && out.branchPart.axis) {
       target.addScaledVector(new THREE.Vector3(out.branchPart.axis.x, out.branchPart.axis.y, out.branchPart.axis.z).normalize(), partRadius * 0.95);
     }
-    const dist = Math.max(partRadius * 1.9,
+    const dist = Math.max(partRadius * (id === 'spruce' ? 2.65 : 1.9),
       fp ? (id === 'crown_camphor' ? Math.max(0.34, out.height * 0.024) : Math.max(0.55, out.height * 0.035)) : 0);
     branchCam.near = 0.006;
     branchCam.far = Math.max(16, dist * 5);
@@ -662,7 +675,7 @@ function updateLeafInset(id, variant, treeOut) {
       leafControls.target.copy(center);
       leafControls.update();
       leafCam.updateProjectionMatrix();
-      leafCap.textContent = '云杉叶片特写 · 取自当前树实际使用的枝叶卡与材质 · LOD0';
+      leafCap.textContent = '云杉叶片特写 · 实际交叉针叶簇卡 + 图集材质 · LOD0';
     } else {
       leafCap.textContent = '当前树体没有可用的枝叶卡样本';
     }
@@ -1187,7 +1200,7 @@ function load(id, variant) {
   H = out.height;
   R = out.crownRadius;
 
-  const barkMaterial = speciesId === 'crown_oak' ? oakBarkMat : speciesId === 'bamboo' ? barkBambooMat : speciesId === 'crown_birch' ? barkBirchMat : speciesId === 'areca_palm' ? barkArecaMat : speciesId === 'palm' ? barkPalmMat : barkMat;
+  const barkMaterial = speciesId === 'crown_oak' ? oakBarkMat : speciesId === 'spruce' ? spruceBarkMat : speciesId === 'bamboo' ? barkBambooMat : speciesId === 'crown_birch' ? barkBirchMat : speciesId === 'areca_palm' ? barkArecaMat : speciesId === 'palm' ? barkPalmMat : barkMat;
   const bark = new THREE.Mesh(out.bark, barkMaterial);
   bark.castShadow = true; bark.receiveShadow = true;
   treeGroup.add(bark);
@@ -1196,7 +1209,7 @@ function load(id, variant) {
     ? (out.leafMaterial === 'oakleaf' ? mats.oakleaftree : mats.oaksprig)
     : speciesId === 'crown_camphor' ? (out.leafMaterial === 'camphorleaf' ? mats.camphorleaf : mats.crownleaf)
     : speciesId === 'bamboo' ? mats.bamboo
-    : speciesId === 'spruce' ? mats.spruce
+    : speciesId === 'spruce' ? (out.leafMaterial === 'spruceBough' ? mats.spruceBough : mats.spruce)
     : speciesId === 'twisted_pine' || speciesId === 'masson_pine' || speciesId === 'oil_pine' ? mats.pine
     : speciesId === 'palm' || speciesId === 'areca_palm' ? mats.palmblade
     : speciesId === 'crown_birch' ? mats.birchleaf
