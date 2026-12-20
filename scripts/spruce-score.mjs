@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { summarise, verdict } from '../lib/tree-score-report.js';
-import { leafBandStatus } from '../lib/tree-score-metrics.js';
+import { leafBandStatus, branchZoneStats } from '../lib/tree-score-metrics.js';
 import { serveLocalThree } from './local-three.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -133,7 +133,9 @@ const yes = (v) => (v ? '✓' : '✗');
 
 function valuesOf(m) {
   const view = (name) => m.views[name];
-  const worst = (key) => Math.max(...['front', 'side', 'top', 'quarter'].map((name) => view(name)[key]));
+  const worst = (key) => Math.max(...['front', 'side', 'back', 'top', 'quarter'].map((name) => view(name)[key]));
+  const zones = m.spruce && m.spruce.tierDetails ? branchZoneStats(m.spruce.tierDetails) : null;
+  const lm = zones && zones.lengthByZone.lowerMid;
   return {
     seed: m.seed,
     actualH: m.geometry.actualH,
@@ -159,6 +161,9 @@ function valuesOf(m) {
     leafBands: m.geometry.leafBands,
     morphology: m.morphology,
     spruce: m.spruce,
+    spruceZones: zones,
+    spruceTopLengthRatio: zones && lm ? zones.lengthByZone.top / lm : null,
+    spruceBaseLengthRatio: zones && lm ? zones.lengthByZone.base / lm : null,
   };
 }
 
@@ -218,6 +223,11 @@ function renderVariant(rows, variant) {
         return ys.length > 1 ? (ys[ys.length - 1] - ys[0]) / (ys.length - 1) : null;
       }, 'spruceTierSpacing'), 'spruceTierSpacing'],
       ['DBH/H', sum(rows, (v) => v.spruce?.dbhOverH, 'spruceDbhOverH'), 'spruceDbhOverH'],
+      ['顶段枝弦仰角均值 (°)', sum(rows, (v) => v.spruceZones?.pitchByZone.top, 'spruceTopPitch'), 'spruceTopPitch'],
+      ['基部枝弦仰角均值 (°)', sum(rows, (v) => v.spruceZones?.pitchByZone.base, 'spruceBasePitch'), 'spruceBasePitch'],
+      ['顶/中下枝长比', sum(rows, (v) => v.spruceTopLengthRatio, 'spruceTopLengthRatio'), 'spruceTopLengthRatio'],
+      ['基部/中下枝长比', sum(rows, (v) => v.spruceBaseLengthRatio, 'spruceBaseLengthRatio'), 'spruceBaseLengthRatio'],
+      ['球果数量（报告）', sum(rows, (v) => v.spruce?.coneCount, undefined), undefined],
     );
   }
   for (const [label, s, ruleKey] of summaryRows) {
@@ -247,10 +257,10 @@ function renderVariant(rows, variant) {
   lines.push('');
 
   if (hasSpruce) {
-    lines.push('### 逐 seed · 云杉枝层');
+    lines.push('### 逐 seed · 云杉枝层与实际枝形');
     lines.push('');
-    lines.push('| seed | 轮生层数 | 每层主枝 min/mean/max | 层间距 min/max (m) | DBH/H |');
-    lines.push('|---|---:|---|---|---:|');
+    lines.push('| seed | 轮生层数 | 每层主枝 min/mean/max | 层间距 min/max (m) | DBH/H | 顶/基弦仰角 (°) | 顶/基部枝长比 | 球果 |');
+    lines.push('|---|---:|---|---|---:|---|---|---:|');
     for (const v of vs) {
       const sp = v.spruce;
       if (!sp) continue;
@@ -258,7 +268,8 @@ function renderVariant(rows, variant) {
       const ys = sp.tierYs || [];
       const gaps = ys.slice(1).map((y, i) => y - ys[i]);
       const mean = (arr) => arr.length ? arr.reduce((a, x) => a + x, 0) / arr.length : null;
-      lines.push(`| ${v.seed} | ${fmtInt(sp.tierCount)} | ${fmtInt(Math.min(...b))}/${fmt(mean(b))}/${fmtInt(Math.max(...b))} | ${fmt(Math.min(...gaps))}/${fmt(Math.max(...gaps))} | ${fmt(sp.dbhOverH, 4)} |`);
+      const z = v.spruceZones;
+      lines.push(`| ${v.seed} | ${fmtInt(sp.tierCount)} | ${fmtInt(Math.min(...b))}/${fmt(mean(b))}/${fmtInt(Math.max(...b))} | ${fmt(Math.min(...gaps))}/${fmt(Math.max(...gaps))} | ${fmt(sp.dbhOverH, 4)} | ${fmt(z?.pitchByZone.top, 1)} / ${fmt(z?.pitchByZone.base, 1)} | ${fmt(v.spruceTopLengthRatio)} / ${fmt(v.spruceBaseLengthRatio)} | ${fmtInt(sp.coneCount)} |`);
     }
     lines.push('');
   }
@@ -321,9 +332,11 @@ function renderVariant(rows, variant) {
 
 function renderReport(rows, meta) {
   const lines = [];
-  lines.push('# 云杉评分报告');
+  lines.push('# 云杉评分报告（Picea asperata）');
   lines.push('');
   lines.push(`- 生成时间：${meta.generatedAt}`);
+  lines.push(`- 参考规格：\`${config.referenceSpec || 'N/A'}\``);
+  lines.push(`- 变体标签：${config.variants.map((v) => v.label).join(' / ')}`);
   lines.push(`- seeds：${seeds.join(', ')}`);
   lines.push(`- LOD：0`);
   lines.push(`- 测量：${targetHeight} m 等比归一 / ${res}×${res}（预览 ${previewRes}）`);
@@ -358,6 +371,10 @@ function renderReport(rows, meta) {
         allVerdicts.push(vd(v.spruce.branchesPerTier.reduce((a, b) => a + b, 0) / Math.max(1, v.spruce.branchesPerTier.length), 'spruceBranchesPerTier'));
         allVerdicts.push(vd((v.spruce.tierYs[v.spruce.tierYs.length - 1] - v.spruce.tierYs[0]) / Math.max(1, v.spruce.tierYs.length - 1), 'spruceTierSpacing'));
         allVerdicts.push(vd(v.spruce.dbhOverH, 'spruceDbhOverH'));
+        allVerdicts.push(vd(v.spruceZones?.pitchByZone.top, 'spruceTopPitch'));
+        allVerdicts.push(vd(v.spruceZones?.pitchByZone.base, 'spruceBasePitch'));
+        allVerdicts.push(vd(v.spruceTopLengthRatio, 'spruceTopLengthRatio'));
+        allVerdicts.push(vd(v.spruceBaseLengthRatio, 'spruceBaseLengthRatio'));
       }
       if (r.metrics.morphology) {
         for (const c of r.metrics.morphology.checks) allVerdicts.push(c.ok ? 'pass' : 'fail');

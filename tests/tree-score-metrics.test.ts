@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   maskStats, bandAreaFractions, largestInteriorGap, mirrorAsymmetry,
   darkFraction, distanceTransform, exposedBarkOuter, colorClassMasks,
-  leafBandStatus,
+  leafBandStatus, bboxNormalizedMaskIoU, branchZoneStats,
 } from '../lib/tree-score-metrics.js';
 
 const mask = (w: number, h: number, fn: (x: number, y: number) => boolean) => {
@@ -83,5 +83,33 @@ describe('tree-score-metrics', () => {
     const { redMask, greenMask } = colorClassMasks(rgba, 2, 2);
     expect(Array.from(redMask)).toEqual([1, 0, 0, 0]);
     expect(Array.from(greenMask)).toEqual([0, 1, 0, 0]);
+  });
+
+  it('bboxNormalizedMaskIoU aligns masks by their own bbox and handles empty', () => {
+    const w = 8, a = new Uint8Array(w * w), shifted = new Uint8Array(w * w), diag = new Uint8Array(w * w);
+    for (const [x, y] of [[1, 1], [2, 1], [1, 2], [2, 2]]) a[y * w + x] = 1;
+    for (const [x, y] of [[5, 5], [6, 5], [5, 6], [6, 6]]) shifted[y * w + x] = 1;
+    for (let k = 0; k < 4; k++) diag[(1 + k) * w + (1 + k)] = 1;
+    const box = (mask: Uint8Array) => maskStats(mask, w, w).bbox;
+    expect(bboxNormalizedMaskIoU(a, w, w, box(a), a, box(a))).toBe(1);
+    expect(bboxNormalizedMaskIoU(a, w, w, box(a), shifted, box(shifted))).toBe(1);
+    expect(bboxNormalizedMaskIoU(a, w, w, box(a), diag, box(diag))).toBeLessThan(0.5);
+    expect(bboxNormalizedMaskIoU(new Uint8Array(w * w), w, w, { minX: 0, minY: 0, maxX: -1, maxY: -1, width: 0, height: 0 }, a, box(a))).toBe(0);
+  });
+
+  it('branchZoneStats aggregates length, pitch and mean spacing by zone', () => {
+    const d = [
+      { y: 2, u: 0.1, zone: 'base', branches: 8, meanLength: 4, meanPitchDeg: -15 },
+      { y: 4, u: 0.3, zone: 'lowerMid', branches: 9, meanLength: 5, meanPitchDeg: -5 },
+      { y: 6, u: 0.6, zone: 'upperMid', branches: 10, meanLength: 3, meanPitchDeg: 8 },
+      { y: 8, u: 0.9, zone: 'top', branches: 7, meanLength: 1.5, meanPitchDeg: 20 },
+    ];
+    const s = branchZoneStats(d as any);
+    expect(s.countsByZone).toEqual({ base: 8, lowerMid: 9, upperMid: 10, top: 7 });
+    expect(s.lengthByZone.top).toBeCloseTo(1.5);
+    expect(s.lengthByZone.base).toBeCloseTo(4);
+    expect(s.pitchByZone.base).toBeCloseTo(-15);
+    expect(s.pitchByZone.top).toBeCloseTo(20);
+    expect(s.spacingMean).toBeCloseTo((8 - 2) / 3);
   });
 });

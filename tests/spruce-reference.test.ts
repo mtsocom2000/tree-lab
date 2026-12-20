@@ -17,10 +17,14 @@ describe('Picea asperata 参考规格与云杉配置', () => {
     });
   });
 
-  it('manifest 与评分配置指向新规格', () => {
+  it('manifest、评分配置与 LOD 门禁指向新规格', () => {
     expect((manifest as any).species.spruce.crownRatioRange).toEqual([0.30, 0.50]);
     expect((config as any).referenceSpec).toBe('reference/specs/picea-asperata.json');
     expect((config as any).variants[0].label).toContain('Picea asperata');
     expect((manifest as any).species.spruce.materialSlots).toEqual(['bark', 'leaf']);
+    expect((config as any).thresholds.spruceTierCount.pass).toEqual([15, 30]);
+    expect((config as any).thresholds.spruceTopPitch.pass).toEqual([5, 90]);
+    expect((config as any).lodChecks.frontIouMin['1']).toBe(0.60);
+    expect((config as any).lodFloors.frontIouMin['1']).toBe(0.50);
   });
 });

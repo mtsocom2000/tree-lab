@@ -18,7 +18,8 @@
     "budget:oak": "node scripts/oak-budget.mjs",
     "score:oak": "node scripts/oak-score.mjs",
     "score:oak:lifecycle": "node scripts/oak-score-lifecycle.mjs",
-    "score:spruce": "node scripts/spruce-score.mjs"
+    "score:spruce": "node scripts/spruce-score.mjs",
+    "score:spruce:lod": "node scripts/spruce-lod-gate.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"
