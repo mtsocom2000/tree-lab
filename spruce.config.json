@@ -1,7 +1,8 @@
 {
+  "referenceSpec": "reference/specs/picea-asperata.json",
   "seeds": [1, 7, 42, 20261105, 99],
   "variants": [
-    { "id": "spruce", "label": "云杉（Picea abies）" }
+    { "id": "spruce", "label": "云杉（中国云杉 · Picea asperata）" }
   ],
   "targetHeight": 24,
   "measureRes": 1024,

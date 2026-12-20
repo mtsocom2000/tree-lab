@@ -25,7 +25,7 @@ beforeAll(async () => {
 describe('云杉 spruce 几何与适配验收', () => {
   const [lo, hi] = MANIFEST.species.spruce.crownRatioRange;
 
-  it('3 变体 × 4 seed 实测冠比均落在 manifest [0.44, 0.56] 内且不超预算', () => {
+  it('3 变体 × 4 seed 实测冠比均落在 manifest [0.30, 0.50] 内且不超预算', () => {
     for (let v = 0; v < 3; v++) {
       for (const s of [1, 7, 111, 20261105]) {
         const inst = Adapter.buildTreeInstance({ speciesId: 'spruce', variant: v, seed: s, lod: 0 });

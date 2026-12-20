@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import spec from '../reference/specs/picea-asperata.json';
+import config from '../spruce.config.json';
+import manifest from '../lib/tree-species.manifest.json';
+
+describe('Picea asperata 参考规格与云杉配置', () => {
+  it('规格使用 Picea asperata 数据', () => {
+    expect((spec as any).scientificName).toBe('Picea asperata');
+    expect((spec as any).needleLength).toEqual([1, 2]);
+    expect((spec as any).coneLength).toEqual([5, 16]);
+    expect((spec as any).branchTiers).toEqual([15, 30]);
+    expect((spec as any).branchesPerTier).toEqual([6, 12]);
+    expect((spec as any).tierSpacing).toEqual([0.5, 1.5]);
+    expect((spec as any).crownRatioRange).toEqual([0.30, 0.50]);
+    expect((spec as any).verticalBandRatios).toEqual({
+      top: [0.15, 0.20], upperMid: [0.30, 0.30], lowerMid: [0.30, 0.30], base: [0.20, 0.25],
+    });
+  });
+
+  it('manifest 与评分配置指向新规格', () => {
+    expect((manifest as any).species.spruce.crownRatioRange).toEqual([0.30, 0.50]);
+    expect((config as any).referenceSpec).toBe('reference/specs/picea-asperata.json');
+    expect((config as any).variants[0].label).toContain('Picea asperata');
+    expect((manifest as any).species.spruce.materialSlots).toEqual(['bark', 'leaf']);
+  });
+});

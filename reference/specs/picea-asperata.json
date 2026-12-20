@@ -1,0 +1,35 @@
+{
+  "species": "spruce",
+  "commonName": "云杉（中国云杉）",
+  "scientificName": "Picea asperata",
+  "reference": "assets/reference/trees/picea-asperata/picea-asperata-4view.png",
+  "height": [5, 45],
+  "heightCommon": [15, 25],
+  "crownDiameter": [2, 14],
+  "crownDiameterCommon": [4, 8],
+  "dbh": [0.08, 1.0],
+  "dbhCommon": [0.3, 0.6],
+  "branchTiers": [15, 30],
+  "branchesPerTier": [6, 12],
+  "tierSpacing": [0.5, 1.5],
+  "needleLength": [1, 2],
+  "coneLength": [5, 16],
+  "crownRatioRange": [0.30, 0.50],
+  "verticalBandRatios": {
+    "top": [0.15, 0.20],
+    "upperMid": [0.30, 0.30],
+    "lowerMid": [0.30, 0.30],
+    "base": [0.20, 0.25]
+  },
+  "qualityCriteria": [
+    "狭圆锥形树冠轮廓与自然轮生枝层节奏",
+    "主干连续锥度与根颈外扩",
+    "一、二、三级分枝层级逐级变细且连接连续",
+    "针叶单生叶枕、1–2 cm、不成束",
+    "冠内疏密有致、上疏下密且有体积感",
+    "球果圆柱形下垂、5–16 cm、绿转红褐",
+    "灰褐色不规则鳞片状树皮",
+    "正/侧/背/俯四视图一致",
+    "LOD 保留轮廓且满足面数预算"
+  ]
+}
