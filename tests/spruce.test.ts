@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import MANIFEST from '../lib/tree-species.manifest.json';
+import { bandAreaFractions } from '../lib/tree-score-metrics.js';
 
 let Arche: any;
 let Adapter: any;
@@ -69,5 +70,29 @@ describe('云杉 spruce 几何与适配验收', () => {
     const b = Arche.build('spruce', 0, 7, 0).spruceTopology;
     expect(a.layoutSignature).toBe(b.layoutSignature);
     expect(Arche.build('spruce', 0, 8, 0).spruceTopology.layoutSignature).not.toBe(a.layoutSignature);
+  });
+
+  it('L0 达到预算分配、球果数量、实际枝形与顶部叶量', () => {
+    for (const s of [1, 7, 42, 20261105, 99]) {
+      const o = Arche.build('spruce', 0, s, 0);
+      const barkTris = o.bark.getAttribute('position').count / 3;
+      const leafTris = o.leaf.getAttribute('position').count / 3;
+      expect(barkTris, `bark s=${s}`).toBeLessThanOrEqual(15000);
+      expect(leafTris, `leaf s=${s}`).toBeLessThanOrEqual(33500);
+      expect(barkTris + leafTris, `total s=${s}`).toBeLessThanOrEqual(48500);
+      expect(o.spruceTopology.coneCount).toBeGreaterThanOrEqual(2);
+      expect(o.spruceTopology.coneCount).toBeLessThanOrEqual(6);
+      const topo = o.spruceTopology;
+      expect(topo.tierDetails).toHaveLength(topo.tierCount);
+      expect(topo.branchPitchByZone.top).toBeGreaterThanOrEqual(5);
+      expect(topo.branchPitchByZone.base).toBeLessThanOrEqual(0);
+      expect(topo.branchLengthByZone.top / topo.branchLengthByZone.lowerMid).toBeLessThanOrEqual(0.75);
+      expect(topo.branchLengthByZone.base / topo.branchLengthByZone.lowerMid).toBeGreaterThanOrEqual(0.70);
+      const pos = o.leaf.getAttribute('position').array as Float32Array;
+      let minY = Infinity, maxY = -Infinity;
+      for (let i = 1; i < pos.length; i += 3) { minY = Math.min(minY, pos[i]); maxY = Math.max(maxY, pos[i]); }
+      const bands = bandAreaFractions(pos, minY, maxY, 5);
+      expect(bands[4], `top band s=${s}`).toBeGreaterThanOrEqual(0.10);
+    }
   });
 });
