@@ -25,6 +25,33 @@ beforeAll(async () => {
   Adapter.registerManifest(MANIFEST);
 });
 
+type SprigCard = { u: number; dyN: number; len: number; r: number };
+
+// addSpruceSprigCard 每张卡 2 个 quad = 4 个三角 = 12 个顶点；取首个 quad 的底边/顶边中点。
+function spruceLeafCards(o: any): SprigCard[] {
+  const pos = o.leaf.getAttribute('position').array as Float32Array;
+  const H = o.height;
+  const cards: SprigCard[] = [];
+  for (let i = 0; i + 35 < pos.length; i += 36) {
+    const bx = (pos[i] + pos[i + 3]) / 2;
+    const by = (pos[i + 1] + pos[i + 4]) / 2;
+    const bz = (pos[i + 2] + pos[i + 5]) / 2;
+    const tx = (pos[i + 6] + pos[i + 21]) / 2;
+    const ty = (pos[i + 7] + pos[i + 22]) / 2;
+    const tz = (pos[i + 8] + pos[i + 23]) / 2;
+    const dx = tx - bx, dy = ty - by, dz = tz - bz;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-6) continue;
+    cards.push({
+      u: ((by + ty) / 2) / H,
+      dyN: dy / len,
+      len,
+      r: Math.hypot((bx + tx) / 2, (bz + tz) / 2),
+    });
+  }
+  return cards;
+}
+
 describe('云杉 spruce 几何与适配验收', () => {
   const [lo, hi] = MANIFEST.species.spruce.crownRatioRange;
 
@@ -180,6 +207,22 @@ describe('云杉 spruce 几何与适配验收', () => {
         expect(minY / l0.height, `v${v} s=${seed} crownBase`).toBeLessThanOrEqual(0.13);
         expect(bandAreaFractions(pos, minY, maxY, 5)[4], `v${v} s=${seed} top band`).toBeGreaterThanOrEqual(0.10);
       }
+    }
+  });
+
+  it('中下层叶卡朝枝梢方向下垂，树尖保持上举', () => {
+    const mean = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
+    for (const s of [1, 7, 42, 20261105, 99]) {
+      const cards = spruceLeafCards(Arche.build('spruce', 0, s, 0));
+      const low = cards.filter((c) => c.u >= 0.12 && c.u <= 0.45);
+      const mid = cards.filter((c) => c.u > 0.45 && c.u <= 0.65);
+      const top = cards.filter((c) => c.u > 0.85);
+      expect(low.length, `low count s=${s}`).toBeGreaterThan(100);
+      expect(mid.length, `mid count s=${s}`).toBeGreaterThan(100);
+      expect(top.length, `top count s=${s}`).toBeGreaterThan(50);
+      expect(mean(low.map((c) => c.dyN)), `low s=${s}`).toBeLessThan(-0.15);
+      expect(mean(mid.map((c) => c.dyN)), `mid s=${s}`).toBeLessThan(-0.10);
+      expect(mean(top.map((c) => c.dyN)), `top s=${s}`).toBeGreaterThan(0.20);
     }
   });
 
