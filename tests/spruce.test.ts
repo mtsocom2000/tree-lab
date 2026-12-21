@@ -180,4 +180,26 @@ describe('云杉 spruce 几何与适配验收', () => {
       }
     }
   });
+
+  it('树尖叶卡沿短枝展开，不是贴主干等半径圆柱套筒', () => {
+    for (let v = 0; v < 3; v++) {
+      for (const seed of [1, 7, 42, 20261105, 99]) {
+        const derived = Prng.hash32(`${seed}:spruce:${v}`);
+        const o = Arche.build('spruce', v, derived, 0);
+        const a = o.leaf.getAttribute('position').array as Float32Array;
+        const H = o.height, R = o.crownRadius;
+        let top = 0, core = 0;
+        for (let i = 0; i + 8 < a.length; i += 9) {
+          const cy = (a[i + 1] + a[i + 4] + a[i + 7]) / 3;
+          if (cy <= H * 0.75) continue;
+          top++;
+          const cx = (a[i] + a[i + 3] + a[i + 6]) / 3;
+          const cz = (a[i + 2] + a[i + 5] + a[i + 8]) / 3;
+          if (Math.hypot(cx, cz) < R * 0.06) core++;
+        }
+        expect(top, `v${v} s=${seed} top tris`).toBeGreaterThan(0);
+        expect(core / top, `v${v} s=${seed} top core fraction`).toBeLessThanOrEqual(0.14);
+      }
+    }
+  });
 });
