@@ -1,0 +1,66 @@
+{
+  "species": "Picea asperata Mast.",
+  "provider": "Google AI Studio / Gemini API",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent",
+  "model": "gemini-nano-banana-3",
+  "request_parameters": {
+    "responseModalities": ["TEXT", "IMAGE"],
+    "aspectRatio": "16:9",
+    "imageSize": "2K",
+    "thinkingLevel": "default (medium)",
+    "n": 1
+  },
+  "transport": "curl.exe --http1.1",
+  "response_id": "1zwpa6XRDdWb2OMPwO-A0AY",
+  "model_version": "gemini-nano-banana-3",
+  "finish_reason": "STOP",
+  "prompt_feedback": null,
+  "text_parts": [],
+  "thought_parts_count": 0,
+  "output": {
+    "file": "picea-asperata-4view-google.jpg",
+    "mime_type": "image/jpeg",
+    "format": "JPEG",
+    "color_mode": "RGB",
+    "width_px": 2720,
+    "height_px": 1530,
+    "aspect_ratio": "16:9",
+    "bytes": 2584627,
+    "sha256": "AD29F8AAC87020DD9CE50726F1B2AAC2C8D715C5BFF83D09EB2DF8C050B7C7A7"
+  },
+  "usage_metadata": {
+    "promptTokenCount": 2989,
+    "candidatesTokenCount": 1680,
+    "totalTokenCount": 6689,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 2989
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1680
+      }
+    ],
+    "thoughtsTokenCount": 2020,
+    "serviceTier": "standard"
+  },
+  "listed_price_reference_usd": {
+    "image_2k": 0.0504,
+    "input_per_1m_tokens": 1.5,
+    "text_thinking_output_per_1m_tokens": 7.5,
+    "image_output_per_1m_tokens": 30
+  },
+  "estimated_cost_usd": {
+    "input_text": 0.0044835,
+    "thinking_output": 0.01515,
+    "image_output": 0.0504,
+    "total": 0.0700335,
+    "note": "Google API 未返回美元 usage.cost；以上按 usageMetadata 与官方 standard 单价估算，实际账单以 Google 为准。"
+  },
+  "billing_note": "Google API does not return a dollar usage.cost; the estimate uses usageMetadata and listed standard prices.",
+  "attempt_note": "重试时首次 Node fetch 因 HTTP/2 ResponseContentLengthMismatchError 中断，无法确认服务端是否已处理或计费；本记录对应随后成功的 curl --http1.1 请求。",
+  "generated_at_utc": "2026-12-21T14:51:33.423Z"
+}

@@ -22,7 +22,7 @@
     "maxInteriorGap": { "report": true },
     "asymmetry": { "report": true },
     "visibleBarkOuter": { "report": true },
-    "darkLeaf": { "pass": [0, 0.20], "provisional": true },
+    "darkLeaf": { "pass": [0.03, 0.20], "provisional": true },
     "totalTris": { "pass": [0, 50000] },
     "pageErrors": { "pass": [0, 0] },
     "spruceTierCount": { "pass": [15, 30], "provisional": true },

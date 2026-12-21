@@ -176,6 +176,8 @@ describe('云杉 spruce 几何与适配验收', () => {
         const pos = l0.leaf.getAttribute('position').array as Float32Array;
         let minY = Infinity, maxY = -Infinity;
         for (let i = 1; i < pos.length; i += 3) { minY = Math.min(minY, pos[i]); maxY = Math.max(maxY, pos[i]); }
+        expect(minY / l0.height, `v${v} s=${seed} crownBase`).toBeGreaterThanOrEqual(0.085);
+        expect(minY / l0.height, `v${v} s=${seed} crownBase`).toBeLessThanOrEqual(0.13);
         expect(bandAreaFractions(pos, minY, maxY, 5)[4], `v${v} s=${seed} top band`).toBeGreaterThanOrEqual(0.10);
       }
     }

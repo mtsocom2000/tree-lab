@@ -208,7 +208,7 @@ function renderVariant(rows, variant) {
     ['叶卡包络覆盖 top', sum(rows, (v) => v.cardTop, 'cardEnvelopeCoverageTop'), 'cardEnvelopeCoverageTop'],
     ['最大内部空洞 worst', sum(rows, (v) => v.maxGapWorst, 'maxInteriorGap'), 'maxInteriorGap'],
     ['不对称度 front', sum(rows, (v) => v.asymFront, 'asymmetry'), 'asymmetry'],
-    ['外缘可见枝干 worst', sum(rows, (v) => v.barkWorst, 'visibleBarkOuter'), 'visibleBarkOuter'],
+    ['外缘可见枝干（含露出主干） worst', sum(rows, (v) => v.barkWorst, 'visibleBarkOuter'), 'visibleBarkOuter'],
     ['暗叶比例 worst', sum(rows, (v) => v.darkWorst, 'darkLeaf'), 'darkLeaf'],
     ['total tris', sum(rows, (v) => v.tris, 'totalTris'), 'totalTris'],
     ['页面异常', sum(rows, (v) => v.pageErrors, 'pageErrors'), 'pageErrors'],
@@ -249,7 +249,7 @@ function renderVariant(rows, variant) {
 
   lines.push('### 逐 seed · 枝叶');
   lines.push('');
-  lines.push('| seed | 可见覆盖 front | 可见覆盖 top | card front | card top | 最大空洞 | 不对称 front | 可见枝干 worst | 暗叶 worst |');
+  lines.push('| seed | 可见覆盖 front | 可见覆盖 top | card front | card top | 最大空洞 | 不对称 front | 可见枝干（含露出主干） worst | 暗叶 worst |');
   lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const v of vs) {
     lines.push(`| ${v.seed} | ${pct(v.frontCoverage)} | ${pct(v.topCoverage)} | ${pct(v.cardFront)} | ${pct(v.cardTop)} | ${pct(v.maxGapWorst)} | ${fmt(v.asymFront)} | ${pct(v.barkWorst)} | ${pct(v.darkWorst)} |`);
