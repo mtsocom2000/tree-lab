@@ -226,6 +226,20 @@ describe('云杉 spruce 几何与适配验收', () => {
     }
   });
 
+  it('中段树冠外缘叶卡明显小于内侧叶卡（沿枝梢递减）', () => {
+    const mean = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
+    for (const s of [1, 7, 42, 20261105, 99]) {
+      const cards = spruceLeafCards(Arche.build('spruce', 0, s, 0))
+        .filter((c) => c.u >= 0.30 && c.u <= 0.65 && c.r > 0.15)
+        .sort((a, b) => a.r - b.r);
+      expect(cards.length, `count s=${s}`).toBeGreaterThan(200);
+      const q = Math.floor(cards.length * 0.25);
+      const inner = mean(cards.slice(0, q).map((c) => c.len));
+      const outer = mean(cards.slice(-q).map((c) => c.len));
+      expect(outer / inner, `outer/inner s=${s}`).toBeLessThanOrEqual(0.55);
+    }
+  });
+
   it('树尖叶卡沿短枝展开，不是贴主干等半径圆柱套筒', () => {
     for (let v = 0; v < 3; v++) {
       for (const seed of [1, 7, 42, 20261105, 99]) {
