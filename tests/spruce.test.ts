@@ -6,6 +6,7 @@ import { bandAreaFractions } from '../lib/tree-score-metrics.js';
 let Arche: any;
 let Adapter: any;
 let Prng: any;
+let Textures: any;
 
 beforeAll(async () => {
   (globalThis as any).THREE = THREE;
@@ -18,6 +19,9 @@ beforeAll(async () => {
   await import(/* @vite-ignore */ crown);
   const archetypes = '../lib/tree-archetypes.js';
   await import(/* @vite-ignore */ archetypes);
+  const textures = '../lib/tree-textures.js';
+  await import(/* @vite-ignore */ textures);
+  Textures = (globalThis as any).DioramaTreeTextures;
   const adapter = '../lib/tree-adapter.js';
   await import(/* @vite-ignore */ adapter);
   Arche = (globalThis as any).DioramaArchetypes.create(THREE);
@@ -101,16 +105,17 @@ describe('云杉 spruce 几何与适配验收', () => {
     expect(Arche.build('spruce', 0, 8, 0).spruceTopology.layoutSignature).not.toBe(a.layoutSignature);
   });
 
-  it('L0 叶卡使用多格图集与成对体积卡片，UV 不跨格', () => {
+  it('L0 叶卡使用多格图集与成对体积卡片，UV 有效', () => {
     const o = Arche.build('spruce', 0, 20261105, 0);
     expect(o.spruceTopology.sprigAtlasCellsUsed.length).toBeGreaterThanOrEqual(3);
     const uv = o.leaf.getAttribute('uv');
     const pos = o.leaf.getAttribute('position');
     expect(uv.count).toBe(pos.count);
-    let minU = Infinity, maxU = -Infinity;
-    for (let i = 0; i < uv.count; i++) { minU = Math.min(minU, uv.getX(i)); maxU = Math.max(maxU, uv.getX(i)); }
-    expect(minU).toBeGreaterThanOrEqual(0);
-    expect(maxU).toBeLessThanOrEqual(1);
+    let finite = true;
+    for (let i = 0; i < uv.count; i++) {
+      if (!Number.isFinite(uv.getX(i)) || !Number.isFinite(uv.getY(i))) finite = false;
+    }
+    expect(finite).toBe(true);
     expect(o.spruceTopology.sprigCardCount).toBeGreaterThanOrEqual(1500);
   });
 
@@ -224,6 +229,59 @@ describe('云杉 spruce 几何与适配验收', () => {
       expect(mean(mid.map((c) => c.dyN)), `mid s=${s}`).toBeLessThan(-0.10);
       expect(mean(top.map((c) => c.dyN)), `top s=${s}`).toBeGreaterThan(0.20);
     }
+  });
+
+  it('四段枝形符合上短上举、中部近水平、下部较长略下垂', () => {
+    for (const s of [1, 7, 42, 20261105, 99]) {
+      const t = Arche.build('spruce', 0, s, 0).spruceTopology;
+      const P = t.branchPitchByZone;
+      const L = t.branchLengthByZone;
+      expect(P.top, `top pitch s=${s}`).toBeGreaterThanOrEqual(8);
+      expect(P.upperMid, `upperMid pitch s=${s}`).toBeGreaterThanOrEqual(-10);
+      expect(P.upperMid, `upperMid pitch s=${s}`).toBeLessThanOrEqual(6);
+      expect(P.lowerMid, `lowerMid pitch s=${s}`).toBeGreaterThanOrEqual(-14);
+      expect(P.lowerMid, `lowerMid pitch s=${s}`).toBeLessThanOrEqual(4);
+      expect(P.base, `base pitch s=${s}`).toBeGreaterThanOrEqual(-26);
+      expect(P.base, `base pitch s=${s}`).toBeLessThanOrEqual(-6);
+      expect(P.base, `base droop vs lowerMid s=${s}`).toBeLessThanOrEqual(P.lowerMid - 4);
+      expect(L.base / L.lowerMid, `base/lowerMid len s=${s}`).toBeGreaterThanOrEqual(1.04);
+      expect(L.lowerMid / L.upperMid, `lowerMid/upperMid len s=${s}`).toBeGreaterThanOrEqual(1.15);
+      expect(L.upperMid / L.top, `upperMid/top len s=${s}`).toBeGreaterThanOrEqual(1.5);
+    }
+  });
+
+  it('L0 叶卡按实体尺寸平铺图集，单针世界长度落 1–2 cm', () => {
+    const scale = Textures?.SPRUCE_SPRIG_SCALE;
+    expect(scale, 'SPRUCE_SPRIG_SCALE 已导出').toBeTruthy();
+    expect(scale.cellRefM).toBeCloseTo(0.24, 4);
+    expect(scale.needleNominalCm).toBeCloseTo(1.5, 4);
+    const tiles = new Set<number>();
+    for (const s of [1, 7, 42, 20261105, 99]) {
+      const o = Arche.build('spruce', 0, s, 0);
+      const pos = o.leaf.getAttribute('position').array as Float32Array;
+      const uv = o.leaf.getAttribute('uv').array as Float32Array;
+      let count = 0;
+      for (let i = 0; i + 35 < pos.length; i += 36) {
+        const uvIdx = (i / 3) * 2;
+        const bx = (pos[i] + pos[i + 3]) / 2, by = (pos[i + 1] + pos[i + 4]) / 2, bz = (pos[i + 2] + pos[i + 5]) / 2;
+        const tx = (pos[i + 6] + pos[i + 15]) / 2, ty = (pos[i + 7] + pos[i + 16]) / 2, tz = (pos[i + 8] + pos[i + 17]) / 2;
+        const size = Math.hypot(tx - bx, ty - by, tz - bz);
+        // 底边 UV 跨度 / 0.5 = 该卡片横向平铺的图集格数。
+        const du = Math.abs(uv[uvIdx] - uv[uvIdx + 2]);
+        const cellsAcross = du / 0.5;
+        expect(Math.abs(cellsAcross - Math.round(cellsAcross)), `s=${s} cells=${cellsAcross}`).toBeLessThan(1e-3);
+        const cells = Math.round(cellsAcross);
+        expect([1, 2, 4, 8], `s=${s} cells=${cells}`).toContain(cells);
+        const cellM = size / cells;
+        const needleCm = scale.needleNominalCm * cellM / scale.cellRefM;
+        expect(needleCm, `s=${s} cellM=${cellM.toFixed(3)}`).toBeGreaterThanOrEqual(0.99);
+        expect(needleCm, `s=${s} cellM=${cellM.toFixed(3)}`).toBeLessThanOrEqual(2.01);
+        tiles.add(cells);
+        count++;
+      }
+      expect(count, `cards s=${s}`).toBeGreaterThan(1000);
+    }
+    expect([...tiles].sort((a, b) => a - b)).toEqual([1, 2, 4, 8]);
   });
 
   it('中段树冠外缘叶卡明显小于内侧叶卡（沿枝梢递减）', () => {
