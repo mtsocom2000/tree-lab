@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 let L: any;
@@ -53,5 +55,13 @@ describe('树丛落位', () => {
     }
     const scales = trees.map((t: any) => t.scale);
     expect(Math.max(...scales) - Math.min(...scales)).toBeGreaterThan(0.4);
+  });
+
+  it('树丛模式云杉 L0/L1 叶材质与专用树皮接线完整（不会退回默认白材质）', () => {
+    const html = readFileSync(join(process.cwd(), 'grove.html'), 'utf8');
+    expect(html).toMatch(/spruce:\s*new THREE\.MeshLambertMaterial\(\{[^}]*tex\.spruceSprigTex/);
+    expect(html).toMatch(/spruceBough:\s*new THREE\.MeshLambertMaterial\(\{[^}]*tex\.spruceBoughTex/);
+    expect(html).toMatch(/spruceBarkMat\s*=\s*new THREE\.MeshLambertMaterial\(\{[^}]*tex\.spruceBarkTex/);
+    expect(html).toMatch(/spruceBough'\s*\?\s*mats\.spruceBough\s*:\s*mats\.spruce/);
   });
 });
