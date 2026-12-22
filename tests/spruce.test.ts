@@ -36,9 +36,9 @@ function spruceLeafCards(o: any): SprigCard[] {
     const bx = (pos[i] + pos[i + 3]) / 2;
     const by = (pos[i + 1] + pos[i + 4]) / 2;
     const bz = (pos[i + 2] + pos[i + 5]) / 2;
-    const tx = (pos[i + 6] + pos[i + 21]) / 2;
-    const ty = (pos[i + 7] + pos[i + 22]) / 2;
-    const tz = (pos[i + 8] + pos[i + 23]) / 2;
+    const tx = (pos[i + 6] + pos[i + 15]) / 2;
+    const ty = (pos[i + 7] + pos[i + 16]) / 2;
+    const tz = (pos[i + 8] + pos[i + 17]) / 2;
     const dx = tx - bx, dy = ty - by, dz = tz - bz;
     const len = Math.hypot(dx, dy, dz);
     if (len < 1e-6) continue;
