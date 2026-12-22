@@ -667,7 +667,9 @@ function updateLeafInset(id, variant, treeOut) {
       const normal = normalAttr
         ? new THREE.Vector3(normalAttr.getX(0), normalAttr.getY(0), normalAttr.getZ(0)).normalize()
         : new THREE.Vector3(0, 0, 1);
-      const dist = Math.max(size.x, size.y, size.z, 0.25) * 2.1;
+      const dist = (id === 'spruce'
+        ? Math.max(size.x, size.y, size.z, 0.02)
+        : Math.max(size.x, size.y, size.z, 0.25)) * 2.1;
       leafCam.near = 0.005;
       leafCam.far = Math.max(8, dist * 4);
       leafCam.position.copy(center).addScaledVector(normal, dist);
