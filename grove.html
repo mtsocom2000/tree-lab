@@ -58,8 +58,8 @@
 <script src="./lib/tree-primitives.js"></script>
 <script src="./lib/tree-skeleton.js"></script>
 <script src="./lib/tree-crown.js"></script>
-<script src="./lib/tree-archetypes.js?v=213"></script>
-<script src="./lib/tree-textures.js?v=219"></script>
+<script src="./lib/tree-archetypes.js?v=221"></script>
+<script src="./lib/tree-textures.js?v=231"></script>
 <script src="./lib/grove-layout.js"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -128,7 +128,7 @@ const mats = {
   banyan: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }),
   willowLeaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
-  spruce: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.spruceSprigTex }),
+  spruce: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.36, map: tex.spruceSprigTex }),
   spruceBough: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.40, map: tex.spruceBoughTex }),
   sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
   bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),

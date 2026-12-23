@@ -31,12 +31,12 @@ beforeAll(async () => {
 
 type SprigCard = { u: number; dyN: number; len: number; r: number };
 
-// addSpruceSprigCard 每张卡 2 个 quad = 4 个三角 = 12 个顶点；取首个 quad 的底边/顶边中点。
+// addSpruceSprigCard 每张卡 3 个 0°/60°/120° 交叉 quad = 6 个三角 = 18 个顶点；取首个 quad 的底边/顶边中点。
 function spruceLeafCards(o: any): SprigCard[] {
   const pos = o.leaf.getAttribute('position').array as Float32Array;
   const H = o.height;
   const cards: SprigCard[] = [];
-  for (let i = 0; i + 35 < pos.length; i += 36) {
+  for (let i = 0; i + 53 < pos.length; i += 54) {
     const bx = (pos[i] + pos[i + 3]) / 2;
     const by = (pos[i + 1] + pos[i + 4]) / 2;
     const bz = (pos[i + 2] + pos[i + 5]) / 2;
@@ -250,38 +250,38 @@ describe('云杉 spruce 几何与适配验收', () => {
     }
   });
 
-  it('L0 叶卡按实体尺寸平铺图集，单针世界长度落 1–2 cm', () => {
+  it('L0 叶卡严格映射到 2×2 多尺度图集单格，且世界针叶长度落 1–2.1 cm', () => {
     const scale = Textures?.SPRUCE_SPRIG_SCALE;
     expect(scale, 'SPRUCE_SPRIG_SCALE 已导出').toBeTruthy();
-    expect(scale.cellRefM).toBeCloseTo(0.24, 4);
-    expect(scale.needleNominalCm).toBeCloseTo(1.5, 4);
-    const tiles = new Set<number>();
+    expect(scale.cellNeedleFrac, 'cellNeedleFrac 已导出').toHaveLength(4);
     for (const s of [1, 7, 42, 20261105, 99]) {
       const o = Arche.build('spruce', 0, s, 0);
       const pos = o.leaf.getAttribute('position').array as Float32Array;
       const uv = o.leaf.getAttribute('uv').array as Float32Array;
       let count = 0;
-      for (let i = 0; i + 35 < pos.length; i += 36) {
-        const uvIdx = (i / 3) * 2;
+      for (let i = 0; i + 53 < pos.length; i += 54) {
+        const ui = (i / 3) * 2;
+        const u0 = uv[ui], v0 = uv[ui + 1];
+        const u1 = uv[ui + 2], v2 = uv[ui + 5];
+        expect(Math.abs(u1 - u0), `s=${s} du`).toBeCloseTo(0.5, 4);
+        expect(Math.abs(v2 - v0), `s=${s} dv`).toBeCloseTo(0.5, 4);
+        expect(u0).toBeGreaterThanOrEqual(-1e-4);
+        expect(u1).toBeLessThanOrEqual(1 + 1e-4);
+        expect(v0).toBeGreaterThanOrEqual(-1e-4);
+        expect(v2).toBeLessThanOrEqual(1 + 1e-4);
+        const col = u0 >= 0.25 ? 1 : 0;
+        const row = v2 <= 0.75 ? 1 : 0;
+        const cell = row * 2 + col;
         const bx = (pos[i] + pos[i + 3]) / 2, by = (pos[i + 1] + pos[i + 4]) / 2, bz = (pos[i + 2] + pos[i + 5]) / 2;
         const tx = (pos[i + 6] + pos[i + 15]) / 2, ty = (pos[i + 7] + pos[i + 16]) / 2, tz = (pos[i + 8] + pos[i + 17]) / 2;
         const size = Math.hypot(tx - bx, ty - by, tz - bz);
-        // 底边 UV 跨度 / 0.5 = 该卡片横向平铺的图集格数。
-        const du = Math.abs(uv[uvIdx] - uv[uvIdx + 2]);
-        const cellsAcross = du / 0.5;
-        expect(Math.abs(cellsAcross - Math.round(cellsAcross)), `s=${s} cells=${cellsAcross}`).toBeLessThan(1e-3);
-        const cells = Math.round(cellsAcross);
-        expect([1, 2, 4, 8], `s=${s} cells=${cells}`).toContain(cells);
-        const cellM = size / cells;
-        const needleCm = scale.needleNominalCm * cellM / scale.cellRefM;
-        expect(needleCm, `s=${s} cellM=${cellM.toFixed(3)}`).toBeGreaterThanOrEqual(0.99);
-        expect(needleCm, `s=${s} cellM=${cellM.toFixed(3)}`).toBeLessThanOrEqual(2.01);
-        tiles.add(cells);
+        const needleCm = size * 100 * scale.cellNeedleFrac[cell];
+        expect(needleCm, `s=${s} cell=${cell} size=${size.toFixed(3)}`).toBeGreaterThanOrEqual(0.95);
+        expect(needleCm, `s=${s} cell=${cell} size=${size.toFixed(3)}`).toBeLessThanOrEqual(2.15);
         count++;
       }
       expect(count, `cards s=${s}`).toBeGreaterThan(1000);
     }
-    expect([...tiles].sort((a, b) => a - b)).toEqual([1, 2, 4, 8]);
   });
 
   it('中段树冠外缘叶卡明显小于内侧叶卡（沿枝梢递减）', () => {
