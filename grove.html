@@ -70,8 +70,6 @@ const params = new URLSearchParams(location.search);
 const Arche = window.DioramaArchetypes.create(THREE);
 
 // ---------------------------------------------------------------- 种子
-const OAK_SKELETON = params.get('oakskeleton') === '1';
-const OAK_FORM = params.get('oakform') === 'open' ? 'open' : params.get('oakform') === 'forked' ? 'forked' : 'monopodial';
 const MERGE_ON = params.get('merge') === '1';
 const LOD_MODE = params.get('lod');
 const FIXED_LOD = LOD_MODE === '0' || LOD_MODE === '1' || LOD_MODE === '2'
@@ -92,73 +90,24 @@ const makeRng = (s) => {
 };
 
 const tex = window.DioramaTreeTextures.create(THREE, hash32(`tex:${SEED}`));
-const barkMat = new THREE.MeshLambertMaterial({
-  vertexColors: true, side: THREE.DoubleSide,
-  map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.07,
-});
-const spruceBarkMat = new THREE.MeshLambertMaterial({
-  vertexColors: true, side: THREE.DoubleSide,
-  map: tex.spruceBarkTex, bumpMap: tex.spruceBarkTex, bumpScale: 0.05,
-});
 const oakBarkTex = tex.barkTex.clone();
 oakBarkTex.needsUpdate = true;
-oakBarkTex.repeat.set(1, 3.5);
+oakBarkTex.repeat.set(1, 3.2);
 const oakBarkMat = new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
-  map: oakBarkTex, bumpMap: oakBarkTex, bumpScale: 0.07,
-});
-const barkPalmMat = new THREE.MeshLambertMaterial({
-  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.palmBarkTex, side: THREE.DoubleSide,
-});
-const barkArecaMat = new THREE.MeshLambertMaterial({
-  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.arecaBarkTex, side: THREE.DoubleSide,
-});
-const barkBirchMat = new THREE.MeshLambertMaterial({
-  vertexColors: true, color: new THREE.Color(0xffffff), map: tex.birchBarkTex, side: THREE.DoubleSide,
-});
-const barkBambooMat = new THREE.MeshLambertMaterial({
-  vertexColors: true, side: THREE.DoubleSide,
-  map: tex.barkTex, bumpMap: tex.barkTex, bumpScale: 0.04,
-  color: new THREE.Color(1.45, 1.56, 1.46),
+  map: oakBarkTex, bumpMap: oakBarkTex, bumpScale: 0.075,
 });
 const mats = {
-  leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, map: tex.leafTex }),
-  blob: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.34, map: tex.blobTex }),
-  willow: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.willowTex }),
-  banyan: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.40, map: tex.banyanLeafTex }),
-  willowLeaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-  pine: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.30, map: tex.pineTex }),
-  spruce: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.36, map: tex.spruceSprigTex }),
-  spruceBough: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.40, map: tex.spruceBoughTex }),
-  sprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, depthWrite: true, map: tex.sprigTex }),
-  bamboo: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-  crownleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex.crownLeafTex }),
-  camphorleaf: new THREE.MeshLambertMaterial({ vertexColors: false, side: THREE.DoubleSide, alphaTest: 0.005, map: tex.camphorSingleLeafTex, color: new THREE.Color(0x9fcf72) }),
-  oakleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.oakLeafTex }),
-  oaksprig: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex }),
-  birchleaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.28, map: tex.birchLeafTex }),
-  palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }),
-  areca_palm: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.24, map: tex.palmLeafTex }),
-  palmblade: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+  oaksprig: new THREE.MeshLambertMaterial({
+    vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.38, map: tex.oakSprigTex,
+  }),
 };
-mats.spruce.emissive.set(0x102010);
-mats.spruce.emissiveIntensity = 0.25;
-mats.spruceBough.emissive.set(0x102010);
-mats.spruceBough.emissiveIntensity = 0.22;
+mats.oaksprig.emissive.set(0x0c1607);
+mats.oaksprig.emissiveIntensity = 0.85;
 const oakLeafDepthMat = new THREE.MeshDepthMaterial({
   depthPacking: THREE.RGBADepthPacking, map: mats.oaksprig.map,
   alphaTest: mats.oaksprig.alphaTest, side: THREE.DoubleSide,
 });
-const leafMatFor = (id, out) =>
-  id === 'crown_oak' ? mats.oaksprig
-  : id === 'crown_camphor' ? mats.camphorleaf
-  : id === 'bamboo' ? mats.bamboo
-  : id === 'spruce' ? (out.leafMaterial === 'spruceBough' ? mats.spruceBough : mats.spruce)
-  : id === 'twisted_pine' || id === 'masson_pine' || id === 'oil_pine' ? mats.pine
-  : id === 'banyan' ? mats.banyan
-  : id === 'crown_birch' ? mats.birchleaf
-  : id === 'palm' || id === 'areca_palm' ? mats.palmblade
-  : id === 'weeping' ? mats.blob : mats.leaf;
 
 // ---------------------------------------------------------------- 场景
 const app = document.getElementById('app');
@@ -246,29 +195,23 @@ for (let i = 0; i < 14; i++) {
 }
 
 // ---------------------------------------------------------------- 树丛
-const SPECIES_ORDER = ['spruce', 'twisted_pine', 'masson_pine', 'oil_pine', 'palm', 'areca_palm', 'crown_birch', 'banyan', 'crown_oak', 'crown_camphor', 'weeping', 'bamboo'];
-// 树本身特点 → 最小间距 = 冠径 × 系数。针叶允许更密，竹丛最密，阔叶最疏。
-// 系数 = 最小中心距 / 平均冠径。0.8 表示两树冠只允许轻微交叠；竹丛可以更密。
-const SPACING = { spruce: 0.80, twisted_pine: 0.80, masson_pine: 0.55, oil_pine: 0.70, palm: 0.65, areca_palm: 0.65, crown_birch: 0.55, banyan: 0.85, crown_oak: 0.85, crown_camphor: 0.85, weeping: 0.78, bamboo: 0.36 };
+const SPECIES_ORDER = ['crown_oak'];
+const SPACING = { crown_oak: 0.85 };
 
 const sel = document.getElementById('species');
 const countInput = document.getElementById('count');
 const patchInput = document.getElementById('patch');
 const seedInput = document.getElementById('seed');
 
-const species = SPECIES_ORDER.includes(params.get('species')) ? params.get('species') : 'spruce';
-const isBamboo = species === 'bamboo';
-// 毛竹是散生竹，默认按“竹林”给：多丛、小地块
-const COUNT = Math.max(1, Math.min(64, Number(params.get('count')) || (isBamboo ? 48 : 24)));
+const species = 'crown_oak';
+const COUNT = Math.max(1, Math.min(24, Number(params.get('count')) || 6));
 const cfg0 = Arche.config[species];
 const crownDia0 = (cfg0.dimensions.crownDiameterRange[0] + cfg0.dimensions.crownDiameterRange[1]) / 2;
-const factor0 = SPACING[species] ?? 0.8;
-// 未显式给 patch 时，按树种冠幅自动选一块能容纳 count 棵的地
+const factor0 = SPACING[species] ?? 0.85;
+// 未显式给 patch 时，按冠幅自动选一块能容纳 count 棵的地
 const PATCH = params.get('patch')
-  ? Math.max(12, Math.min(140, Number(params.get('patch')) || 46))
-  : isBamboo
-    ? 18
-    : Math.max(46, Math.round(Math.sqrt(COUNT) * crownDia0 * factor0 * 1.25));
+  ? Math.max(12, Math.min(180, Number(params.get('patch')) || 80))
+  : Math.max(46, Math.round(Math.sqrt(COUNT) * crownDia0 * factor0 * 1.25));
 countInput.value = String(COUNT);
 patchInput.value = String(PATCH);
 seedInput.value = String(SEED);
@@ -303,44 +246,24 @@ function clearGrove() {
 function placeTrees(cfg, count, patch, rnd) {
   const crownDia = (cfg.dimensions.crownDiameterRange[0] + cfg.dimensions.crownDiameterRange[1]) / 2;
   return window.DioramaGroveLayout.place({
-    crownDia, factor: SPACING[species] ?? 0.8, count, patch, rnd,
+    crownDia, factor: SPACING[species] ?? 0.85, count, patch, rnd,
   });
 }
 
-const barkMatFor = (id) =>
-  id === 'crown_oak' ? oakBarkMat
-  : id === 'spruce' ? spruceBarkMat
-  : id === 'bamboo' ? barkBambooMat
-  : id === 'crown_birch' ? barkBirchMat
-  : id === 'areca_palm' ? barkArecaMat
-  : id === 'palm' ? barkPalmMat
-  : barkMat;
-
 function makeTree(t, i, variant, lod) {
   const out = Arche.build(species, variant, hash32(`${SEED}:${species}:${variant}:${i}`), lod, {
-    oakSkeleton: OAK_SKELETON, oakForm: OAK_FORM, oakLeaf: true,
+    oakLeaf: true,
   });
   const g = new THREE.Group();
-  const bark = new THREE.Mesh(out.bark, barkMatFor(species));
+  const bark = new THREE.Mesh(out.bark, oakBarkMat);
   bark.castShadow = true; bark.receiveShadow = true;
   g.add(bark);
   if (out.leaf && out.leaf.getAttribute('position').count > 0) {
-    const leafMat = leafMatFor(species, out);
-    const leaf = new THREE.Mesh(out.leaf, leafMat);
+    const leaf = new THREE.Mesh(out.leaf, mats.oaksprig);
+    leaf.castShadow = true;
     leaf.receiveShadow = true;
-    if (species === 'crown_oak') {
-      leaf.castShadow = true;
-      leaf.customDepthMaterial = oakLeafDepthMat;
-    }
+    leaf.customDepthMaterial = oakLeafDepthMat;
     g.add(leaf);
-  }
-  if (out.willow) {
-    const w = new THREE.Mesh(out.willow, mats.willow);
-    w.castShadow = true; g.add(w);
-  }
-  if (out.willowLeaf) {
-    const wl = new THREE.Mesh(out.willowLeaf, mats.willowLeaf);
-    wl.receiveShadow = true; g.add(wl);
   }
   g.position.set(t.x, 0, t.z);
   g.rotation.y = t.rot;

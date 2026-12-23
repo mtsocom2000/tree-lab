@@ -41,6 +41,7 @@ export async function loadArchetypes() {
   globalThis.THREE = THREE;
   await import('../lib/tree-prng.js');
   await import('../lib/tree-primitives.js');
+  await import('../lib/tree-skeleton.js');
   await import('../lib/tree-crown.js');
   await import('../lib/tree-archetypes.js');
   return globalThis.DioramaArchetypes.create(THREE);

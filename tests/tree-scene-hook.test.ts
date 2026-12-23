@@ -12,6 +12,7 @@ beforeAll(async () => {
   const modules = [
     '../lib/tree-prng.js',
     '../lib/tree-primitives.js',
+    '../lib/tree-skeleton.js',
     '../lib/tree-crown.js',
     '../lib/tree-archetypes.js',
     '../lib/tree-adapter.js',
@@ -44,9 +45,9 @@ function install(trees: any[], scene = new THREE.Scene()) {
 describe('场景接线：hook.update', () => {
   it('相机移动只重分档，不新增 mesh / 几何', () => {
     const hook = install([
-      { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 22.8 },
-      { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 50, h: 20, canopy: 22.8 },
-      { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 200, h: 20, canopy: 22.8 },
+      { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 22.8 },
+      { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 50, h: 20, canopy: 22.8 },
+      { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 200, h: 20, canopy: 22.8 },
     ]);
     const meshes = hook.group.children.length;
     // 未给相机时，桥按旧口径把世界原点当相机 → 0/50/200 m。
@@ -66,8 +67,8 @@ describe('场景接线：hook.update', () => {
       textures: { barkTex: new THREE.Texture(), leafTex: new THREE.Texture() },
       oldMeshes: [],
       trees: [
-        { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 22.8 },
-        { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 200, h: 20, canopy: 22.8 },
+        { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 22.8 },
+        { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 200, h: 20, canopy: 22.8 },
       ],
       enabled: true,
       allowExperimental: true,
@@ -87,7 +88,7 @@ describe('场景接线：hook.update', () => {
     expect(() => Hook.install({
       THREE, scene: new THREE.Scene(), adapter: A, manifest: MANIFEST,
       textures: { barkTex: new THREE.Texture(), leafTex: new THREE.Texture() },
-      trees: [{ speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2 }],
+      trees: [{ speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2 }],
       enabled: true,
     })).toThrow(/experimental/);
   });

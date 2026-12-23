@@ -3,227 +3,181 @@ import { beforeAll, describe, expect, it } from 'vitest';
 let S: any;
 
 beforeAll(async () => {
-  const skeleton = '../lib/tree-skeleton.js';
-  await import(/* @vite-ignore */ skeleton);
+  const prngMod = '../lib/tree-prng.js';
+  await import(/* @vite-ignore */ prngMod);
+  const skelMod = '../lib/tree-skeleton.js';
+  await import(/* @vite-ignore */ skelMod);
   S = (globalThis as any).DioramaTreeSkeleton;
 });
 
-describe('TreeIR 契约', () => {
-  it('主干有节点、芽位，且不生成叶几何', () => {
-    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
+function build(seed = 7, variant = 0, height = 20) {
+  return S.buildOakSkeleton({ height, variant, seed });
+}
+
+describe('夏栎 TreeIR 契约', () => {
+  it('只输出纯骨架：无叶面挂点、五级齐全、数量落在目标区间', () => {
+    const ir = build();
     expect(ir.species).toBe('Quercus robur');
-    expect(ir.axes.length).toBeGreaterThanOrEqual(2);
-    expect(ir.leafAttachPoints).toHaveLength(0);
-
-    const trunk = ir.axes[0];
-    expect(trunk.id).toBe('trunk');
-    expect(trunk.parentId).toBeNull();
-    expect(trunk.order).toBe(0);
-    expect(trunk.nodes.length).toBeGreaterThanOrEqual(10);
-    expect(trunk.buds.length).toBeGreaterThanOrEqual(10);
-
-    const ts = trunk.nodes.map((n: any) => n.t);
-    for (let i = 1; i < ts.length; i++) expect(ts[i]).toBeGreaterThan(ts[i - 1]);
-
-    const azimuths = trunk.buds.map((b: any) => b.azimuth.toFixed(3));
-    expect(new Set(azimuths).size).toBeGreaterThan(6);
+    expect(ir.leafAttachPoints).toEqual([]);
+    expect(S.validateTreeIR(ir)).toBe(true);
+    const byOrder = (o: number) => ir.axes.filter((a: any) => a.order === o);
+    expect(byOrder(0)).toHaveLength(1);
+    expect(byOrder(1).length).toBeGreaterThanOrEqual(5);
+    expect(byOrder(1).length).toBeLessThanOrEqual(6);
+    expect(byOrder(2).length).toBeGreaterThanOrEqual(25);
+    expect(byOrder(2).length).toBeLessThanOrEqual(35);
+    expect(byOrder(3).length).toBeGreaterThanOrEqual(110);
+    expect(byOrder(3).length).toBeLessThanOrEqual(160);
+    expect(byOrder(4).length).toBeGreaterThanOrEqual(450);
+    expect(byOrder(4).length).toBeLessThanOrEqual(700);
   });
 
-  it('同 seed 输出逐字节一致，不同 seed 不同', () => {
-    const a = JSON.stringify(S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }));
-    const b = JSON.stringify(S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }));
-    const c = JSON.stringify(S.buildOakSkeleton({ height: 18, variant: 0, seed: 8 }));
+  it('同 seed 逐字节一致，不同 seed/variant 不同', () => {
+    const a = JSON.stringify(build(7));
+    const b = JSON.stringify(build(7));
+    const c = JSON.stringify(build(8));
+    const d = JSON.stringify(build(7, 1));
     expect(a).toBe(b);
     expect(a).not.toBe(c);
+    expect(a).not.toBe(d);
   });
 
-  it('validator 接受合法 TreeIR', () => {
-    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    expect(S.validateTreeIR(ir)).toBe(true);
+  it('每个节点都有半径、切向、受光；每根轴有冠壳深度且半径严格收细', () => {
+    const ir = build();
+    for (const axis of ir.axes) {
+      expect(axis.crownShellT).toBeGreaterThanOrEqual(0);
+      expect(axis.crownShellT).toBeLessThanOrEqual(1);
+      expect(axis.r1).toBeLessThan(axis.r0);
+      for (let i = 0; i < axis.nodes.length; i++) {
+        const n = axis.nodes[i];
+        expect(n.radius).toBeGreaterThan(0);
+        expect(Number.isFinite(n.dir.x + n.dir.y + n.dir.z)).toBe(true);
+        expect(Math.hypot(n.dir.x, n.dir.y, n.dir.z)).toBeCloseTo(1, 4);
+        expect(n.sunExposure).toBeGreaterThanOrEqual(0);
+        expect(n.sunExposure).toBeLessThanOrEqual(1);
+        if (i > 0) expect(n.radius).toBeLessThan(axis.nodes[i - 1].radius);
+      }
+    }
   });
 
-  it('validator 拒绝没有父轴来源的枝', () => {
-    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    const bad = structuredClone(ir);
-    bad.axes.push({
-      id: 'floating-branch',
-      parentId: 'trunk',
-      order: 1,
-      originNodeT: 0.5,
-      origin: { x: 9, y: 9, z: 9 },
-      dir: { x: 1, y: 0, z: 0 },
-      length: 4,
-      r0: 0.2,
-      r1: 0.05,
+  it('validator 拒绝悬空枝、非法 originNodeT 与端点单点炸刺', () => {
+    const ir = build();
+    const floating = structuredClone(ir);
+    floating.axes.push({
+      id: 'floating', parentId: 'trunk', order: 1, originNodeT: 0.8,
+      origin: { x: 9, y: 9, z: 9 }, dir: { x: 1, y: 0, z: 0 }, length: 2,
+      r0: 0.05, r1: 0.02, crownShellT: 0.5,
       nodes: [
-        { t: 0, pos: { x: 9, y: 9, z: 9 }, radius: 0.2 },
-        { t: 1, pos: { x: 13, y: 9, z: 9 }, radius: 0.05 },
+        { t: 0, pos: { x: 9, y: 9, z: 9 }, radius: 0.05, dir: { x: 1, y: 0, z: 0 }, sunExposure: 0.5 },
+        { t: 1, pos: { x: 11, y: 9, z: 9 }, radius: 0.02, dir: { x: 1, y: 0, z: 0 }, sunExposure: 0.5 },
       ],
-      buds: [],
     });
-    expect(() => S.validateTreeIR(bad)).toThrow(/不在父轴节点附近/);
-  });
+    expect(() => S.validateTreeIR(floating)).toThrow(/不在父轴节点附近/);
 
-  it('validator 拒绝非法 originNodeT', () => {
-    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    const bad = structuredClone(ir);
-    bad.axes.push({
-      id: 'bad-t',
-      parentId: 'trunk',
-      order: 1,
-      originNodeT: 1.5,
-      origin: { x: 0, y: 9, z: 0 },
-      dir: { x: 1, y: 0, z: 0 },
-      length: 1,
-      r0: 0.1,
-      r1: 0.05,
-      nodes: [{ t: 0, pos: { x: 0, y: 9, z: 0 }, radius: 0.1 }],
-      buds: [],
-    });
-    expect(() => S.validateTreeIR(bad)).toThrow(/originNodeT 无效/);
+    const badT = structuredClone(ir);
+    badT.axes.push({ ...structuredClone(badT.axes[1]), id: 'bad-t', originNodeT: 1.5 });
+    expect(() => S.validateTreeIR(badT)).toThrow(/originNodeT 无效/);
+
+    // 同一父节点塞 3 根子枝：模拟“端点海胆刺”
+    const urchin = structuredClone(ir);
+    const parent = urchin.axes.find((a: any) => a.order === 0);
+    const node = parent.nodes[parent.nodes.length - 1];
+    for (let k = 0; k < 3; k++) {
+      urchin.axes.push({
+        id: `spike-${k}`, parentId: parent.id, order: 1, originNodeT: node.t,
+        origin: { ...node.pos }, dir: { x: 1, y: 0, z: 0 }, length: 0.5,
+        r0: node.radius * 0.01, r1: node.radius * 0.005, crownShellT: 0,
+        nodes: [
+          { t: 0, pos: { ...node.pos }, radius: node.radius * 0.01, dir: { x: 1, y: 0, z: 0 }, sunExposure: 0.5 },
+          { t: 1, pos: { x: node.pos.x + 0.5, y: node.pos.y, z: node.pos.z }, radius: node.radius * 0.005, dir: { x: 1, y: 0, z: 0 }, sunExposure: 0.5 },
+        ],
+      });
+    }
+    expect(() => S.validateTreeIR(urchin)).toThrow(/单节点出度超限/);
   });
 });
 
-describe('主干节点与芽位分布', () => {
-  it('节间不等距，单轴主干到冠顶', () => {
-    const trunk = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes[0];
-    const internodes = trunk.nodes.slice(1).map((n: any) => n.internode);
-    const avg = internodes.reduce((a: number, b: number) => a + b, 0) / internodes.length;
-    expect(Math.max(...internodes) / Math.min(...internodes)).toBeGreaterThan(1.15);
-    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeGreaterThanOrEqual(0.90);
-    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeLessThanOrEqual(1.0);
-  });
-
-  it('主干半径从基部到顶端严格递减', () => {
-    const trunk = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes[0];
-    for (let i = 1; i < trunk.nodes.length; i++) {
-      expect(trunk.nodes[i].radius).toBeLessThan(trunk.nodes[i - 1].radius);
-    }
-    expect(trunk.nodes[0].radius).toBeGreaterThan(0.5);
-    expect(trunk.nodes[trunk.nodes.length - 1].radius).toBeLessThan(0.35);
-  });
-
-  it('每个节点有芽，芽方位覆盖整圈且不是固定 90°', () => {
-    const trunk = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes[0];
-    expect(trunk.buds.length).toBeGreaterThanOrEqual(trunk.nodes.length - 1);
-    expect(trunk.buds.length).toBeLessThanOrEqual(trunk.nodes.length);
-    const az = trunk.buds.map((b: any) => b.azimuth);
-    expect(Math.min(...az)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...az)).toBeLessThan(Math.PI * 2 + 1e-9);
-    const gaps = az.map((a: number, i: number) => {
-      const prev = i === 0 ? az[az.length - 1] : az[i - 1];
-      return ((a - prev + Math.PI * 2) % (Math.PI * 2)) * 180 / Math.PI;
-    });
-    expect(new Set(gaps.map((g: number) => g.toFixed(1))).size).toBeGreaterThan(3);
-    for (const b of trunk.buds) {
-      expect(['dormant', 'scaffold']).toContain(b.fate);
-      expect(b.vigor).toBeGreaterThanOrEqual(0);
-      expect(b.vigor).toBeLessThanOrEqual(1);
-    }
-  });
-});
-
-describe('一级主枝与芽命运', () => {
-  it('4–7 根一级主枝，从不同高度的芽位出发', () => {
-    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    const branches = ir.axes.filter((a: any) => a.order === 1);
-    expect(branches.length).toBeGreaterThanOrEqual(4);
-    expect(branches.length).toBeLessThanOrEqual(7);
-    const heights = branches.map((b: any) => b.originNodeT);
-    expect(new Set(heights.map((h: number) => h.toFixed(2))).size).toBeGreaterThanOrEqual(3);
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThanOrEqual(0.15);
-    expect(ir.form).toBe('monopodial');
-    expect(ir.axes.filter((a: any) => a.isLeader).length).toBe(0);
-    for (const b of branches) {
-      expect(b.parentId).toBe('trunk');
-      expect(b.originNodeT).toBeGreaterThanOrEqual(0.24);
-      expect(b.originNodeT).toBeLessThanOrEqual(0.92);
-      expect(b.angleDeg).toBeGreaterThanOrEqual(5);
-      expect(b.angleDeg).toBeLessThanOrEqual(60);
-      expect(b.pipeAreaRatio).toBeLessThan(1);
-      expect(b.r1).toBeLessThan(b.r0);
-    }
-    const scaffoldBuds = ir.axes[0].buds.filter((b: any) => b.fate === 'scaffold');
-    expect(scaffoldBuds.length).toBeGreaterThanOrEqual(4);
-  });
-
-  it('forked 变体保留低位分叉和三 leader，但不再是默认形态', () => {
-    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7, form: 'forked' });
-    expect(ir.form).toBe('forked');
-    expect(ir.axes[0].nodes[ir.axes[0].nodes.length - 1].t).toBeGreaterThanOrEqual(0.55);
-    expect(ir.axes[0].nodes[ir.axes[0].nodes.length - 1].t).toBeLessThanOrEqual(0.65);
-    expect(ir.axes.filter((a: any) => a.order === 1).length).toBe(4);
-    expect(ir.axes.filter((a: any) => a.isLeader).length).toBe(3);
-    for (const l of ir.axes.filter((a: any) => a.isLeader)) {
-      expect(l.parentId).not.toBe('trunk');
+describe('夏栎冬态骨架几何约束', () => {
+  it('主干根颈在自身节点半径上平滑外扩：全段半径严格递减，无葫芦腰', () => {
+    for (const seed of [7, 42, 111]) {
+      const ir = build(seed);
+      const trunk = ir.axes[0];
+      for (let i = 1; i < trunk.nodes.length; i++) {
+        expect(trunk.nodes[i].radius).toBeLessThan(trunk.nodes[i - 1].radius);
+      }
+      expect(trunk.r0 / ir.height).toBeGreaterThan(0.035);
+      expect(trunk.r1 / ir.height).toBeLessThan(0.024);
+      expect(trunk.nodes[trunk.nodes.length - 1].pos.y / ir.height).toBeLessThanOrEqual(0.365);
     }
   });
 
-  it('open 形态在 0.30–0.45H 拆轴，leader 不挂 trunk', () => {
-    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7, form: 'open' });
-    expect(ir.form).toBe('open');
-    const trunk = ir.axes[0];
-    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeGreaterThanOrEqual(0.30);
-    expect(trunk.nodes[trunk.nodes.length - 1].t).toBeLessThanOrEqual(0.45);
-    expect(ir.axes.filter((a: any) => a.order === 1).length).toBeGreaterThanOrEqual(3);
-    const leaders = ir.axes.filter((a: any) => a.isLeader);
-    expect(leaders.length).toBeGreaterThanOrEqual(3);
-    for (const l of leaders) expect(l.parentId).not.toBe('trunk');
-    expect(S.validateTreeIR(ir)).toBe(true);
+  it('一级主枝从 0.25–0.37H 错落分出，5–6 根，径级符合达芬奇截面积守恒', () => {
+    for (const seed of [1, 7, 42, 111, 20261105]) {
+      const ir = build(seed);
+      const prim = ir.axes.filter((a: any) => a.order === 1);
+      const forkR = prim[0].pipeParentR;
+      const areaRatio = prim.reduce((s: number, a: any) => s + a.r0 * a.r0, 0) / (forkR * forkR);
+      expect(areaRatio, `seed=${seed} area`).toBeGreaterThan(0.85);
+      expect(areaRatio, `seed=${seed} area`).toBeLessThanOrEqual(1.02);
+      const heights = prim.map((a: any) => a.origin.y / ir.height);
+      expect(Math.min(...heights)).toBeGreaterThanOrEqual(0.24);
+      expect(Math.max(...heights)).toBeLessThanOrEqual(0.37);
+      for (const a of prim) {
+        expect(a.r0 * 2 / ir.height).toBeGreaterThan(0.015);
+        expect(a.r0 * 2 / ir.height).toBeLessThan(0.0235);
+        expect(a.angleDeg).toBeGreaterThanOrEqual(22);
+        expect(a.angleDeg).toBeLessThanOrEqual(68);
+      }
+    }
   });
 
-  it('主枝方位不是四向 90° 等分，且枝长有差异', () => {
-    const branches = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes.filter((a: any) => a.order === 1);
-    const az = branches.map((b: any) => (Math.atan2(b.dir.z, b.dir.x) * 180 / Math.PI + 360) % 360).sort((a: number, b: number) => a - b);
-    const gaps = az.map((a: number, i: number) => (az[(i + 1) % az.length] - a + 360) % 360);
-    expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThanOrEqual(15);
-    const reaches = branches.map((b: any) => b.length);
-    expect(Math.max(...reaches) / Math.min(...reaches)).toBeGreaterThan(1.05);
-  });
-});
-
-describe('二/三/四级枝与细枝网络', () => {
-  it('每个子枝都绑定父轴节点，且至少到 4 级', () => {
-    const ir = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    const orders = new Set(ir.axes.map((a: any) => a.order));
-    for (const o of [0, 1, 2, 3, 4]) expect(orders.has(o)).toBe(true);
+  it('二/三/四级枝逐级挂接父节点，细梢前伸且无 360° 端点炸刺', () => {
+    const ir = build(7);
     const byId = new Map(ir.axes.map((a: any) => [a.id, a]));
     for (const a of ir.axes.filter((x: any) => x.order > 0)) {
       const parent = byId.get(a.parentId) as any;
       expect(parent).toBeTruthy();
       const pn = parent.nodes.reduce((best: any, n: any) =>
-        Math.abs(n.t - a.originNodeT) < Math.abs(best.t - a.originNodeT) ? n : best
-      );
+        Math.abs(n.t - a.originNodeT) < Math.abs(best.t - a.originNodeT) ? n : best);
       expect(Math.abs(pn.t - a.originNodeT)).toBeLessThan(0.001);
       expect(Math.hypot(pn.pos.x - a.origin.x, pn.pos.y - a.origin.y, pn.pos.z - a.origin.z)).toBeLessThan(0.001);
       expect(a.r0).toBeLessThan(pn.radius);
-      expect(a.r1).toBeLessThan(a.r0);
-      expect(a.pipeAreaRatio).toBeLessThan(1);
+      if (a.order === 4) {
+        expect(a.length).toBeGreaterThanOrEqual(0.6);
+        expect(a.length).toBeLessThanOrEqual(1.4);
+        expect(a.originNodeT).toBeGreaterThanOrEqual(0.32);
+        expect(a.originNodeT).toBeLessThanOrEqual(0.96 + 1e-9);
+        expect(a.angleDeg).toBeLessThanOrEqual(45);
+      }
     }
-    expect(ir.axes.filter((a: any) => a.order === 2).length).toBeGreaterThan(0);
-    expect(ir.axes.filter((a: any) => a.order === 3).length).toBeGreaterThan(0);
-    expect(ir.axes.filter((a: any) => a.order === 4).length).toBeGreaterThan(0);
+    // 每个父节点最多只挂 1 根子枝（生成规则），杜绝端点放射刺
+    const counts = new Map<string, number>();
+    for (const a of ir.axes.filter((x: any) => x.order > 0)) {
+      const k = `${a.parentId}:${Math.round(a.originNodeT * 100)}`;
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(1);
   });
 
-  it('细枝数量受控，且同 seed 稳定', () => {
-    const a = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    const b = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 });
-    expect(a.axes.length).toBeLessThan(1500);
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    expect(a.axes.filter((x: any) => x.order >= 2).length).toBeGreaterThan(10);
-  });
-});
-
-describe('形态契约 v1 的关键数值', () => {
-  it('一级枝直径比、锥度和间距落在契约内', () => {
-    const p = S.buildOakSkeleton({ height: 18, variant: 0, seed: 7 }).axes.filter((a: any) => a.order === 1);
-    for (const b of p) {
-      expect(b.r0 / b.pipeParentR, `直径比 ${b.id}`).toBeLessThanOrEqual(0.58);
-      expect(b.r1 / b.r0, `锥度 ${b.id}`).toBeGreaterThanOrEqual(0.25);
-      expect(b.r1 / b.r0, `锥度 ${b.id}`).toBeLessThanOrEqual(0.38);
+  it('多种子/多变异冠径比稳定落 [0.90, 1.10]，冠顶封圆无中央撑杆', () => {
+    for (const variant of [0, 1, 2]) {
+      for (const seed of [1, 7, 42, 111, 20261105]) {
+        const ir = build(seed, variant);
+        let maxY = 0, maxR = 0, tipTop = 0;
+        for (const a of ir.axes) {
+          for (const n of a.nodes) {
+            maxY = Math.max(maxY, n.pos.y);
+            maxR = Math.max(maxR, Math.hypot(n.pos.x, n.pos.z));
+            if (a.order >= 3) tipTop = Math.max(tipTop, n.pos.y);
+          }
+        }
+        expect(maxY, `v${variant} s${seed} H`).toBeCloseTo(ir.height, 2);
+        const ratio = (2 * maxR) / maxY;
+        expect(ratio, `v${variant} s${seed} ratio`).toBeGreaterThanOrEqual(0.90);
+        expect(ratio, `v${variant} s${seed} ratio`).toBeLessThanOrEqual(1.10);
+        expect(tipTop / ir.height, `v${variant} s${seed} crown top`).toBeGreaterThanOrEqual(0.93);
+        expect(ir.axes[0].nodes[ir.axes[0].nodes.length - 1].pos.y / ir.height).toBeLessThanOrEqual(0.36);
+      }
     }
-    const origins = p.map((b: any) => b.originNodeT).sort((a: number, b: number) => a - b);
-    const gaps = origins.slice(1).map((t: number, i: number) => t - origins[i]);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(0.20);
   });
 });

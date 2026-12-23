@@ -8,7 +8,13 @@ let MANIFEST: any;
 
 beforeAll(async () => {
   (globalThis as any).THREE = THREE;
-  for (const mod of ['../lib/tree-primitives.js', '../lib/tree-crown.js', '../lib/tree-archetypes.js']) {
+  for (const mod of [
+    '../lib/tree-prng.js',
+    '../lib/tree-primitives.js',
+    '../lib/tree-skeleton.js',
+    '../lib/tree-crown.js',
+    '../lib/tree-archetypes.js',
+  ]) {
     await import(/* @vite-ignore */ mod);
   }
   A = (globalThis as any).DioramaArchetypes.create(THREE);

@@ -13,6 +13,8 @@ beforeAll(async () => {
   await import(/* @vite-ignore */ prng);
   const primitives = '../lib/tree-primitives.js';
   await import(/* @vite-ignore */ primitives);
+  const skeleton = '../lib/tree-skeleton.js';
+  await import(/* @vite-ignore */ skeleton);
   const crown = '../lib/tree-crown.js';
   await import(/* @vite-ignore */ crown);
   const archetypes = '../lib/tree-archetypes.js';
@@ -30,8 +32,8 @@ const materials = () => ({ bark: new THREE.MeshLambertMaterial(), leaf: new THRE
 
 function twoTrees() {
   return [
-    { speciesId: 'banyan', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, rotY: 0 },
-    { speciesId: 'banyan', variant: 0, x: 5, y: 0, z: 0, h: 18, canopy: 19.2, rotY: 1.5 },
+    { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, rotY: 0 },
+    { speciesId: 'crown_oak', variant: 0, x: 5, y: 0, z: 0, h: 18, canopy: 19.2, rotY: 1.5 },
   ];
 }
 
@@ -41,9 +43,9 @@ describe('场景桥：LOD', () => {
       THREE, adapter: A, manifest: MANIFEST, lod: 'auto', maxLod: 2,   // 放开 L2：这一条验的是三档机件
       materials: materials(), allowPipelineOnly: true, allowExperimental: true,
       trees: [
-        { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 10 },
-        { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 40 },
-        { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 120 },
+        { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 10 },
+        { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 40 },
+        { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 120 },
       ],
     });
     expect(out.stats.byLod).toEqual({ 0: 1, 1: 1, 2: 1 });
@@ -56,8 +58,8 @@ describe('场景桥：LOD', () => {
       THREE, adapter: A, manifest: MANIFEST, lod: 'auto',
       materials: materials(), allowPipelineOnly: true, allowExperimental: true,
       trees: [
-        { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 10 },
-        { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 400 },
+        { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 10 },
+        { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist: 400 },
       ],
     });
     // 近的照旧 L0；远的本来会落 L2，被封顶成 L1
@@ -67,7 +69,7 @@ describe('场景桥：LOD', () => {
   it('给了 view 就按像素分档：treePx = 树高 × pxPerM（≥220→L0，≥90→L1，其余→L2）', () => {
     const view = { heightPx: 900, fovDeg: 28 };
     // pxPerM = 900/(2·d·tan14°)，20 m 树：d=50 → 3610 px(L0)；d=300 → 120 px(L1)；d=700 → 52 px(L2)
-    const mk = (dist: number) => ({ speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist });
+    const mk = (dist: number) => ({ speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2, dist });
     const near = S.attach({ THREE, adapter: A, manifest: MANIFEST, lod: 'auto', maxLod: 2, view, materials: materials(), allowPipelineOnly: true, allowExperimental: true, trees: [mk(50)] });
     const mid = S.attach({ THREE, adapter: A, manifest: MANIFEST, lod: 'auto', maxLod: 2, view, materials: materials(), allowPipelineOnly: true, allowExperimental: true, trees: [mk(300)] });
     const far = S.attach({ THREE, adapter: A, manifest: MANIFEST, lod: 'auto', maxLod: 2, view, materials: materials(), allowPipelineOnly: true, allowExperimental: true, trees: [mk(700)] });
@@ -115,7 +117,7 @@ describe('场景桥：attach', () => {
     const scale = new THREE.Vector3();
     m.decompose(pos, quat, scale);
 
-    const inst = A.buildTreeInstance({ speciesId: 'banyan', variant: 0, seed: 1, lod: 0 });
+    const inst = A.buildTreeInstance({ speciesId: 'crown_oak', variant: 0, seed: 1, lod: 0 });
     const radial = 19.2 / (20 * inst.crownRatio);
     expect(scale.y).toBeCloseTo(20, 4);
     expect(scale.x).toBeCloseTo(20 * radial, 4);
@@ -123,14 +125,10 @@ describe('场景桥：attach', () => {
     expect(pos.x).toBeCloseTo(0, 4);
   });
 
-  it('默认拒绝 pipeline-only 物种（防止饼状树进默认路径）', () => {
-    expect(() =>
-      S.attach({ THREE, adapter: A, manifest: MANIFEST, trees: twoTrees(), materials: materials() }),
-    ).toThrow(/pipeline-only/);
-  });
+
 
   it('默认拒绝 experimental；显式授权后才允许用于预览/评估', () => {
-    const trees = [{ speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2 }];
+    const trees = [{ speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 19.2 }];
     expect(() => S.attach({ THREE, adapter: A, manifest: MANIFEST, trees, materials: materials() }))
       .toThrow(/experimental/);
     expect(() => S.attach({ THREE, adapter: A, manifest: MANIFEST, trees, materials: materials(), allowExperimental: true }))
@@ -142,9 +140,9 @@ describe('场景桥：attach', () => {
       THREE, adapter: A, manifest: MANIFEST, lod: 0, allowExperimental: true,
       materials: materials(),
       trees: [
-        { speciesId: 'crown_camphor', variant: 0, geometrySeed: 101, x: 0, y: 0, z: 0, h: 20, canopy: 19.2 },
-        { speciesId: 'crown_camphor', variant: 0, geometrySeed: 202, x: 5, y: 0, z: 0, h: 20, canopy: 19.2 },
-        { speciesId: 'crown_camphor', variant: 0, geometrySeed: 101, x: 10, y: 0, z: 0, h: 20, canopy: 19.2 },
+        { speciesId: 'crown_oak', variant: 0, geometrySeed: 101, x: 0, y: 0, z: 0, h: 20, canopy: 19.2 },
+        { speciesId: 'crown_oak', variant: 0, geometrySeed: 202, x: 5, y: 0, z: 0, h: 20, canopy: 19.2 },
+        { speciesId: 'crown_oak', variant: 0, geometrySeed: 101, x: 10, y: 0, z: 0, h: 20, canopy: 19.2 },
       ],
     });
     const barkMeshes = out.group.children.filter((m: any) => m.name.endsWith(':0:bark'));
@@ -158,16 +156,16 @@ describe('场景桥：attach', () => {
       THREE, adapter: A, manifest: MANIFEST, trees: twoTrees(),
       materials: materials(), allowPipelineOnly: true, allowExperimental: true,
     });
-    const inst = A.buildTreeInstance({ speciesId: 'banyan', variant: 0, seed: 1, lod: 0 });
+    const inst = A.buildTreeInstance({ speciesId: 'crown_oak', variant: 0, seed: 1, lod: 0 });
     expect(out.stats.tri).toBe(inst.tri * 2);
   });
 });
 
 describe('场景桥：相机更新（update）', () => {
   const camphors = () => [
-    { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 22.8 },
-    { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 50, h: 20, canopy: 22.8 },
-    { speciesId: 'crown_camphor', variant: 0, x: 0, y: 0, z: 200, h: 20, canopy: 22.8 },
+    { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 0, h: 20, canopy: 22.8 },
+    { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 50, h: 20, canopy: 22.8 },
+    { speciesId: 'crown_oak', variant: 0, x: 0, y: 0, z: 200, h: 20, canopy: 22.8 },
   ];
 
   it('update 按新相机位置重分档，几何不重建', () => {
@@ -193,9 +191,9 @@ describe('场景桥：相机更新（update）', () => {
     });
     out.update({ x: 0, y: 0, z: 180 });
     const byName = new Map<string, any>(out.group.children.map((m: any) => [m.name, m]));
-    const l0 = byName.get('tree:crown_camphor:0:1:0:leaf');
-    const l1 = byName.get('tree:crown_camphor:0:1:1:leaf');
-    const l2 = byName.get('tree:crown_camphor:0:1:2:leaf');
+    const l0 = byName.get('tree:crown_oak:0:1:0:leaf');
+    const l1 = byName.get('tree:crown_oak:0:1:1:leaf');
+    const l2 = byName.get('tree:crown_oak:0:1:2:leaf');
     expect(l0.count).toBe(1);
     expect(l0.visible).toBe(true);
     expect(l1.count).toBe(0);
