@@ -114,6 +114,16 @@ describe('夏栎 L0 面数预算与 L1/L2 同源代理', () => {
     expect(elapsed).toBeLessThan(5000);
   });
 
+  it('第一步不动冠包络与叶量：seed 20261105 仍锁 40,000 卡，叶 tris 基本不变', () => {
+    const out = Arche.build('crown_oak', 0, 20261105, 0);
+    expect(out.stats.leafCards).toBe(40000);
+    // 树干加粗/分叉微调只让 22 张卡的折面选择变化（+44 tris，<0.04%），叶量不变。
+    expect(out.stats.leafTris).toBeGreaterThanOrEqual(119700);
+    expect(out.stats.leafTris).toBeLessThanOrEqual(120100);
+    expect(out.stats.barkTris).toBe(50746);
+    expect(out.stats.leafTris + out.stats.barkTris).toBe(out.tris);
+  });
+
   it('L1 ≤ 3000 tris、L2 ≤ 200 tris，且都保留树皮与叶片两个部件', () => {
     const l0 = Arche.build('crown_oak', 0, 7, 0);
     const l1 = Arche.build('crown_oak', 0, 7, 1);
@@ -131,6 +141,22 @@ describe('夏栎 L0 面数预算与 L1/L2 同源代理', () => {
     // L1/L2 复用了同一份 TreeIR
     expect(l1.treeIR.axes.length).toBe(l0.treeIR.axes.length);
     expect(l2.treeIR.axes.length).toBe(l0.treeIR.axes.length);
+  });
+
+  it('branchPart 选挂叶最丰富的 Order 2 子树（主干加粗不把近景换成稀疏枝）', () => {
+    const out = Arche.build('crown_oak', 0, 20261105, 0, { branchPart: true });
+    const ir = out.treeIR;
+    const root = ir.axes.find((a: any) => a.id === out.branchPart.axisId);
+    expect(root.order).toBe(2);
+    const byId = new Map(ir.axes.map((a: any) => [a.id, a]));
+    const counts = new Map<string, number>();
+    for (const att of out.foliagePlan.attachments) {
+      let cur = byId.get(att.axisId) as any;
+      while (cur && cur.order > 2) cur = byId.get(cur.parentId) as any;
+      if (cur && cur.order === 2) counts.set(cur.id, (counts.get(cur.id) || 0) + 1);
+    }
+    const best = Math.max(...counts.values());
+    expect(out.branchPart.stats.leafCards).toBe(best);
   });
 
   it('branchPart 是真实 Order 2 子树：只含该子树及其真实挂叶', () => {

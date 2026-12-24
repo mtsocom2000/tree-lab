@@ -106,9 +106,39 @@ describe('夏栎冬态骨架几何约束', () => {
         expect(trunk.nodes[i].radius).toBeLessThan(trunk.nodes[i - 1].radius);
       }
       expect(trunk.r0 / ir.height).toBeGreaterThan(0.035);
-      expect(trunk.r1 / ir.height).toBeLessThan(0.024);
+      expect(trunk.r1 / ir.height).toBeLessThan(0.0245);
       expect(trunk.nodes[trunk.nodes.length - 1].pos.y / ir.height).toBeLessThanOrEqual(0.365);
     }
+  });
+
+  it('第一步：主干更粗、根颈外扩，分叉高度温和下压，DBH/H 保持契约', () => {
+    const tops: number[] = [];
+    for (const seed of [1, 7, 42, 111, 20261105]) {
+      const ir = build(seed);
+      const trunk = ir.axes[0];
+      const top = trunk.nodes[trunk.nodes.length - 1];
+      const topT = top.pos.y / ir.height;
+      tops.push(topT);
+      // 归一化 kY 会让个别种子略微偏离原始 0.29–0.30；均值须落在目标区，极值不得回到旧 1/3H。
+      expect(topT, `seed=${seed} fork`).toBeGreaterThanOrEqual(0.285);
+      expect(topT, `seed=${seed} fork`).toBeLessThanOrEqual(0.33);
+      expect(trunk.r0 / ir.height, `seed=${seed} rBase`).toBeGreaterThanOrEqual(0.044 - 1e-6);
+      expect(trunk.r1 / ir.height, `seed=${seed} rFork`).toBeGreaterThanOrEqual(0.0235 - 1e-6);
+      expect(trunk.r0 / trunk.r1, `seed=${seed} flare`).toBeGreaterThan(1.8);
+      let dbhR = trunk.nodes[trunk.nodes.length - 1].radius;
+      for (let i = 1; i < trunk.nodes.length; i++) {
+        const a = trunk.nodes[i - 1], b = trunk.nodes[i];
+        if (1.3 <= b.pos.y) {
+          const k = (1.3 - a.pos.y) / (b.pos.y - a.pos.y);
+          dbhR = a.radius + (b.radius - a.radius) * k;
+          break;
+        }
+      }
+      const dbhOverH = 2 * dbhR / ir.height;
+      expect(dbhOverH, `seed=${seed} DBH/H`).toBeGreaterThanOrEqual(0.045);
+      expect(dbhOverH, `seed=${seed} DBH/H`).toBeLessThanOrEqual(0.065);
+    }
+    expect(tops.reduce((a, b) => a + b, 0) / tops.length).toBeLessThanOrEqual(0.31);
   });
 
   it('一级主枝从 0.25–0.37H 错落分出，5–6 根，径级符合达芬奇截面积守恒', () => {
