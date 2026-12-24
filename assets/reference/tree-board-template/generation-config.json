@@ -1,0 +1,27 @@
+{
+  "series": "tree-board-reference-google",
+  "provider": "Google AI Studio / Gemini API",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent",
+  "model": "gemini-nano-banana-3",
+  "transport": "curl --http1.1",
+  "maxTimeSeconds": 300,
+  "request": {
+    "responseModalities": ["TEXT", "IMAGE"],
+    "aspectRatio": "16:9",
+    "imageSize": "2K"
+  },
+  "thinkingLevel": "default (medium)",
+  "n": 1,
+  "expectedOutput": {
+    "width": 2720,
+    "height": 1530,
+    "aspectRatio": "16:9",
+    "mimeType": "image/jpeg"
+  },
+  "listedPriceReferenceUsd": {
+    "input_per_1m_tokens": 1.5,
+    "text_thinking_output_per_1m_tokens": 7.5,
+    "image_output_per_1m_tokens": 30,
+    "image_2k": 0.0504
+  }
+}
