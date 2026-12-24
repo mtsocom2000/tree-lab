@@ -1,0 +1,67 @@
+{
+  "species": "Quercus robur L.",
+  "provider": "Google AI Studio / Gemini API",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent",
+  "model": "gemini-nano-banana-3",
+  "prompt_file": "quercus-robur-prompt.txt",
+  "prompt_chars": 4437,
+  "request_parameters": {
+    "responseModalities": ["TEXT", "IMAGE"],
+    "aspectRatio": "16:9",
+    "imageSize": "2K",
+    "thinkingLevel": "default (medium)",
+    "n": 1
+  },
+  "transport": "curl.exe --http1.1",
+  "response_id": "3bgsa4L2NKSa0PEPkOne4QE",
+  "model_version": "gemini-nano-banana-3",
+  "finish_reason": "STOP",
+  "prompt_feedback": null,
+  "text_parts": [],
+  "thought_parts_count": 0,
+  "output": {
+    "file": "quercus-robur-4view.jpg",
+    "mime_type": "image/jpeg",
+    "format": "JPEG",
+    "color_mode": "RGB",
+    "width_px": 2720,
+    "height_px": 1530,
+    "aspect_ratio": "16:9",
+    "bytes": 2526386,
+    "sha256": "4476CE18488B7144734DBC3B034F25EC0D4A88687879CAE595E48051E43F125F"
+  },
+  "usage_metadata": {
+    "promptTokenCount": 3565,
+    "candidatesTokenCount": 1680,
+    "totalTokenCount": 7436,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 3565
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1680
+      }
+    ],
+    "thoughtsTokenCount": 2191,
+    "serviceTier": "standard"
+  },
+  "listed_price_reference_usd": {
+    "input_per_1m_tokens": 1.5,
+    "text_thinking_output_per_1m_tokens": 7.5,
+    "image_output_per_1m_tokens": 30,
+    "image_2k": 0.0504
+  },
+  "estimated_cost_usd": {
+    "input_text": 0.0053475,
+    "thinking_output": 0.0164325,
+    "image_output": 0.0504,
+    "total": 0.07218,
+    "note": "Google API 未返回美元 usage.cost；以上按 usageMetadata 与官方 standard 单价估算，实际账单以 Google 为准。"
+  },
+  "generated_at_utc": "2026-12-24T06:17:40.130Z",
+  "generated_at_local": "2026-12-24T14:17:40+08:00"
+}

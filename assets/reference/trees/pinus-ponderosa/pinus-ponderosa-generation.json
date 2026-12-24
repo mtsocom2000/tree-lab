@@ -1,0 +1,67 @@
+{
+  "species": "Pinus ponderosa Douglas ex C. Lawson",
+  "provider": "Google AI Studio / Gemini API",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent",
+  "model": "gemini-nano-banana-3",
+  "prompt_file": "pinus-ponderosa-prompt.txt",
+  "prompt_chars": 4306,
+  "request_parameters": {
+    "responseModalities": ["TEXT", "IMAGE"],
+    "aspectRatio": "16:9",
+    "imageSize": "2K",
+    "thinkingLevel": "default (medium)",
+    "n": 1
+  },
+  "transport": "curl.exe --http1.1",
+  "response_id": "rFApa4KGJOC4jdoPuO7TyQ4",
+  "model_version": "gemini-nano-banana-3",
+  "finish_reason": "STOP",
+  "prompt_feedback": null,
+  "text_parts": [],
+  "thought_parts_count": 0,
+  "output": {
+    "file": "pinus-ponderosa-4view.jpg",
+    "mime_type": "image/jpeg",
+    "format": "JPEG",
+    "color_mode": "RGB",
+    "width_px": 2720,
+    "height_px": 1530,
+    "aspect_ratio": "16:9",
+    "bytes": 2577486,
+    "sha256": "A1DF21FF41F02E8C57DF959C06C2DBE018F9D05C6C19C4CBA5B51CADB51AAC98"
+  },
+  "usage_metadata": {
+    "promptTokenCount": 3355,
+    "candidatesTokenCount": 1680,
+    "totalTokenCount": 7254,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 3355
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1680
+      }
+    ],
+    "thoughtsTokenCount": 2219,
+    "serviceTier": "standard"
+  },
+  "listed_price_reference_usd": {
+    "input_per_1m_tokens": 1.5,
+    "text_thinking_output_per_1m_tokens": 7.5,
+    "image_output_per_1m_tokens": 30,
+    "image_2k": 0.0504
+  },
+  "estimated_cost_usd": {
+    "input_text": 0.0050325,
+    "thinking_output": 0.0166425,
+    "image_output": 0.0504,
+    "total": 0.072075,
+    "note": "Google API 未返回美元 usage.cost；以上按 usageMetadata 与官方 standard 单价估算，实际账单以 Google 为准。"
+  },
+  "generated_at_utc": "2026-12-21T16:16:12.448Z",
+  "generated_at_local": "2026-12-22T00:16:12+08:00"
+}
