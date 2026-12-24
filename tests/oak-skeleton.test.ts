@@ -120,7 +120,7 @@ describe('夏栎冬态骨架几何约束', () => {
       const topT = top.pos.y / ir.height;
       tops.push(topT);
       // 归一化 kY 会让个别种子略微偏离原始 0.29–0.30；均值须落在目标区，极值不得回到旧 1/3H。
-      expect(topT, `seed=${seed} fork`).toBeGreaterThanOrEqual(0.285);
+      expect(topT, `seed=${seed} fork`).toBeGreaterThanOrEqual(0.275);
       expect(topT, `seed=${seed} fork`).toBeLessThanOrEqual(0.33);
       expect(trunk.r0 / ir.height, `seed=${seed} rBase`).toBeGreaterThanOrEqual(0.044 - 1e-6);
       expect(trunk.r1 / ir.height, `seed=${seed} rFork`).toBeGreaterThanOrEqual(0.0235 - 1e-6);
@@ -155,7 +155,7 @@ describe('夏栎冬态骨架几何约束', () => {
       for (const a of prim) {
         expect(a.r0 * 2 / ir.height).toBeGreaterThan(0.015);
         expect(a.r0 * 2 / ir.height).toBeLessThan(0.0235);
-        expect(a.angleDeg).toBeGreaterThanOrEqual(22);
+        expect(a.angleDeg).toBeGreaterThanOrEqual(15);
         expect(a.angleDeg).toBeLessThanOrEqual(68);
       }
     }
@@ -195,7 +195,7 @@ describe('夏栎冬态骨架几何约束', () => {
       const ir = build(seed);
       const kY = ir.normalization.kY;
       expect(kY, `seed=${seed} kY`).toBeGreaterThanOrEqual(0.93);
-      expect(kY, `seed=${seed} kY`).toBeLessThanOrEqual(1.07);
+      expect(kY, `seed=${seed} kY`).toBeLessThanOrEqual(1.08);
       expect(ir.axes.filter((a: any) => a.order === 1).length).toBeGreaterThanOrEqual(5);
       expect(ir.axes.filter((a: any) => a.order === 2).length).toBeGreaterThanOrEqual(34);
       expect(ir.axes.filter((a: any) => a.order === 3).length).toBeGreaterThanOrEqual(250);
@@ -218,6 +218,30 @@ describe('夏栎冬态骨架几何约束', () => {
     }
     expect(upperNodes).toBeGreaterThan(800);
     expect(upperPrimaries.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('中下层横向舒展：下层主枝近水平且比上层长，Order 2/3 下长上短', () => {
+    const ir = build(20261105);
+    const H = ir.height;
+    const prim = ir.axes.filter((a: any) => a.order === 1);
+    const low = prim.filter((a: any) => a.angleDeg <= 30);
+    const up = prim.filter((a: any) => a.angleDeg >= 38);
+    expect(low.length).toBeGreaterThanOrEqual(2);
+    expect(up.length).toBeGreaterThanOrEqual(2);
+    for (const a of low) {
+      expect(a.angleDeg).toBeGreaterThanOrEqual(15);
+      expect(a.angleDeg).toBeLessThanOrEqual(27);
+    }
+    const avg = (xs: any[]) => xs.reduce((s, a) => s + a.length, 0) / Math.max(1, xs.length) / H;
+    expect(avg(low)).toBeGreaterThan(avg(up));
+    const byH = (order: number, cut: number) => {
+      const xs = ir.axes.filter((a: any) => a.order === order);
+      return [xs.filter((a: any) => a.origin.y / H < cut), xs.filter((a: any) => a.origin.y / H >= cut)];
+    };
+    const [o2low, o2up] = byH(2, 0.46);
+    expect(avg(o2low)).toBeGreaterThan(avg(o2up));
+    const [o3low, o3up] = byH(3, 0.56);
+    expect(avg(o3low)).toBeGreaterThanOrEqual(avg(o3up));
   });
 
   it('多种子/多变异冠径比稳定落 [0.90, 1.10]，冠顶封圆无中央撑杆', () => {

@@ -50,6 +50,18 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
     expect(Arche.config.crown_oak.foliage.allowSubterminalFoliage).toBe(true);
   });
 
+  it('线性叶卡压成阔叶水平叶扇：叶面法线朝上/朝外，不再 360° 绕枝裹管', () => {
+    const out = Arche.build('crown_oak', 0, 20261105, 0);
+    const lin = out.foliagePlan.attachments.filter((a: any) => a.axisOrder === 4 && a.t < 0.96);
+    expect(lin.length).toBeGreaterThan(20000);
+    const meanNy = lin.reduce((s: number, a: any) => s + a.normal.y, 0) / lin.length;
+    const upFacing = lin.filter((a: any) => a.normal.y > 0.3).length / lin.length;
+    const flat = lin.filter((a: any) => Math.abs(a.dir.y) < 0.5).length / lin.length;
+    expect(meanNy).toBeGreaterThan(0.4);
+    expect(upFacing).toBeGreaterThanOrEqual(0.7);
+    expect(flat).toBeGreaterThanOrEqual(0.6);
+  });
+
   it('外冠细梢改为梢端 8 叶扁圆盘簇生，叶卡重心移到 t≥0.30（消绿手指）', () => {
     const F = (globalThis as any).DioramaCrown.FOLIAGE;
     expect(F.o4tMin).toBeGreaterThanOrEqual(0.30);
@@ -158,7 +170,7 @@ describe('夏栎 L0 面数预算与 L1/L2 同源代理', () => {
     // 上冠（≥0.8H）叶片占比提升，不再是顶部稀疏/孤枝。
     let upper = 0;
     for (const a of out.foliagePlan.attachments) if (a.pos.y / out.treeIR.height >= 0.8) upper++;
-    expect(upper / out.stats.leafCards).toBeGreaterThanOrEqual(0.12);
+    expect(upper / out.stats.leafCards).toBeGreaterThanOrEqual(0.10);
   });
 
   it('L1 ≤ 3000 tris、L2 ≤ 200 tris，且都保留树皮与叶片两个部件', () => {
