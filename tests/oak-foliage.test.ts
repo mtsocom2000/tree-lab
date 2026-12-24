@@ -50,6 +50,18 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
     expect(Arche.config.crown_oak.foliage.allowSubterminalFoliage).toBe(true);
   });
 
+  it('外冠细梢改为梢端 8 叶扁圆盘簇生，叶卡重心移到 t≥0.30（消绿手指）', () => {
+    const F = (globalThis as any).DioramaCrown.FOLIAGE;
+    expect(F.o4tMin).toBeGreaterThanOrEqual(0.30);
+    expect(F.rosettePerTip).toBeGreaterThanOrEqual(8);
+    const out = Arche.build('crown_oak', 0, 20261105, 0);
+    const rosettes = out.foliagePlan.attachments.filter((a: any) => a.axisOrder === 4 && a.t >= 0.97);
+    expect(rosettes.length).toBeGreaterThanOrEqual(8000);
+    // 簇生方向近似水平放射（扁圆盘），不再沿细梢轴向聚成绿手指。
+    const flat = rosettes.filter((a: any) => Math.abs(a.dir.y) <= 0.25).length;
+    expect(flat / rosettes.length).toBeGreaterThanOrEqual(0.7);
+  });
+
   it('所有叶挂点都附着在真实 Order 4 或允许的 Order 3 外段上（距离枝轴 ≤ 阈值，无悬浮云团）', () => {
     const out = Arche.build('crown_oak', 0, 7, 0);
     const ir = out.treeIR;
@@ -59,7 +71,7 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
       expect(axis, att.axisId).toBeTruthy();
       expect([3, 4]).toContain(att.axisOrder);
       if (att.axisOrder === 4) {
-        expect(att.t).toBeGreaterThanOrEqual(0.15);
+        expect(att.t).toBeGreaterThanOrEqual(0.30);
         expect(att.t).toBeLessThanOrEqual(1.0);
       } else {
         expect(att.t).toBeGreaterThanOrEqual(0.55);

@@ -173,8 +173,8 @@ describe('夏栎冬态骨架几何约束', () => {
       expect(Math.hypot(pn.pos.x - a.origin.x, pn.pos.y - a.origin.y, pn.pos.z - a.origin.z)).toBeLessThan(0.001);
       expect(a.r0).toBeLessThan(pn.radius);
       if (a.order === 4) {
-        expect(a.length).toBeGreaterThanOrEqual(0.6);
-        expect(a.length).toBeLessThanOrEqual(1.4);
+        expect(a.length).toBeGreaterThanOrEqual(0.62 - 1e-6);
+        expect(a.length).toBeLessThanOrEqual(0.92 + 1e-6);
         expect(a.originNodeT).toBeGreaterThanOrEqual(0.32);
         expect(a.originNodeT).toBeLessThanOrEqual(0.96 + 1e-9);
         // 第二步：中上层侧展枝与陡父枝可接近垂直夹角，但细梢仍须前伸（≤90°）。
