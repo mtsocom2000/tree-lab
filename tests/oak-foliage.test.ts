@@ -70,6 +70,24 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
     }
   });
 
+  it('第三步：外层叶片更亮更暖黄绿，内膛保持较深绿的受光渐变', () => {
+    const out = Arche.build('crown_oak', 0, 20261105, 0);
+    const atts = out.foliagePlan.attachments;
+    const mean = (list: any[]) => {
+      const m = list.reduce((s, a) => ({
+        r: s.r + a.color.r, g: s.g + a.color.g, b: s.b + a.color.b,
+      }), { r: 0, g: 0, b: 0 });
+      const n = Math.max(1, list.length);
+      m.r /= n; m.g /= n; m.b /= n;
+      return { ...m, lum: 0.2126 * m.r + 0.7152 * m.g + 0.0722 * m.b };
+    };
+    const outer = mean(atts.filter((a: any) => a.shellDepth < 0.15));
+    const inner = mean(atts.filter((a: any) => a.shellDepth > 0.45));
+    expect(outer.lum).toBeGreaterThan(inner.lum * 1.25);
+    // G/R 越低越偏暖黄（外层 R 抬得比 G 多）；内膛 G/R 更高，保持深绿。
+    expect(outer.g / outer.r).toBeLessThan(inner.g / inner.r);
+  });
+
   it('每片/每簇叶尺寸严格在基准 28 cm 的 ±15% 内（杜绝 2× 拉伸）', () => {
     const out = Arche.build('crown_oak', 0, 7, 0);
     const base = out.foliagePlan.baseCardSize;
