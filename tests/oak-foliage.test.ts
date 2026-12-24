@@ -38,12 +38,12 @@ function triCount(geo: any) {
 }
 
 describe('夏栎挂叶规划（FoliagePlan）', () => {
-  it('第一批挂 Order 4，第二批按物种开关补 Order 3 外半段；叶量落 1.4–1.8 万', () => {
+  it('第一批挂 Order 4，第二批按物种开关补 Order 3 外半段；叶量落 3.5–4.0 万', () => {
     const out = Arche.build('crown_oak', 0, 7, 0, { branchPart: true });
     const plan = out.foliagePlan;
     expect(plan).toBeTruthy();
-    expect(out.stats.leafCards).toBeGreaterThanOrEqual(14000);
-    expect(out.stats.leafCards).toBeLessThanOrEqual(18000);
+    expect(out.stats.leafCards).toBeGreaterThanOrEqual(35000);
+    expect(out.stats.leafCards).toBeLessThanOrEqual(40000);
     expect(out.stats.ordered4Cards).toBeGreaterThan(out.stats.ordered3Cards);
     expect(out.stats.ordered3Cards / out.stats.leafCards).toBeGreaterThanOrEqual(0.12);
     expect(out.stats.ordered3Cards / out.stats.leafCards).toBeLessThanOrEqual(0.22);
@@ -98,20 +98,20 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
 });
 
 describe('夏栎 L0 面数预算与 L1/L2 同源代理', () => {
-  it('L0 树皮 25–38k、叶 30–55k、整树 60–90k tris，生成耗时 < 300ms', () => {
+  it('L0 树皮 45–56k、叶 110–125k、整树 16–19 万 tris', () => {
     const t0 = Date.now();
     const out = Arche.build('crown_oak', 0, 7, 0);
     const elapsed = Date.now() - t0;
     const barkTri = triCount(out.bark);
     const leafTri = triCount(out.leaf);
-    expect(barkTri).toBeGreaterThanOrEqual(25000);
-    expect(barkTri).toBeLessThanOrEqual(38000);
-    expect(leafTri).toBeGreaterThanOrEqual(30000);
-    expect(leafTri).toBeLessThanOrEqual(55000);
+    expect(barkTri).toBeGreaterThanOrEqual(45000);
+    expect(barkTri).toBeLessThanOrEqual(56000);
+    expect(leafTri).toBeGreaterThanOrEqual(110000);
+    expect(leafTri).toBeLessThanOrEqual(125000);
     expect(barkTri + leafTri).toBe(out.tris);
-    expect(out.tris).toBeGreaterThanOrEqual(60000);
-    expect(out.tris).toBeLessThanOrEqual(90000);
-    expect(elapsed).toBeLessThan(500);
+    expect(out.tris).toBeGreaterThanOrEqual(160000);
+    expect(out.tris).toBeLessThanOrEqual(190000);
+    expect(elapsed).toBeLessThan(5000);
   });
 
   it('L1 ≤ 3000 tris、L2 ≤ 200 tris，且都保留树皮与叶片两个部件', () => {

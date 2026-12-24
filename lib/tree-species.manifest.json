@@ -43,7 +43,7 @@
       "budgetTier": "normal",
       "variants": 3,
       "status": "experimental",
-      "note": "夏栎 Quercus robur：5 级 TreeIR 骨架 + 固定 28×22 cm 六叶末梢小枝卡（±15% 微调），L0 预算 6–9 万 tris，L1 ≤ 3,000，L2 ≤ 200。"
+      "note": "夏栎 Quercus robur：5 级 TreeIR 骨架（约 2,000–2,140 枝轴）+ 固定 28×22 cm 六叶末梢小枝卡约 4 万张（±15% 微调），L0 约 16–19 万 tris（< 50 万上限），L1 ≤ 3,000，L2 ≤ 200。"
     }
   }
 }
