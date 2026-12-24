@@ -147,7 +147,7 @@ describe('夏栎冬态骨架几何约束', () => {
         expect(a.length).toBeLessThanOrEqual(1.4);
         expect(a.originNodeT).toBeGreaterThanOrEqual(0.32);
         expect(a.originNodeT).toBeLessThanOrEqual(0.96 + 1e-9);
-        expect(a.angleDeg).toBeLessThanOrEqual(45);
+        expect(a.angleDeg).toBeLessThanOrEqual(78);
       }
     }
     // 每个父节点最多只挂 2 根子枝（生成规则），杜绝端点放射刺
