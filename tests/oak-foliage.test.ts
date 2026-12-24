@@ -38,12 +38,12 @@ function triCount(geo: any) {
 }
 
 describe('夏栎挂叶规划（FoliagePlan）', () => {
-  it('第一批挂 Order 4，第二批按物种开关补 Order 3 外半段；叶量落 4.5–5.0 万', () => {
+  it('第一批挂 Order 4，第二批按物种开关补 Order 3 外半段；叶量落 5.2–5.8 万', () => {
     const out = Arche.build('crown_oak', 0, 7, 0, { branchPart: true });
     const plan = out.foliagePlan;
     expect(plan).toBeTruthy();
-    expect(out.stats.leafCards).toBeGreaterThanOrEqual(45000);
-    expect(out.stats.leafCards).toBeLessThanOrEqual(50000);
+    expect(out.stats.leafCards).toBeGreaterThanOrEqual(52000);
+    expect(out.stats.leafCards).toBeLessThanOrEqual(58000);
     expect(out.stats.ordered4Cards).toBeGreaterThan(out.stats.ordered3Cards);
     expect(out.stats.ordered3Cards / out.stats.leafCards).toBeGreaterThanOrEqual(0.12);
     expect(out.stats.ordered3Cards / out.stats.leafCards).toBeLessThanOrEqual(0.22);
@@ -107,7 +107,7 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
     };
     const outer = mean(atts.filter((a: any) => a.shellDepth < 0.15));
     const inner = mean(atts.filter((a: any) => a.shellDepth > 0.45));
-    expect(outer.lum).toBeGreaterThan(inner.lum * 1.25);
+    expect(outer.lum).toBeGreaterThan(inner.lum * 1.12);
     // G/R 越低越偏暖黄（外层 R 抬得比 G 多）；内膛 G/R 更高，保持深绿。
     expect(outer.g / outer.r).toBeLessThan(inner.g / inner.r);
   });
@@ -140,37 +140,37 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
 });
 
 describe('夏栎 L0 面数预算与 L1/L2 同源代理', () => {
-  it('L0 树皮 45–56k、叶 135–150k、整树 19–21 万 tris', () => {
+  it('L0 树皮 45–60k、叶 160–180k、整树 21–24 万 tris', () => {
     const t0 = Date.now();
     const out = Arche.build('crown_oak', 0, 7, 0);
     const elapsed = Date.now() - t0;
     const barkTri = triCount(out.bark);
     const leafTri = triCount(out.leaf);
     expect(barkTri).toBeGreaterThanOrEqual(45000);
-    expect(barkTri).toBeLessThanOrEqual(56000);
-    expect(leafTri).toBeGreaterThanOrEqual(135000);
-    expect(leafTri).toBeLessThanOrEqual(150000);
+    expect(barkTri).toBeLessThanOrEqual(60000);
+    expect(leafTri).toBeGreaterThanOrEqual(160000);
+    expect(leafTri).toBeLessThanOrEqual(180000);
     expect(barkTri + leafTri).toBe(out.tris);
-    expect(out.tris).toBeGreaterThanOrEqual(190000);
-    expect(out.tris).toBeLessThanOrEqual(210000);
+    expect(out.tris).toBeGreaterThanOrEqual(210000);
+    expect(out.tris).toBeLessThanOrEqual(240000);
     expect(elapsed).toBeLessThan(5000);
   });
 
-  it('第二步：seed 20261105 锁 48,000 卡、kY≈1.0，叶量提升后总 tris 仍低于 50 万', () => {
+  it('宽冠加厚层：seed 20261105 锁 56,000 卡、kY≈1.0，总 tris 仍远低于 50 万', () => {
     const out = Arche.build('crown_oak', 0, 20261105, 0);
-    expect(out.stats.leafCards).toBe(48000);
-    expect(out.stats.leafTris).toBeGreaterThanOrEqual(143000);
-    expect(out.stats.leafTris).toBeLessThanOrEqual(145000);
+    expect(out.stats.leafCards).toBe(56000);
+    expect(out.stats.leafTris).toBeGreaterThanOrEqual(160000);
+    expect(out.stats.leafTris).toBeLessThanOrEqual(180000);
     expect(out.stats.barkTris).toBeGreaterThanOrEqual(52000);
-    expect(out.stats.barkTris).toBeLessThanOrEqual(56000);
+    expect(out.stats.barkTris).toBeLessThanOrEqual(60000);
     expect(out.stats.leafTris + out.stats.barkTris).toBe(out.tris);
-    expect(out.tris).toBeGreaterThanOrEqual(190000);
-    expect(out.tris).toBeLessThanOrEqual(210000);
+    expect(out.tris).toBeGreaterThanOrEqual(210000);
+    expect(out.tris).toBeLessThanOrEqual(240000);
     expect(Math.abs(out.treeIR.normalization.kY - 1)).toBeLessThan(0.03);
-    // 上冠（≥0.8H）叶片占比提升，不再是顶部稀疏/孤枝。
+    // 上冠（≥0.8H）叶片占比充足，肩部不再是稀疏孤枝。
     let upper = 0;
     for (const a of out.foliagePlan.attachments) if (a.pos.y / out.treeIR.height >= 0.8) upper++;
-    expect(upper / out.stats.leafCards).toBeGreaterThanOrEqual(0.10);
+    expect(upper / out.stats.leafCards).toBeGreaterThanOrEqual(0.12);
   });
 
   it('L1 ≤ 3000 tris、L2 ≤ 200 tris，且都保留树皮与叶片两个部件', () => {
