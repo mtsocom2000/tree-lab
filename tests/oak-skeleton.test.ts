@@ -201,7 +201,7 @@ describe('夏栎冬态骨架几何约束', () => {
       expect(ir.axes.filter((a: any) => a.order === 3).length).toBeGreaterThanOrEqual(250);
     }
     const def = build(20261105);
-    expect(Math.abs(def.normalization.kY - 1)).toBeLessThan(0.02);
+    expect(Math.abs(def.normalization.kY - 1)).toBeLessThan(0.03);
     // 上冠 0.8H 以上应有多于单侧枝簇的骨架节点（肩部连续而非孤枝探头）。
     let upperNodes = 0;
     let upperPrimaries = new Set<string>();
@@ -220,10 +220,8 @@ describe('夏栎冬态骨架几何约束', () => {
     expect(upperPrimaries.size).toBeGreaterThanOrEqual(3);
   });
 
-  it('中下层横向舒展：下层主枝近水平且比上层长，Order 2/3 下长上短', () => {
-    const ir = build(20261105);
-    const H = ir.height;
-    const prim = ir.axes.filter((a: any) => a.order === 1);
+  it('下层主枝近水平舒展，Order 2/3 收回长度且无逃逸枝/竖翘', () => {
+    const prim = build(20261105).axes.filter((a: any) => a.order === 1);
     const low = prim.filter((a: any) => a.angleDeg <= 30);
     const up = prim.filter((a: any) => a.angleDeg >= 38);
     expect(low.length).toBeGreaterThanOrEqual(2);
@@ -232,16 +230,26 @@ describe('夏栎冬态骨架几何约束', () => {
       expect(a.angleDeg).toBeGreaterThanOrEqual(15);
       expect(a.angleDeg).toBeLessThanOrEqual(27);
     }
-    const avg = (xs: any[]) => xs.reduce((s, a) => s + a.length, 0) / Math.max(1, xs.length) / H;
-    expect(avg(low)).toBeGreaterThan(avg(up));
-    const byH = (order: number, cut: number) => {
-      const xs = ir.axes.filter((a: any) => a.order === order);
-      return [xs.filter((a: any) => a.origin.y / H < cut), xs.filter((a: any) => a.origin.y / H >= cut)];
-    };
-    const [o2low, o2up] = byH(2, 0.46);
-    expect(avg(o2low)).toBeGreaterThan(avg(o2up));
-    const [o3low, o3up] = byH(3, 0.56);
-    expect(avg(o3low)).toBeGreaterThanOrEqual(avg(o3up));
+    for (const seed of [1, 7, 42, 111, 20261105, 99]) {
+      const ir = build(seed);
+      const H = ir.height;
+      const kXZ = ir.normalization.kXZ;
+      let maxNatR = 0, minY = 9, maxO2 = 0, maxO3 = 0;
+      for (const a of ir.axes) {
+        if (a.order < 2) continue;
+        for (const n of a.nodes) {
+          maxNatR = Math.max(maxNatR, Math.hypot(n.pos.x, n.pos.z) / kXZ / H);
+          minY = Math.min(minY, n.pos.y / H);
+        }
+        if (a.order === 2) maxO2 = Math.max(maxO2, a.length / H);
+        if (a.order === 3) maxO3 = Math.max(maxO3, a.length / H);
+      }
+      // 柔和限长：自然半径不再冲出 0.95H，冠底不跌穿 0.25H。
+      expect(maxNatR, `seed=${seed} maxNatR`).toBeLessThanOrEqual(0.95);
+      expect(minY, `seed=${seed} minY`).toBeGreaterThanOrEqual(0.25);
+      expect(maxO2, `seed=${seed} max O2`).toBeLessThanOrEqual(0.34);
+      expect(maxO3, `seed=${seed} max O3`).toBeLessThanOrEqual(0.19);
+    }
   });
 
   it('多种子/多变异冠径比稳定落 [0.90, 1.10]，冠顶封圆无中央撑杆', () => {

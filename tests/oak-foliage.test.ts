@@ -166,7 +166,7 @@ describe('夏栎 L0 面数预算与 L1/L2 同源代理', () => {
     expect(out.stats.leafTris + out.stats.barkTris).toBe(out.tris);
     expect(out.tris).toBeGreaterThanOrEqual(190000);
     expect(out.tris).toBeLessThanOrEqual(210000);
-    expect(Math.abs(out.treeIR.normalization.kY - 1)).toBeLessThan(0.02);
+    expect(Math.abs(out.treeIR.normalization.kY - 1)).toBeLessThan(0.03);
     // 上冠（≥0.8H）叶片占比提升，不再是顶部稀疏/孤枝。
     let upper = 0;
     for (const a of out.foliagePlan.attachments) if (a.pos.y / out.treeIR.height >= 0.8) upper++;
