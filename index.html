@@ -181,10 +181,10 @@
 </script>
 <script src="./lib/tree-prng.js?v=144"></script>
 <script src="./lib/tree-primitives.js?v=147"></script>
-<script src="./lib/tree-skeleton.js?v=48"></script>
-<script src="./lib/tree-crown.js?v=241"></script>
+<script src="./lib/tree-skeleton.js?v=53"></script>
+<script src="./lib/tree-crown.js?v=242"></script>
 <script src="./lib/tree-archetypes.js?v=223"></script>
-<script src="./lib/tree-textures.js?v=233"></script>
+<script src="./lib/tree-textures.js?v=234"></script>
 <script src="./vendor/materials.js"></script>
 <script src="./vendor/grass-model.js"></script>
 <script type="module">
@@ -701,7 +701,7 @@ const ELEMENTS = {
     label: '叶片卡',
     items: () => [
       { id: 'oakleaf', label: '夏栎单叶' },
-      { id: 'oaksprig', label: '六叶末梢小枝' },
+      { id: 'oaksprig', label: '八叶末梢小枝' },
     ],
   },
 };
@@ -936,7 +936,7 @@ function load(id, variant) {
   const countLine = [
     st.axes != null ? `枝轴 ${st.axes.toLocaleString()}` : '',
     st.primaryAxes != null ? `一级枝 ${st.primaryAxes.toLocaleString()}` : '',
-    st.leafCards != null ? `六叶小枝卡 ${st.leafCards.toLocaleString()}` : '',
+    st.leafCards != null ? `八叶小枝卡 ${st.leafCards.toLocaleString()}` : '',
     out.branchPart ? `分枝特写 ${out.branchPart.stats?.leafCards ?? 0} 卡` : '',
   ].filter(Boolean).join(' · ');
   panel.textContent = [

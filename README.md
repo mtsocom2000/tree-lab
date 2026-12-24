@@ -16,7 +16,7 @@ node scripts/hash.mjs   # 几何/纹理哈希对比（需本地服务）
 
 画质基线（L0）默认使用 `MeshStandardMaterial`、sRGB 贴图和 ACES 色调映射；`?look=legacy` 可回退旧 Lambert 光照作 A/B。见 [`docs/render-baseline.md`](docs/render-baseline.md)。
 
-LOD：`?lod=0|1|2` 预览三档；预算和已知问题见 [`docs/lod-status.md`](docs/lod-status.md)，几何覆盖率诊断见 [`docs/lod-coverage.md`](docs/lod-coverage.md)。橡树 L0 默认约 2.4 万张八叶复合小枝卡（`oakSprigTex`，单叶约 12 cm，冠径≈树高），`?oakleaf=1` 旧开关已无差异。
+LOD：`?lod=0|1|2` 预览三档；预算和已知问题见 [`docs/lod-status.md`](docs/lod-status.md)，几何覆盖率诊断见 [`docs/lod-coverage.md`](docs/lod-coverage.md)。橡树 L0 默认约 4.8 万张八叶复合小枝卡（`oakSprigTex`，单叶约 13–15 cm × 7.8–8.8 cm，冠径≈树高），`?oakleaf=1` 旧开关已无差异。
 
 ## 确定性
 

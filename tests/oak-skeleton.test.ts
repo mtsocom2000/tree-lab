@@ -24,10 +24,10 @@ describe('夏栎 TreeIR 契约', () => {
     expect(byOrder(0)).toHaveLength(1);
     expect(byOrder(1).length).toBeGreaterThanOrEqual(5);
     expect(byOrder(1).length).toBeLessThanOrEqual(6);
-    expect(byOrder(2).length).toBeGreaterThanOrEqual(25);
-    expect(byOrder(2).length).toBeLessThanOrEqual(35);
-    expect(byOrder(3).length).toBeGreaterThanOrEqual(220);
-    expect(byOrder(3).length).toBeLessThanOrEqual(240);
+    expect(byOrder(2).length).toBeGreaterThanOrEqual(34);
+    expect(byOrder(2).length).toBeLessThanOrEqual(42);
+    expect(byOrder(3).length).toBeGreaterThanOrEqual(250);
+    expect(byOrder(3).length).toBeLessThanOrEqual(285);
     expect(byOrder(4).length).toBeGreaterThanOrEqual(1700);
     expect(byOrder(4).length).toBeLessThanOrEqual(1900);
   });
@@ -177,7 +177,8 @@ describe('夏栎冬态骨架几何约束', () => {
         expect(a.length).toBeLessThanOrEqual(1.4);
         expect(a.originNodeT).toBeGreaterThanOrEqual(0.32);
         expect(a.originNodeT).toBeLessThanOrEqual(0.96 + 1e-9);
-        expect(a.angleDeg).toBeLessThanOrEqual(78);
+        // 第二步：中上层侧展枝与陡父枝可接近垂直夹角，但细梢仍须前伸（≤90°）。
+        expect(a.angleDeg).toBeLessThanOrEqual(90);
       }
     }
     // 每个父节点最多只挂 2 根子枝（生成规则），杜绝端点放射刺
@@ -187,6 +188,36 @@ describe('夏栎冬态骨架几何约束', () => {
       counts.set(k, (counts.get(k) || 0) + 1);
     }
     expect(Math.max(...counts.values())).toBeLessThanOrEqual(2);
+  });
+
+  it('第二步：kY 接近 1（不再竖向拉伸陡枝），中上层 Order 2/3 加厚穹顶肩部', () => {
+    for (const seed of [1, 7, 42, 111, 20261105, 99]) {
+      const ir = build(seed);
+      const kY = ir.normalization.kY;
+      expect(kY, `seed=${seed} kY`).toBeGreaterThanOrEqual(0.93);
+      expect(kY, `seed=${seed} kY`).toBeLessThanOrEqual(1.07);
+      expect(ir.axes.filter((a: any) => a.order === 1).length).toBeGreaterThanOrEqual(5);
+      expect(ir.axes.filter((a: any) => a.order === 2).length).toBeGreaterThanOrEqual(34);
+      expect(ir.axes.filter((a: any) => a.order === 3).length).toBeGreaterThanOrEqual(250);
+    }
+    const def = build(20261105);
+    expect(Math.abs(def.normalization.kY - 1)).toBeLessThan(0.02);
+    // 上冠 0.8H 以上应有多于单侧枝簇的骨架节点（肩部连续而非孤枝探头）。
+    let upperNodes = 0;
+    let upperPrimaries = new Set<string>();
+    const byId = new Map(def.axes.map((a: any) => [a.id, a]));
+    for (const a of def.axes) {
+      for (const n of a.nodes) {
+        if (n.pos.y / def.height >= 0.8) {
+          upperNodes++;
+          let cur: any = a;
+          while (cur && cur.order > 1) cur = byId.get(cur.parentId);
+          if (cur) upperPrimaries.add(cur.id);
+        }
+      }
+    }
+    expect(upperNodes).toBeGreaterThan(800);
+    expect(upperPrimaries.size).toBeGreaterThanOrEqual(3);
   });
 
   it('多种子/多变异冠径比稳定落 [0.90, 1.10]，冠顶封圆无中央撑杆', () => {
