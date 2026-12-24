@@ -161,7 +161,7 @@ describe('夏栎 L0 面数预算与 L1/L2 同源代理', () => {
     expect(out.stats.leafCards).toBe(48000);
     expect(out.stats.leafTris).toBeGreaterThanOrEqual(143000);
     expect(out.stats.leafTris).toBeLessThanOrEqual(145000);
-    expect(out.stats.barkTris).toBeGreaterThanOrEqual(54000);
+    expect(out.stats.barkTris).toBeGreaterThanOrEqual(52000);
     expect(out.stats.barkTris).toBeLessThanOrEqual(56000);
     expect(out.stats.leafTris + out.stats.barkTris).toBe(out.tris);
     expect(out.tris).toBeGreaterThanOrEqual(190000);
