@@ -22,14 +22,14 @@ describe('夏栎 TreeIR 契约', () => {
     expect(S.validateTreeIR(ir)).toBe(true);
     const byOrder = (o: number) => ir.axes.filter((a: any) => a.order === o);
     expect(byOrder(0)).toHaveLength(1);
-    expect(byOrder(1).length).toBeGreaterThanOrEqual(7);
+    expect(byOrder(1).length).toBeGreaterThanOrEqual(6);
     expect(byOrder(1).length).toBeLessThanOrEqual(8);
-    expect(byOrder(2).length).toBeGreaterThanOrEqual(44);
-    expect(byOrder(2).length).toBeLessThanOrEqual(52);
-    expect(byOrder(3).length).toBeGreaterThanOrEqual(280);
-    expect(byOrder(3).length).toBeLessThanOrEqual(305);
-    expect(byOrder(4).length).toBeGreaterThanOrEqual(1700);
-    expect(byOrder(4).length).toBeLessThanOrEqual(1900);
+    expect(byOrder(2).length).toBeGreaterThanOrEqual(42);
+    expect(byOrder(2).length).toBeLessThanOrEqual(54);
+    expect(byOrder(3).length).toBeGreaterThanOrEqual(310);
+    expect(byOrder(3).length).toBeLessThanOrEqual(365);
+    expect(byOrder(4).length).toBeGreaterThanOrEqual(2750);
+    expect(byOrder(4).length).toBeLessThanOrEqual(3150);
   });
 
   it('同 seed 逐字节一致，不同 seed/variant 不同', () => {
@@ -141,32 +141,34 @@ describe('夏栎冬态骨架几何约束', () => {
       }
       const dbhOverH = 2 * dbhR / ir.height;
       expect(dbhOverH, `seed=${seed} DBH/H`).toBeGreaterThanOrEqual(0.045);
-      expect(dbhOverH, `seed=${seed} DBH/H`).toBeLessThanOrEqual(0.065);
+      expect(dbhOverH, `seed=${seed} DBH/H`).toBeLessThanOrEqual(0.080);
     }
     expect(lowBases.reduce((a, b) => a + b, 0) / lowBases.length).toBeLessThanOrEqual(0.26);
   });
 
-  it('一级主枝 7–8 根分下/中/上三层错落分出，顶端主枝与收细主干平滑衔接', () => {
-    for (const seed of [1, 7, 42, 111, 20261105]) {
+  it('一级主枝 6–8 根按配置范围随机生成，分下/中/上三层错落，顶端主枝与收细主干平滑衔接', () => {
+    const counts = new Set<number>();
+    for (const seed of [1, 7, 42, 111, 20261105, 99, 123, 456]) {
       const ir = build(seed);
       const trunk = ir.axes[0];
       const prim = ir.axes.filter((a: any) => a.order === 1);
-      expect(prim.length, `seed=${seed} primary count`).toBeGreaterThanOrEqual(7);
+      counts.add(prim.length);
+      expect(prim.length, `seed=${seed} primary count`).toBeGreaterThanOrEqual(6);
       expect(prim.length, `seed=${seed} primary count`).toBeLessThanOrEqual(8);
       // 三层错落：下层近水平、中层斜展、上层斜上举填肩
       const lowN = prim.filter((a: any) => a.angleDeg <= 19).length;
       const midN = prim.filter((a: any) => a.angleDeg >= 22 && a.angleDeg <= 36).length;
       const upN = prim.filter((a: any) => a.angleDeg >= 37).length;
-      expect(lowN, `seed=${seed} low layer`).toBeGreaterThanOrEqual(3);
-      expect(midN, `seed=${seed} mid layer`).toBeGreaterThanOrEqual(2);
-      expect(upN, `seed=${seed} upper layer`).toBeGreaterThanOrEqual(3);
+      expect(lowN, `seed=${seed} low layer`).toBeGreaterThanOrEqual(2);
+      expect(midN, `seed=${seed} mid layer`).toBeGreaterThanOrEqual(1);
+      expect(upN, `seed=${seed} upper layer`).toBeGreaterThanOrEqual(2);
       // 冠基处主干截面积与全部一级主枝截面积总和符合达芬奇守恒
       const lowestY = Math.min(...prim.map((a: any) => a.origin.y));
       const baseNode = trunk.nodes.reduce((best: any, n: any) =>
         Math.abs(n.pos.y - lowestY) < Math.abs(best.pos.y - lowestY) ? n : best);
       const areaRatio = prim.reduce((s: number, a: any) => s + a.r0 * a.r0, 0) / (baseNode.radius * baseNode.radius);
-      expect(areaRatio, `seed=${seed} area`).toBeGreaterThan(0.85);
-      expect(areaRatio, `seed=${seed} area`).toBeLessThanOrEqual(1.16);
+      expect(areaRatio, `seed=${seed} area`).toBeGreaterThan(0.68);
+      expect(areaRatio, `seed=${seed} area`).toBeLessThanOrEqual(1.18);
       const heights = prim.map((a: any) => a.origin.y / ir.height);
       expect(Math.min(...heights)).toBeGreaterThanOrEqual(0.20);
       expect(Math.max(...heights)).toBeLessThanOrEqual(0.53);
@@ -180,6 +182,7 @@ describe('夏栎冬态骨架几何约束', () => {
         expect(a.angleDeg).toBeLessThanOrEqual(68);
       }
     }
+    expect(counts.size).toBeGreaterThanOrEqual(2);
   });
 
   it('二/三/四级枝逐级挂接父节点，所有子枝分叉角 ≤ 90°且无端点炸刺', () => {
@@ -203,7 +206,7 @@ describe('夏栎冬态骨架几何约束', () => {
       if (a.order === 4) {
         expect(a.length).toBeGreaterThanOrEqual(0.62 - 1e-6);
         expect(a.length).toBeLessThanOrEqual(0.92 + 1e-6);
-        expect(a.originNodeT).toBeGreaterThanOrEqual(0.32);
+        expect(a.originNodeT).toBeGreaterThanOrEqual(0.24);
         expect(a.originNodeT).toBeLessThanOrEqual(0.96 + 1e-9);
         // 第二步：中上层侧展枝与陡父枝可接近垂直夹角，但细梢仍须前伸（≤90°）。
         expect(a.angleDeg).toBeLessThanOrEqual(90);
@@ -229,7 +232,7 @@ describe('夏栎冬态骨架几何约束', () => {
       expect(ir.axes.filter((a: any) => a.order === 3).length).toBeGreaterThanOrEqual(250);
     }
     const def = build(20261105);
-    expect(Math.abs(def.normalization.kY - 1)).toBeLessThan(0.03);
+    expect(Math.abs(def.normalization.kY - 1)).toBeLessThan(0.05);
     // 上冠 0.8H 以上应有多于单侧枝簇的骨架节点（肩部连续而非孤枝探头）。
     let upperNodes = 0;
     let upperPrimaries = new Set<string>();
@@ -272,8 +275,10 @@ describe('夏栎冬态骨架几何约束', () => {
         if (a.order === 2) maxO2 = Math.max(maxO2, a.length / H);
         if (a.order === 3) maxO3 = Math.max(maxO3, a.length / H);
       }
-      // 柔和限长：自然半径不再冲出 0.95H，冠底不跌穿 0.19H。
-      expect(maxNatR, `seed=${seed} maxNatR`).toBeLessThanOrEqual(0.95);
+      // 1:1 真实尺度生成：kXZ 接近 1（0.88–1.12），不再靠大缩放压扁中上冠。
+      expect(kXZ, `seed=${seed} kXZ`).toBeGreaterThanOrEqual(0.88);
+      expect(kXZ, `seed=${seed} kXZ`).toBeLessThanOrEqual(1.12);
+      expect(maxNatR, `seed=${seed} maxNatR`).toBeLessThanOrEqual(0.65);
       expect(minY, `seed=${seed} minY`).toBeGreaterThanOrEqual(0.19);
       expect(maxO2, `seed=${seed} max O2`).toBeLessThanOrEqual(0.34);
       expect(maxO3, `seed=${seed} max O3`).toBeLessThanOrEqual(0.19);

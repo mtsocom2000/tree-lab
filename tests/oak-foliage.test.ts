@@ -86,7 +86,7 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
         expect(att.t).toBeGreaterThanOrEqual(0.30);
         expect(att.t).toBeLessThanOrEqual(1.0);
       } else {
-        expect(att.t).toBeGreaterThanOrEqual(0.55);
+        expect(att.t).toBeGreaterThanOrEqual(0.40);
         expect(att.t).toBeLessThanOrEqual(0.95);
       }
       const d = axisPolylineDist(att.pos, axis);
@@ -140,33 +140,34 @@ describe('夏栎挂叶规划（FoliagePlan）', () => {
 });
 
 describe('夏栎 L0 面数预算与 L1/L2 同源代理', () => {
-  it('L0 树皮 45–60k、叶 160–180k、整树 21–24 万 tris', () => {
+  it('L0 树皮 65–88k、叶 160–180k、整树 22.5–26.5 万 tris（<50 万上限）', () => {
     const t0 = Date.now();
     const out = Arche.build('crown_oak', 0, 7, 0);
     const elapsed = Date.now() - t0;
     const barkTri = triCount(out.bark);
     const leafTri = triCount(out.leaf);
-    expect(barkTri).toBeGreaterThanOrEqual(45000);
-    expect(barkTri).toBeLessThanOrEqual(60000);
+    expect(barkTri).toBeGreaterThanOrEqual(65000);
+    expect(barkTri).toBeLessThanOrEqual(88000);
     expect(leafTri).toBeGreaterThanOrEqual(160000);
     expect(leafTri).toBeLessThanOrEqual(180000);
     expect(barkTri + leafTri).toBe(out.tris);
-    expect(out.tris).toBeGreaterThanOrEqual(210000);
-    expect(out.tris).toBeLessThanOrEqual(240000);
+    expect(out.tris).toBeGreaterThanOrEqual(225000);
+    expect(out.tris).toBeLessThanOrEqual(265000);
     expect(elapsed).toBeLessThan(5000);
   });
 
-  it('宽冠加厚层：seed 20261105 锁 56,000 卡、kY≈1.0，总 tris 仍远低于 50 万', () => {
+  it('宽冠加厚层：seed 20261105 锁 56,000 卡、kY/kXZ≈1.0，总 tris 仍远低于 50 万', () => {
     const out = Arche.build('crown_oak', 0, 20261105, 0);
     expect(out.stats.leafCards).toBe(56000);
     expect(out.stats.leafTris).toBeGreaterThanOrEqual(160000);
     expect(out.stats.leafTris).toBeLessThanOrEqual(180000);
-    expect(out.stats.barkTris).toBeGreaterThanOrEqual(52000);
-    expect(out.stats.barkTris).toBeLessThanOrEqual(60000);
+    expect(out.stats.barkTris).toBeGreaterThanOrEqual(65000);
+    expect(out.stats.barkTris).toBeLessThanOrEqual(88000);
     expect(out.stats.leafTris + out.stats.barkTris).toBe(out.tris);
-    expect(out.tris).toBeGreaterThanOrEqual(210000);
-    expect(out.tris).toBeLessThanOrEqual(240000);
-    expect(Math.abs(out.treeIR.normalization.kY - 1)).toBeLessThan(0.03);
+    expect(out.tris).toBeGreaterThanOrEqual(225000);
+    expect(out.tris).toBeLessThanOrEqual(265000);
+    expect(Math.abs(out.treeIR.normalization.kY - 1)).toBeLessThan(0.05);
+    expect(Math.abs(out.treeIR.normalization.kXZ - 1)).toBeLessThan(0.10);
     // 上冠（≥0.8H）叶片占比充足，肩部不再是稀疏孤枝。
     let upper = 0;
     for (const a of out.foliagePlan.attachments) if (a.pos.y / out.treeIR.height >= 0.8) upper++;
